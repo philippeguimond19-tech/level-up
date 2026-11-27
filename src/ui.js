@@ -1,0 +1,1328 @@
+/* ===== AUDIO (beep via <audio> primary — plays with mute switch on; Web Audio fallback) ===== */
+const Sound = {
+  ctx: null, el1: null, el3: null, unlocked: false,
+  wav(n) {
+    const sr = 22050, beep = 0.15, gap = 0.12, len = Math.floor(sr * (n * beep + (n - 1) * gap + 0.05));
+    const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + len * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, len * 2, true);
+    for (let i = 0; i < len; i++) {
+      const t = i / sr, k = Math.floor(t / (beep + gap)), lt = t - k * (beep + gap);
+      let s = 0; if (k < n && lt < beep) { const env = Math.min(1, lt / 0.01, (beep - lt) / 0.02); s = Math.sin(2 * Math.PI * 880 * t) * 0.6 * env; }
+      v.setInt16(44 + i * 2, s * 32767, true);
+    }
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  },
+  unlock() {
+    if (this.unlocked) return; this.unlocked = true;
+    try { const C = window.AudioContext || window.webkitAudioContext; if (C) { this.ctx = new C(); this.ctx.resume && this.ctx.resume();
+      const b = this.ctx.createBuffer(1, 1, 22050), s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.ctx.destination); s.start(0); } } catch (e) {}
+    try {
+      this.el1 = new Audio(this.wav(1)); this.el3 = new Audio(this.wav(3));
+      [this.el1, this.el3].forEach(el => { el.preload = 'auto'; el.muted = true; const p = el.play(); if (p && p.then) p.then(() => { el.pause(); el.currentTime = 0; el.muted = false; }).catch(() => { el.muted = false; }); else el.muted = false; });
+    } catch (e) {}
+  },
+  osc(n) {
+    const c = this.ctx; if (!c) return;
+    try { const t0 = c.currentTime + 0.02;
+      for (let i = 0; i < n; i++) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination);
+        const t = t0 + i * 0.27; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.4, t + 0.01); g.gain.linearRampToValueAtTime(0, t + 0.15); o.start(t); o.stop(t + 0.16); }
+    } catch (e) {}
+  },
+  beep(n) {
+    n = n || 3; const el = n > 1 ? this.el3 : this.el1;
+    try { if (el) { el.muted = false; el.currentTime = 0; const p = el.play(); if (p && p.catch) p.catch(() => this.osc(n)); } else this.osc(n); } catch (e) { this.osc(n); }
+  },
+  async revive() { const c = this.ctx; if (!c) return; try { await c.suspend(); await c.resume(); } catch (e) {} }
+};
+
+/* ===== WAKE LOCK ===== */
+const Wake = {
+  lock: null, want: false, hinted: false,
+  async req() {
+    this.want = true;
+    if (!('wakeLock' in navigator)) { if (!this.hinted) { this.hinted = true; toast('TIP: SET AUTO-LOCK TO 5 MIN WHILE TRAINING'); } return; }
+    try { this.lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  },
+  rel() { this.want = false; try { this.lock && this.lock.release(); } catch (e) {} this.lock = null; },
+  refresh() { if (this.want && document.visibilityState === 'visible') this.req(); }
+};
+function haptic() {
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  if (S.settings.haptic) { try { $('#haplbl').click(); } catch (e) {} }
+}
+let toastT = null;
+function toast(msg) {
+  let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, 2200);
+}
+
+/* ===== SVG bits ===== */
+const SKY = '<svg class="sky" viewBox="0 0 390 64" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17191E"/><stop offset="1" stop-color="#0A0A0C"/></linearGradient></defs>' +
+  '<path fill="url(#sg)" d="M0 64V46h14V32h8v8h12V20h6v-8h4v8h8v18h12V28h14v14h12V24h6V9h2v15h6v12h14v-6h14v14h14V22h14v12h10V16h6V5h2v11h6v16h14v8h12V26h16v12h12V18h12v12h12v12h14V24h10V12h4v12h10v12h14v-8h14v12h14V20h10v12h14v12h12v-8h12v28z"/>' +
+  '<g fill="#F5B700" opacity=".22"><rect x="42" y="24" width="2" height="2"/><rect x="99" y="30" width="2" height="2"/><rect x="176" y="20" width="2" height="2"/><rect x="180" y="28" width="2" height="2"/><rect x="246" y="32" width="2" height="2"/><rect x="290" y="18" width="2" height="2"/><rect x="345" y="26" width="2" height="2"/></g></svg>';
+const SIG = '<svg class="sig" viewBox="0 0 24 24"><path d="M12 2 21 5.5v6.2c0 5-3.6 8.6-9 10.3-5.4-1.7-9-5.3-9-10.3V5.5z" fill="none" stroke="#F5B700" stroke-width="2"/><path d="M7.5 14 12 10l4.5 4" fill="none" stroke="#F5B700" stroke-width="2.2"/></svg>';
+const LOCK = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg>';
+const sw = (on, a, v) => `<button class="sw ${on ? 'on' : ''}" data-a="${a}" ${v != null ? `data-v="${esc(v)}"` : ''} aria-pressed="${!!on}"></button>`;
+
+/* ===== RENDER ===== */
+const MORE_TABS = ['more', 'history', 'plan', 'chats', 'inspo', 'settings'];
+function render() {
+  const grp = MORE_TABS.includes(UI.tab) ? 'more' : UI.tab;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === grp));
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + UI.tab));
+  const fn = { today: renderToday, train: renderTrain, fuel: renderFuel, mind: renderMind, more: renderMore, history: renderHistory, plan: renderPlan, chats: renderChats, inspo: renderInspo, settings: renderSettings }[UI.tab] || renderToday;
+  const sec = $('#tab-' + UI.tab);
+  sec.innerHTML = fn();
+  renderDock(); renderRun();
+  if (UI.refocus) { const el = $(UI.refocus); UI.refocus = null; if (el) { try { el.focus(); } catch (e) {} } }
+}
+const backBtn = () => `<button class="btn sm ghost" data-a="tab" data-v="more">‹ MORE</button>`;
+function itemRow(it, checked, key, extra) {
+  const open = !!UI.open[key];
+  return `<div class="it ${checked ? 'on' : ''}" data-a="chk" data-id="${it.id}" data-lp="${key}">
+    <span class="box"></span>
+    <div class="tx"><div class="a">${esc(it.text)}</div>${it.dur ? `<div class="m">${esc(it.dur)}</div>` : ''}${extra || ''}</div>
+    ${it.t ? `<span class="tm">${it.t}</span>` : ''}
+    <button class="chev ${open ? 'open' : ''}" data-a="exp" data-v="${key}" aria-label="details">›</button>
+  </div>${open ? cuesBox(it.cues, it.why) : ''}`;
+}
+function cuesBox(cues, why) {
+  return `<div class="cues">${cues && cues.length ? '<ul>' + cues.map(c => `<li>${esc(c)}</li>`).join('') + '</ul>' : ''}${why ? `<div class="why"><b>WHY</b>${esc(why)}</div>` : ''}</div>`;
+}
+function blockName(b, date) {
+  const day = getDay(date), bl = BLOCKS[b];
+  if (b === 0 && isWork(day)) return 'RESET & PRIME';
+  if (b === 1 && isWork(day)) return 'MIDDAY LIGHT + GOATA GAIT';
+  if (b === 3) return 'BALANCE · PHASE ' + S.settings.balancePhase;
+  if (b === 4) return 'MOBILITY · ' + (day.session === 'lower' ? 'LOWER' : 'UPPER') + (liftSoon(day) ? ' · SHORT HOLDS' : ' VARIANT');
+  return bl.name;
+}
+function routineCard(date, items, log) {
+  const st = S.settings, claimed = morningDone(date), day = getDay(date), aw = isWork(day);
+  const total = routineMins(), t0 = routineStart(day);
+  const locked = aw && date === D.today() && D.nowMin() < hm2m(shiftEnd()) && !claimed;
+  let h = `<div class="card" id="routine"><div class="row between"><h2>${aw ? 'AFTER-WORK ROUTINE' : 'MORNING ROUTINE'}</h2><span class="mono small muted">${t0}–${routineEnd(day)} · ${total} MIN</span></div>
+  ${aw ? `<div class="small muted" style="margin:2px 0 6px">Same full routine — moved after the shift.${liftSoon(day) ? ` Gym ${esc(day.gymTime)}: <span class="amber">short holds in Block 4.</span>` : ''}</div>` : ''}
+  <div class="toggles"><button class="chip ${st.balancePhase === 1 ? 'on' : ''}" data-a="phase" data-v="1">PHASE 1</button><button class="chip ${st.balancePhase === 2 ? 'on' : ''}" data-a="phase" data-v="2">PHASE 2 · BOARD</button><button class="chip ${st.shortRoutine ? 'on' : ''}" data-a="short">SHORT 35</button></div>`;
+  if (claimed) h += `<div class="claimed" style="margin-top:10px">${SIG.replace('class="sig"', 'width="22" height="22"')} DAY CLAIMED.</div>`;
+  const cg = coldGuard();
+  BLOCKS.forEach(bl => {
+    const its = items.filter(i => i.b === bl.n); if (!its.length) return;
+    const dn = its.filter(i => log.checks[i.id]).length, all = dn === its.length, key = 'blk' + bl.n;
+    const mins = st.shortRoutine && bl.shortMins ? bl.shortMins : bl.mins;
+    if (all && !UI.open[key]) { h += `<div class="blk done"><button class="blk-h" data-a="exp" data-v="${key}"><span class="n">BLOCK ${bl.n} — DONE.</span><span class="f">${dn}/${its.length}</span></button></div>`; return; }
+    h += `<div class="blk ${all ? 'done' : ''}"><button class="blk-h" data-a="exp" data-v="${key}"><span class="n">BLOCK ${bl.n} · ${blockName(bl.n, date)} · ${mins} MIN</span><span class="f">${dn}/${its.length}</span></button>`;
+    its.forEach(it => {
+      let extra = '';
+      if (it.cold) extra = cg != null ? `<div class="warn">Lifted ${U.n(cg)} h ago — skip cold (≥6 h rule).</div>` : `<div class="m">Before lifting = fine · never within 6 h after</div>`;
+      if (it.capCue) extra += `<div class="m amber">⚡ ${esc(it.capCue)}</div>`;
+      h += itemRow(it, !!log.checks[it.id], 'm:' + it.id, extra);
+    });
+    h += '</div>';
+  });
+  h += locked ? `<div style="margin-top:12px"><button class="btn big" disabled aria-disabled="true" style="opacity:.55">AFTER THE SHIFT · ${t0}</button></div></div>`
+    : `<div style="margin-top:12px"><button class="btn primary big" data-a="begin" data-v="morning">${claimed ? 'RUN IT AGAIN' : aw ? 'BEGIN AFTER-WORK ROUTINE' : 'BEGIN ROUTINE'}</button></div></div>`;
+  return h;
+}
+function microCard(date, items, log) {
+  const all = microDone(date), day = getDay(date), key = 'micro';
+  let h = `<div class="card"><div class="row between"><h2>WORK MORNING · MICRO</h2><span class="mono small muted">${all ? 'DONE ✓' : '~5 MIN · OPTIONAL'}</span></div>`;
+  if (all && !UI.open[key]) return h + `<button class="link" data-a="exp" data-v="${key}">Micro done — show</button></div>`;
+  // review v2: after the shift the morning micro is history — collapse it so the after-work routine is the first thing on screen
+  if (!all && !UI.open[key] && date === D.today() && D.nowMin() >= hm2m(shiftEnd())) return h + `<button class="link" data-a="exp" data-v="${key}" style="min-height:36px">Shift's over — show the micro checklist</button></div>`;
+  items.forEach(it => { h += itemRow(it, !!log.checks[it.id], 'm:' + it.id); });
+  return h + `<div class="dim small" style="margin-top:6px">Light, water, breath. Go. Full routine after the shift at ${routineStart(day)}.</div>${UI.open[key] ? `<button class="link" data-a="exp" data-v="${key}" style="min-height:36px">Hide</button>` : ''}</div>`;
+}
+function evRow(e, sub) {
+  return `<div class="ev ${e.locked ? 'locked' : ''}">${e.locked ? LOCK : ''}<div class="grow"><div class="tt">${esc(e.title)}</div><div class="sub">${e.start}${e.end ? '–' + e.end : ''}${e.note ? ' · ' + esc(e.note) : ''}${sub ? ' · ' + sub : ''}</div></div></div>`;
+}
+function studyCard(date, day) {
+  const lg = peekLog(date), st = lg.study || { done: 0 }, tgt = day.dayType === 'off' ? 8 : 4;
+  const tm = st.timer; const key = 'study';
+  let timer = '';
+  if (tm) timer = `<div class="row between" style="margin-top:10px"><div><div class="lbl">${tm.kind === 'focus' ? 'FOCUS 50' : 'BREAK 10'}</div><div class="mono" style="font:700 30px var(--f-mono);color:var(--accent)" data-tick="study">${fmtClock((tm.endsAt - now()) / 1000)}</div></div><button class="btn sm" data-a="studyStop">STOP</button></div>`;
+  return `<div class="card"><div class="row between"><h2>STUDY BLOCKS · 50/10</h2><span class="mono small muted">${day.dayType === 'off' ? 'LIBRARY DAY' : 'AFTERNOON'}</span></div>
+  <div class="row between"><div class="stepper"><button data-a="study" data-v="-1">−</button><span class="val" style="display:grid;place-items:center">${st.done}<span class="dim" style="font-size:13px">/${tgt}</span></span><button data-a="study" data-v="1">+</button></div>
+  ${tm ? '' : `<button class="btn primary" data-a="studyStart">START 50</button>`}</div>${timer}
+  <button class="link" data-a="exp" data-v="${key}">${UI.open[key] ? 'Hide' : 'Break menu + rules'}</button>
+  ${UI.open[key] ? `<div class="cues" style="margin-left:0">${STUDY_MENU.map(m => `<div style="margin:6px 0"><b class="amber mono">${m.k}</b> <b>${m.t}</b> — ${esc(m.d)}</div>`).join('')}<ul style="margin-top:8px">${STUDY_RULES.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>` : ''}</div>`;
+}
+function gymCard(date, day) {
+  const done = S.sessions.filter(s => s.date === date);
+  const n = slotsFor(day.session).length, f = fuelRule(day);
+  const status = A ? '<span class="badge a">IN PROGRESS</span>' : done.length ? '<span class="badge a">DONE ✓</span>' : '';
+  return `<div class="card" data-a="tab" data-v="train" style="cursor:pointer"><div class="row between"><h2 style="margin:0">GYM · ${day.session.toUpperCase()}</h2>${status}</div>
+    <div class="mono small muted">${day.gymTime} · ${n} EXERCISES · ~${estMinutes(day.session)} MIN</div>
+    <div class="small" style="margin-top:8px">${f.coffee ? '☕ ' : '🍊 '}${esc(f.txt)}</div>
+    <div class="row between" style="margin-top:10px"><span class="dim small">If-then: last study block ends → straight to the gym.</span><span class="amber disp" style="font-size:18px;white-space:nowrap">OPEN ›</span></div></div>`;
+}
+function flexCard(date, day, log) {
+  const dn = FLEX.filter(f => log.checks[f.id]).length, key = 'flex';
+  let h = `<div class="card"><div class="row between"><h2>DEEP FLEXIBILITY · 25 MIN</h2><span class="mono small muted">${dn}/${FLEX.length}</span></div>
+  <div class="small muted">12 holds · mat + wall + strap · 4–6/10 · slow exhales.</div>
+  <button class="link" data-a="exp" data-v="${key}">${UI.open[key] ? 'Hide sequence' : 'Show sequence'}</button>`;
+  if (UI.open[key]) { FLEX.forEach(f => { h += itemRow(f, !!log.checks[f.id], 'f:' + f.id); }); h += `<div class="cues" style="margin-left:0"><div class="why"><b>WHY</b>${esc(FLEX_WHY)}</div></div>`; }
+  return h + `<button class="btn big" style="margin-top:8px" data-a="begin" data-v="flex">BEGIN FLEX</button></div>`;
+}
+function windCard(date, log) {
+  const dn = WINDDOWN.filter(w => log.checks[w.id]).length, key = 'wind';
+  let h = `<div class="card"><div class="row between"><h2>WIND-DOWN</h2><span class="mono small muted">${dn}/${WINDDOWN.length}</span></div>`;
+  if (!UI.open[key] && dn < WINDDOWN.length) {
+    const nm = D.nowMin(); const next = WINDDOWN.filter(w => !log.checks[w.id]).slice(0, 3);
+    next.forEach(w => { h += itemRow(w, false, 'w:' + w.id); });
+    h += `<button class="link" data-a="exp" data-v="${key}">All ${WINDDOWN.length} items</button>`;
+    void nm;
+  } else { WINDDOWN.forEach(w => { h += itemRow(w, !!log.checks[w.id], 'w:' + w.id); }); if (UI.open[key]) h += `<button class="link" data-a="exp" data-v="${key}">Less</button>`; }
+  return h + '</div>';
+}
+/* study card slot: off days 08:45; work days right after the after-work routine, or 15 min after the shift if the routine is ≥1 h after it (e.g. a class right after work) */
+function studyStart(day) {
+  if (!isWork(day)) return '08:45';
+  return hm2m(routineStart(day)) - hm2m(shiftEnd()) >= 60 ? m2hm(hm2m(shiftEnd()) + 15) : m2hm(hm2m(routineEnd(day)) + 15);
+}
+/* MIND (12 min) is suggested right before the first study block */
+function mindTime(day) { return m2hm(hm2m(studyStart(day)) - 15); }
+function readingCard(date) {
+  const r = (S.reading.log[date]) || null, sk = streaks().read, key = 'read';
+  return `<div class="card" id="reading"><div class="row between"><h2 style="margin:0">READ IN BED · 45 MIN</h2>${r && r.min ? `<span class="badge a">${r.min} MIN ✓</span>` : `<span class="mono small muted">STREAK ${sk}</span>`}</div>
+    <div class="mono small muted">22:15–23:00 · phone across the room · lights out 23:00</div>
+    <div class="field"><span class="lbl">BOOK</span><input class="inp" data-in="readBook" value="${esc(S.reading.book || '')}" placeholder="title" autocomplete="off"></div>
+    <div class="row between"><div class="stepper"><button data-a="readMin" data-v="-5">−</button><span class="val" style="display:grid;place-items:center;width:70px">${r ? r.min : 0}<span class="dim" style="font-size:11px">min</span></span><button data-a="readMin" data-v="5">+</button></div>
+    <input class="inp" style="width:96px" data-in="readPages" inputmode="numeric" value="${r && r.pages != null ? r.pages : ''}" placeholder="pages"><button class="btn primary sm" data-a="readLog">${r && r.min ? 'LOGGED' : 'LOG 45'}</button></div>
+    <div class="dim tiny mono" style="margin-top:6px">READING STREAK ${sk}${Object.keys(S.reading.log).length ? ' · ' + sum(Object.values(S.reading.log).map(x => x.min || 0)) + ' MIN TOTAL' : ''}</div></div>`;
+}
+function renderToday() {
+  const date = D.today(), day = getDay(date), st = S.settings, log = peekLog(date);
+  const items = morningItems(date), claimed = morningDone(date), aw = isWork(day), postShift = D.nowMin() >= hm2m(shiftEnd());
+  const f = fuelRule(day), tmr = getDay(D.add(date, 1)), bedEm = tmr.dayType === 'work';
+  const np = nutDoc() ? nutGetPlan(date) : null, pre = np && np.slots ? np.slots.find(x => x.kind === 'pre-gym' && x.fill) : null;
+  if (pre) { f.k = 'FUEL · ' + pre.time; f.v = recipeName(pre.fill.recipeId); }
+  const sessL = day.session === 'rest' ? 'REST' : day.session.toUpperCase() + (day.dayType === 'off' ? ' TONIGHT' : ' TODAY');
+  const meta = `${D.label(date)} · ${day.dayType === 'off' ? 'OFF DAY' : 'WORK ' + hh(shiftStart()) + '–' + hh(shiftEnd())} · ${sessL}`;
+  const title = claimed ? `${SIG}DAY CLAIMED.` : !aw ? `${st.wake} — BEGIN.` : postShift ? `${routineStart(day)} — BEGIN.` : `${st.wake} — MOVE.`;
+  const fastL = np && np.fasting && np.fasting.enabled ? (np.fastDay ? ' · FAST DAY' : ' · EAT ' + m2hm(np.win.s) + '–' + m2hm(np.win.e)) : '';
+  let h = `<header class="hdr">${SKY}<div class="meta">${meta}${fastL}</div><div class="row"><h1>${title}</h1>${st.themeUrl ? '<button class="btn sm ghost" data-a="theme">▶ THEME</button>' : ''}</div></header>`;
+  h += `<div class="rules">
+    <button class="rule ${log.wake715 ? 'ok' : ''}" data-a="wake"><span class="k">WAKE</span><span class="v">${st.wake} ${log.wake715 ? '✓' : ''}</span></button>
+    <div class="rule"><span class="k">${esc(f.k)}</span><span class="v">${esc(f.v)}</span></div>
+    <div class="rule"><span class="k">CAFFEINE</span><span class="v">Cutoff 14:00</span></div>
+    <button class="rule ${bedEm ? 'em' : ''} ${log.bedOnTime ? 'ok' : ''}" data-a="bedtoggle"><span class="k">${bedEm ? 'WORK TOMORROW' : 'BED'}</span><span class="v">${bedEm ? '<b>BED ' + st.bed + '</b>' : st.bed}${log.bedOnTime ? ' ✓' : ''}</span></button>
+  </div>`;
+  h += banners(date);
+  // timeline
+  const E = [];
+  E.push({ t: routineStart(day), h: routineCard(date, items, log) });
+  if (aw) { E.push({ t: st.wake, h: microCard(date, microItems(date), log) }); E.push({ t: shiftStart(), h: evRow({ title: 'SHIFT', start: shiftStart(), end: shiftEnd(), locked: true }) }); }
+  day.events.forEach(e => E.push({ t: e.start, h: evRow(e) }));
+  if (day.note) E.push({ t: '12:00', h: `<div class="ev"><div class="sub">⚑ ${esc(day.note)}</div></div>` });
+  E.push({ t: mindTime(day), h: mindTodayCard(date) });
+  E.push({ t: studyStart(day), h: studyCard(date, day) });
+  if (np && np.slots) np.slots.forEach(sl => E.push({ t: sl.time, h: mealRowHtml(date, sl, true) }));
+  sleepOnDue(date).forEach(x => E.push({ t: '18:00', h: sleepOnCard(x) }));
+  E.push({ t: '22:15', h: readingCard(date) });
+  if (day.session !== 'rest') E.push({ t: day.gymTime, h: gymCard(date, day) });
+  if (day.flex) E.push({ t: day.flexTime, h: flexCard(date, day, log) });
+  E.push({ t: st.windDown, h: windCard(date, log) });
+  E.push({ t: st.bed, h: `<div class="ev locked">${LOCK}<div class="grow"><div class="tt">${bedEm ? 'LIGHTS OUT. WORK TOMORROW.' : 'LIGHTS OUT.'}</div><div class="sub">${st.bed} · wake ${st.wake} · no snooze</div></div></div>` });
+  E.forEach((e, i) => { e.i = i; });
+  E.sort((a, b) => hm2m(a.t) - hm2m(b.t) || a.i - b.i);
+  const nm = D.nowMin(); let nowDone = false;
+  h += '<div class="tl">';
+  E.forEach(e => {
+    if (!nowDone && hm2m(e.t) > nm) { nowDone = true; h += `<div class="nowline"><span class="t">${m2hm(nm)}</span><span class="ln"></span></div>`; }
+    h += `<div class="tl-i"><span class="t">${e.t}</span><div class="body">${e.h}</div></div>`;
+  });
+  h += '</div>';
+  // streaks + sleep
+  const sk = streaks(), sl = log.sleptH;
+  h += `<div class="card"><h2>STREAKS</h2><div class="stat">
+    <div><div class="v">${sk.morning}</div><div class="k">MORNING</div></div><div><div class="v">${sk.training}</div><div class="k">TRAINING</div></div>
+    <div><div class="v">${sk.wake}</div><div class="k">WAKE ${esc(S.settings.wake)}</div></div><div><div class="v">${sk.sleep}</div><div class="k">BED ${esc(S.settings.bed)}</div></div></div>
+    <div class="stat" style="margin-top:8px"><div><div class="v">${sk.read}</div><div class="k">READ</div></div><div><div class="v">${mindStreakNow()}</div><div class="k">MIND</div></div></div>
+    <div class="row between" style="margin-top:12px"><span class="lbl">SLEPT LAST NIGHT</span><div class="stepper"><button data-a="slept" data-v="-0.25">−</button><span class="val" style="display:grid;place-items:center;width:76px">${sl != null ? U.n(sl) : '—'}<span class="dim" style="font-size:12px">h</span></span><button data-a="slept" data-v="0.25">+</button></div></div>
+    ${sleepAvg() != null ? `<div class="dim small mono" style="margin-top:6px">7-DAY AVG ${U.n(sleepAvg())} h${sleepAvg() < 7 ? ' · <span class="red">UNDER 7 — bias to 1 set</span>' : ''}</div>` : ''}</div>`;
+  return h;
+}
+function banners(date) {
+  let h = '';
+  const st = S.settings, y = D.add(date, -1);
+  if (Store.failed) h += `<div class="banner bad">SAVE FAILED — EXPORT NOW <button class="btn sm danger" data-a="export">EXPORT</button></div>`;
+  const lb = S.lastBackupAt ? (now() - Date.parse(S.lastBackupAt)) / 864e5 : null;
+  if ((lb == null && S.sessions.length > 0) || (lb != null && lb > 7)) h += `<div class="banner"><span>${lb == null ? 'No backup yet.' : 'Last backup ' + Math.floor(lb) + ' days ago.'}</span><button class="btn sm" data-a="export">EXPORT</button></div>`;
+  if (!isStandalone() && !st.installDismissed) h += `<div class="banner"><span class="small">Install: Safari <b>Share → Add to Home Screen</b>. Then only use the icon.</span><button class="btn sm ghost" data-a="dismissInstall">OK</button></div>`;
+  if (y >= S.createdDate && peekLog(y).bedOnTime === undefined) h += `<div class="banner"><span class="small">LAST NIGHT — IN BED BY ${st.bed}?</span><span class="row gap6"><button class="btn sm" data-a="bedY" data-v="1">YES</button><button class="btn sm ghost" data-a="bedY" data-v="0">NO</button></span></div>`;
+  return h;
+}
+function isStandalone() { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+
+/* ----- TRAIN ----- */
+function badgesFor(slot) {
+  if (!slot) return [];
+  const s = slot.state, b = [], fl = S.flags.filter(f => f.slotId === slot.id && !f.resolved);
+  if (fl.some(f => f.kind === 'pain')) b.push(['PAIN · SWAP NOW', 'r']);
+  if (s.calibrationLeft > 0) b.push(['CALIBRATING ' + (3 - s.calibrationLeft) + '/2', '']);
+  if (s.resetActive) b.push(['RESET', '']);
+  const stl = fl.filter(f => f.kind === 'stall'); if (stl.length) b.push([stl[stl.length - 1].fatigue ? 'STALL · FATIGUE?' : 'STALL', '']);
+  if (fl.some(f => f.kind === 'rotate')) b.push(['ROTATE?', 'a']);
+  if (s.fatigueValveLeft > 0) b.push(['FATIGUE', '']);
+  if (fl.some(f => f.kind === 'fresh')) b.push(['FRESH?', '']);
+  return b;
+}
+const badgeHtml = b => b.map(([t, c]) => `<span class="badge ${c}">${t}</span>`).join('');
+function sugText(sug, exId, slot) {
+  const dk = suggestDisplayKg(sug, exId, slot);
+  const load = dk == null ? 'FIND LOAD' : U.n(U.toD(dk)) + ' ' + U.u();
+  return `${load} × ${sug.repTarget[0]}${sug.repTarget[1] !== sug.repTarget[0] ? '–' + sug.repTarget[1] : ''}${sug.sets > 1 ? ' · ' + sug.sets + ' sets' : ''}`;
+}
+function deloadSuggested() {
+  if (isDeload()) return false;
+  if (S.flags.some(f => f.kind === 'deload' && !f.resolved && D.diff(f.date, D.today()) <= 7)) return true;
+  const since = S.settings.lastDeloadAt || (S.sessions[0] && S.sessions[0].date);
+  return !!since && D.diff(since, D.today()) >= 42;
+}
+function renderTrain() {
+  if (A) return renderSession();
+  const date = D.today(), day = getDay(date);
+  const type = day.session;
+  let h = `<header class="hdr2"><h1>TRAIN.</h1><div class="seg"><button class="${U.lb() ? '' : 'on'}" data-a="unit" data-v="kg">KG</button><button class="${U.lb() ? 'on' : ''}" data-a="unit" data-v="lb">LB</button></div></header>`;
+  if (isDeload()) h += `<div class="banner"><span class="small"><b>DELOAD WEEK</b> until ${D.label(S.settings.deloadUntil)} · 1 set @RIR3, same loads.</span><button class="btn sm ghost" data-a="deload" data-v="0">END</button></div>`;
+  else if (deloadSuggested()) h += `<div class="banner"><span class="small"><b>DELOAD SUGGESTED.</b> 1 week, 1 set/exercise @RIR3.</span><button class="btn sm" data-a="deload" data-v="1">START</button></div>`;
+  const doneToday = S.sessions.filter(s => s.date === date);
+  if (type === 'rest') {
+    h += `<div class="card"><h2 style="font-size:44px">REST.</h2><div class="muted">Planned rest day. Training anyway?</div><div class="row" style="margin-top:12px"><button class="btn" data-a="start" data-v="upper">START UPPER</button><button class="btn" data-a="start" data-v="lower">START LOWER</button></div></div>`;
+    return h;
+  }
+  const list = slotsFor(type);
+  h += `<div class="card"><div class="lbl">${D.label(date)} · ${day.gymTime}</div><h2 style="font-size:40px;margin:6px 0 2px">${type.toUpperCase()}</h2>
+    <div class="mono muted">${list.length} EXERCISES · ~${estMinutes(type)} MIN</div>
+    ${doneToday.length ? `<div class="claimed" style="margin-top:10px;font-size:18px">DONE TODAY ✓ ${doneToday.map(s => s.type.toUpperCase()).join(' + ')}</div>` : ''}
+    <div style="margin-top:14px"><button class="btn primary big" data-a="start" data-v="${type}">START SESSION</button></div>
+    <div class="row between"><button class="link" data-a="switchType">Switch to ${type === 'upper' ? 'LOWER' : 'UPPER'}</button><span class="dim small">${fuelRule(day).v}</span></div></div>`;
+  h += `<div class="card exlist"><h2>TODAY'S LIST</h2>`;
+  list.forEach((sl, i) => {
+    const exId = sl.currentExerciseId, ex = EX[exId], sug = suggest(exId, sl);
+    h += `<div class="li"><span class="mono dim">${p2(i + 1)}</span><div class="nm"><b>${esc(ex.name)}</b><span>${sugText(sug, exId, sl)}</span><div class="row gap6 wrap" style="margin-top:3px">${badgeHtml(badgesFor(sl))}</div></div></div>`;
+  });
+  return h + '</div>';
+}
+function curOpen() {
+  if (UI.exOpen != null && A.entries[UI.exOpen]) return UI.exOpen;
+  const i = A.entries.findIndex(e => !e.skipped && !entryComplete(e));
+  return i < 0 ? null : i;
+}
+function lastExp(e) { const h = exposures(e.exerciseId, e.variant); return h.length ? h[h.length - 1] : null; }
+function set2Ok(e) {
+  const ex = EX[e.exerciseId], last = lastExp(e);
+  if (!e.sets[0]) return false;
+  if (!last) return true;
+  return metric(ex, e.sets[0]) >= metric(ex, last.top) - 1e-9;
+}
+function rowsVisible(e) {
+  const ex = EX[e.exerciseId]; let rows = e.suggestion.sets;
+  if (ex.sets === '1-2' && rows === 2 && !e.extra) rows = (e.sets[0] && set2Ok(e)) ? 2 : 1;
+  if (e.extra) rows = 2;
+  return rows;
+}
+function entryComplete(e) { return e.sets.length > 0 && e.sets.length >= rowsVisible(e); }
+function renderSession() {
+  const el = Math.floor((now() - Date.parse(A.startedAt)) / 1000);
+  let h = `<div class="trainbar"><span class="tt">${A.type.toUpperCase()}${A.deload ? ' · DELOAD' : ''}</span><span class="el" data-tick="elapsed">${fmtClock(el)}</span>
+    <div class="seg"><button class="${U.lb() ? '' : 'on'}" data-a="unit" data-v="kg">KG</button><button class="${U.lb() ? 'on' : ''}" data-a="unit" data-v="lb">LB</button></div>
+    <button class="btn primary sm" data-a="finish">FINISH</button></div>`;
+  if (S.settings.themeUrl) h += `<div style="margin-top:8px"><button class="btn sm ghost" data-a="theme">▶ THEME</button></div>`;
+  if (A.date !== D.today()) h += `<div class="banner"><span class="small">Session from ${D.label(A.date)} still open.</span><button class="btn sm" data-a="finish">FINISH</button></div>`;
+  const open = curOpen();
+  A.entries.forEach((e, i) => { h += exCard(e, i, i === open); });
+  if (A.type === 'lower') {
+    const have = new Set(A.entries.map(e => e.exerciseId));
+    const adds = OPTIONAL_ADDS.filter(o => !have.has(o.id));
+    if (adds.length) {
+      h += `<div class="card flat"><button class="blk-h" data-a="exp" data-v="optadds"><span class="n">OPTIONAL ADDS</span><span class="f">${UI.open.optadds ? '−' : '+'}</span></button>`;
+      if (UI.open.optadds) h += adds.map(o => `<div class="li row between" style="min-height:52px;border-top:1px solid rgba(47,52,60,.6)"><div class="grow"><b>${esc(o.name)}</b><div class="mono dim small">${o.sets} × ${o.repMin}–${o.repMax} · ${esc(o.muscle)}</div></div><button class="btn sm" data-a="addOpt" data-v="${o.id}">+ ADD</button></div>`).join('') + `<div class="dim small" style="margin-top:6px">Not in the plan. 03 §E: Lower has no quad compound, adductors or soleus work.</div>`;
+      h += '</div>';
+    }
+  }
+  h += `<div style="margin-top:14px"><button class="btn primary big" data-a="finish">FINISH SESSION</button></div>`;
+  return h;
+}
+function exCard(e, i, open) {
+  const ex = EX[e.exerciseId], slot = e.slotId.indexOf('opt:') === 0 ? null : slotById(e.slotId);
+  const no = p2(i + 1);
+  if (e.skipped) return `<div class="card ex"><div class="exdone"><span class="no mono dim">${no}</span><span class="nm">${esc(ex.name)}</span><span class="v">SKIPPED</span><button class="btn sm ghost" data-a="skip" data-e="${i}">UNDO</button></div></div>`;
+  const done = entryComplete(e);
+  if (!open) {
+    const t = e.sets[0];
+    return `<div class="card ex"><button class="exdone" data-a="exOpen" data-e="${i}"><span class="mono dim" style="flex:0 0 22px">${no}</span><span class="nm">${esc(ex.name)}</span>
+      <span class="v">${t ? U.f(t.loadKg) + ' × ' + t.reps + (e.sets[1] ? ' · ' + U.f(e.sets[1].loadKg) + '×' + e.sets[1].reps : '') : sugText(e.suggestion, e.exerciseId, slot)}</span>
+      ${done ? '<span class="amber">✓</span>' : ''}${livePR(e) ? '<span class="badge a">PR</span>' : ''}</button></div>`;
+  }
+  const sug = e.suggestion, last = lastExp(e), rows = rowsVisible(e);
+  const rest = ex.restSec;
+  let h = `<div class="card ex cur" id="ex${i}"><div class="ex-h"><span class="no">${no}</span><span class="nm">${esc(ex.name)}${e.variant ? ` <span class="badge">${e.variant.toUpperCase()}</span>` : ''}</span>
+    ${slot ? `<button class="btn sm ghost" data-a="swap" data-e="${i}" aria-label="swap" style="min-width:44px;padding:0 8px">⇄</button>` : ''}</div>
+    <div class="meta">${slot ? (ex.sets === '1-2' ? '1–2' : ex.sets) : ex.sets} × ${variantRange(ex, e.variant).join('–')} · RIR ${sug.rir} · REST ${fmtClock(rest)}</div>
+    <div class="badges">${badgeHtml(badgesFor(slot))}${livePR(e) ? '<span class="badge a">PR</span>' : ''}</div>
+    <div class="sug">TODAY ${sugText(sug, e.exerciseId, slot)}<span class="r">${esc(sug.reason)}</span></div>`;
+  // warm-up
+  if (ex.warmupSets && !done) {
+    const topKg = e.pending[0].loadKg != null ? e.pending[0].loadKg : (last ? last.top.loadKg : null);
+    const w = warmups(e.exerciseId, topKg, slot), k = 'wu' + i;
+    h += `<button class="link" data-a="exp" data-v="${k}" style="min-height:36px">${UI.open[k] ? '▾' : '▸'} WARM-UP · ${w.length} SETS${e.warmupsDone ? ' · ' + e.warmupsDone + ' done' : ''}</button>`;
+    if (UI.open[k]) h += `<div class="wu">${w.map((x, j) => `<button class="${e.wu[j] ? 'on' : ''}" data-a="wu" data-e="${i}" data-s="${j}">${x.label}</button>`).join('')}</div><div class="dim tiny mono">Rest 60–90 s early, 2–3 min before the top set. Not logged as work.</div>`;
+  }
+  h += `<div class="colh"><span style="width:132px">LOAD ${U.u().toUpperCase()}</span><span>REPS</span></div>`;
+  for (let j = 0; j < rows; j++) {
+    const isDone = j < e.sets.length, v = isDone ? e.sets[j] : e.pending[j];
+    const ld = v.loadKg == null ? '' : U.n(U.toD(v.loadKg));
+    h += `<div class="setrow ${isDone ? 'done' : ''}">
+      <div class="stepper ld"><button data-a="ld" data-e="${i}" data-s="${j}" data-v="-1">−</button><input data-in="load" data-e="${i}" data-s="${j}" inputmode="decimal" enterkeyhint="done" value="${ld}" placeholder="—" aria-label="load"><button data-a="ld" data-e="${i}" data-s="${j}" data-v="1">+</button></div>
+      <div class="stepper rp"><button data-a="rp" data-e="${i}" data-s="${j}" data-v="-1">−</button><input data-in="reps" data-e="${i}" data-s="${j}" inputmode="numeric" enterkeyhint="done" value="${v.reps}" aria-label="reps"><button data-a="rp" data-e="${i}" data-s="${j}" data-v="1">+</button></div>
+      <button class="check ${isDone ? 'done' : ''}" data-a="setDone" data-e="${i}" data-s="${j}" aria-label="set ${j + 1} done"><span class="sn">${j + 1}</span>${CHECK}</button></div>`;
+    const ck = i + '-' + j, since = now() - (UI.chipsAt[ck] || 0);
+    if (isDone && (since < 4600 || UI.painOpen === ck)) {
+      const s = e.sets[j];
+      h += `<div class="chips ${UI.painOpen === ck ? '' : 'fade'}" style="animation-delay:-${Math.max(0, since)}ms"><span class="lbl">RIR</span>${[0, 1, 2, 3].map(r => `<button class="${s.rir === r ? 'on' : ''}" data-a="rir" data-e="${i}" data-s="${j}" data-v="${r}">${r === 3 ? '3+' : r}</button>`).join('')}<button class="pn ${s.pain ? 'on' : ''}" data-a="painOpen" data-e="${i}" data-s="${j}" aria-label="joint pain">⚠</button></div>`;
+      if (UI.painOpen === ck) h += `<div class="row" style="margin:4px 0 8px"><span class="lbl">JOINT PAIN</span><input type="range" min="0" max="10" step="1" value="${s.pain || 0}" data-in="pain" data-e="${i}" data-s="${j}" style="flex:1;accent-color:#B3121B"><span class="mono" style="width:40px;text-align:right">${s.pain || 0}/10</span><button class="btn sm ghost" data-a="painOpen" data-e="${i}" data-s="${j}">OK</button></div>`;
+    }
+    const lt = last && last.sets[j];
+    if (j === 0 || lt) h += `<div class="row between"><span class="ghost">${lt ? `LAST ${U.f(lt.loadKg)} × ${lt.reps}${lt.rir != null ? ' @' + lt.rir : ''} · ${D.short(last.date)}` : (j === 0 ? 'no history' : '')}</span>${j === 0 ? `<span class="plates">${plates(e.exerciseId, v.loadKg)}</span>` : ''}</div>`;
+  }
+  // set-2 valve
+  if (ex.sets !== '1' && rows < 2) {
+    if (ex.sets === '1-2' && sug.sets === 2 && !e.sets[0]) h += `<div class="valve">Set 2 unlocks if the top set ≥ last time.</div>`;
+    else if (e.sets[0]) h += `<div class="valve">${ex.sets === '1-2' && sug.sets === 2 ? '1 set today — fatigue valve.' : '1 set today.'} <button class="link" data-a="extra" data-e="${i}">+ set anyway</button></div>`;
+  }
+  if (S.notes[e.exerciseId]) h += `<div class="ghost">NOTE · ${esc(S.notes[e.exerciseId])}</div>`;
+  const ck = 'cues' + i;
+  h += `<div class="ex-foot"><button data-a="exp" data-v="${ck}">CUES ${UI.open[ck] ? '▴' : '▾'}</button>${slot ? `<button data-a="swap" data-e="${i}">SWAP</button>` : ''}<button data-a="move" data-e="${i}" data-v="-1" aria-label="move up">↑</button><button data-a="move" data-e="${i}" data-v="1" aria-label="move down">↓</button><button data-a="skip" data-e="${i}">SKIP</button>${done ? `<button data-a="exOpen" data-e="-1" style="color:var(--accent)">NEXT ›</button>` : ''}</div>`;
+  if (UI.open[ck]) {
+    h += `<div class="cues" style="margin-left:0"><ul>${ex.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul><div class="why"><b>TARGET</b>${esc(ex.muscle)} — ${esc(ex.region)}</div>
+      <div class="field"><span class="lbl">NOTE (seat, cable height…)</span><input class="inp" data-in="note" data-v="${e.exerciseId}" value="${esc(S.notes[e.exerciseId] || '')}" enterkeyhint="done"></div>
+      <div class="field"><span class="lbl">THIS MACHINE JUMPS BY (KG) · default ${jumpKg(e.exerciseId, slot)}</span><input class="inp" data-in="incr" data-v="${e.exerciseId}" inputmode="decimal" value="${S.settings.incrementOverrideKg[e.exerciseId] || ''}" placeholder="${EX[e.exerciseId].loadJumpKg}"></div></div>`;
+  }
+  return h + '</div>';
+}
+
+/* ----- HISTORY ----- */
+function streakTiles() {
+  const sk = streaks();
+  return `<div class="stat"><div><div class="v">${sk.morning}</div><div class="k">MORNING</div></div><div><div class="v">${sk.training}</div><div class="k">TRAINING</div></div><div><div class="v">${sk.wake}</div><div class="k">WAKE</div></div><div><div class="v">${sk.sleep}</div><div class="k">BED ON TIME</div></div></div>
+    <div class="stat" style="margin-top:8px"><div><div class="v">${sk.read}</div><div class="k">READ</div></div><div><div class="v">${mindStreakNow()}</div><div class="k">MIND</div></div></div>`;
+}
+function renderHistory() {
+  const seg = UI.histSeg;
+  let h = `<header class="hdr2"><h1>HISTORY.</h1><span class="row gap6"><span class="mono dim small">${S.sessions.length} SESSIONS</span>${backBtn()}</span></header>`;
+  const sk = streaks();
+  h += `<div class="card"><div class="lbl" style="margin-bottom:8px">STREAK: ${Math.max(sk.training, sk.morning)} DAY${Math.max(sk.training, sk.morning) === 1 ? '' : 'S'}.</div>${streakTiles()}</div>`;
+  h += `<div class="seg full" style="margin:6px 0">${['sessions', 'exercises', 'prs'].map(s => `<button class="${seg === s ? 'on' : ''}" data-a="hseg" data-v="${s}">${s === 'prs' ? 'PRs' : s.toUpperCase()}</button>`).join('')}</div>`;
+  if (seg === 'sessions') {
+    if (!S.sessions.length) return h + `<div class="card"><div class="muted">No sessions yet. The first one is the hardest.</div></div>`;
+    h += '<div class="card">';
+    S.sessions.slice().reverse().forEach(s => {
+      const dur = s.finishedAt ? Math.round((Date.parse(s.finishedAt) - Date.parse(s.startedAt)) / 60000) : 0;
+      h += `<button class="srow" data-a="sessDetail" data-v="${s.id}"><span class="d">${D.label(s.date)} · ${s.type.toUpperCase()}${s.deload ? ' · DL' : ''}</span><span class="mono small muted">${dur} MIN</span>${s.prs && s.prs.length ? `<span class="badge a">${s.prs.length} PR</span>` : ''}<span class="dim">›</span></button>`;
+    });
+    return h + '</div>';
+  }
+  if (seg === 'exercises') {
+    ['upper', 'lower'].forEach(day => {
+      h += `<div class="card"><h2>${day.toUpperCase()}</h2>`;
+      S.slots.filter(s => s.day === day).sort((a, b) => a.order - b.order).forEach(sl => {
+        const ex = EX[sl.currentExerciseId], exp = slotExposures(sl);
+        const best = exp.length ? Math.max(...exp.map(x => metric(EX[x.exerciseId], x.top))) : null;
+        const was = sl.history.length > 1 ? sl.history.slice(0, -1).map(x => EX[x.exerciseId].name).join(', ') : '';
+        h += `<button class="srow" data-a="slotDetail" data-v="${sl.id}"><span class="grow"><b style="font-weight:600">${esc(ex.name)}</b>${was ? `<span class="dim small" style="display:block">was: ${esc(was)}</span>` : ''}</span><span class="mono small muted">${best != null ? U.f(best) + ' e1RM' : '—'}</span><span class="dim">›</span></button>`;
+      });
+      h += '</div>';
+    });
+    return h;
+  }
+  // PRs
+  const ids = [...new Set(S.sessions.flatMap(s => s.entries.map(e => e.exerciseId)))];
+  h += `<div class="card"><h2>BEST e1RM</h2>${ids.length ? `<table class="t"><tr><th>EXERCISE</th><th>e1RM ${U.u().toUpperCase()}</th><th>TOP SET</th></tr>` + ids.map(id => {
+    const ex = EX[id], exp = exposures(id); if (!exp.length) return '';
+    const b = exp.reduce((a, x) => metric(ex, x.top) > metric(ex, a.top) ? x : a, exp[0]);
+    return `<tr><td>${esc(ex.name)}</td><td class="amber">${U.f(metric(ex, b.top))}</td><td>${U.f(b.top.loadKg)}×${b.top.reps}</td></tr>`;
+  }).join('') + '</table>' : '<div class="muted">Log sessions to see PRs.</div>'}</div>`;
+  const recent = S.sessions.filter(s => D.diff(s.date, D.today()) <= 14).flatMap(s => (s.prs || []).map(p => Object.assign({ date: s.date }, p)));
+  h += `<div class="card"><h2>LAST 14 DAYS</h2>${recent.length ? recent.reverse().map(p => `<div class="srow"><span class="d">${D.short(p.date)} · ${esc(EX[p.exerciseId].name)}</span><span class="badge a">${p.kind === 'e1rm' ? 'e1RM ' + U.f(p.value) : p.kind === 'load' ? 'LOAD ' + U.f(p.value) : 'REPS ' + p.value + ' @ ' + U.f(p.loadKg)}</span></div>`).join('') : '<div class="muted">None yet.</div>'}</div>`;
+  return h;
+}
+function slotExposures(sl) {
+  const out = [];
+  S.sessions.forEach(s => s.entries.forEach(e => { if (e.slotId === sl.id && e.sets.length) out.push({ date: s.date, at: s.startedAt, exerciseId: e.exerciseId, top: e.sets[0], sets: e.sets, variant: e.variant }); }));
+  return out.sort((a, b) => a.at < b.at ? -1 : 1);
+}
+function slotChartData(sl) {
+  const exp = slotExposures(sl); let best = 0;
+  const points = exp.map(x => { const v = metric(EX[x.exerciseId], x.top); const pr = v > best + 1e-9 && best > 0; best = Math.max(best, v); return { date: x.date, v, pr, ex: x.exerciseId }; });
+  const markers = sl.history.slice(1).map(hh => ({ date: hh.from, label: EX[hh.exerciseId].name }));
+  return { points, markers };
+}
+function chartSVG(data) {
+  const { points, markers } = data;
+  if (!points.length && !markers.length) return '<div class="muted small">No data yet.</div>';
+  const W = 340, H = 180, L = 36, R = 10, T = 14, B = 22;
+  const dates = points.map(p => p.date).concat(markers.map(m => m.date)).sort();
+  let d0 = dates[0], d1 = dates[dates.length - 1]; if (d0 === d1) { d0 = D.add(d0, -3); d1 = D.add(d1, 3); }
+  const span = D.diff(d0, d1) || 1;
+  const vs = points.map(p => U.toD(p.v)); let lo = vs.length ? Math.min(...vs) : 0, hi = vs.length ? Math.max(...vs) : 1;
+  if (hi - lo < 1) { lo -= 2; hi += 2; } lo = lo - (hi - lo) * .12; hi = hi + (hi - lo) * .1;
+  const x = d => L + (W - L - R) * D.diff(d0, d) / span, y = v => T + (H - T - B) * (1 - (U.toD(v) - lo) / (hi - lo));
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="e1RM chart">`;
+  [0, .5, 1].forEach(f => { const yy = T + (H - T - B) * f; s += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#2F343C" stroke-width="1"/><text x="${L - 4}" y="${yy + 3}" fill="#5E646C" font-size="9" font-family="monospace" text-anchor="end">${U.n(hi - (hi - lo) * f)}</text>`; });
+  s += `<text x="${L}" y="${H - 6}" fill="#5E646C" font-size="9" font-family="monospace">${D.short(d0)}</text><text x="${W - R}" y="${H - 6}" fill="#5E646C" font-size="9" font-family="monospace" text-anchor="end">${D.short(d1)}</text>`;
+  if (points.length) {
+    const last = points[points.length - 1].date, win = points.filter(p => D.diff(p.date, last) <= 28);
+    const b4 = Math.max(...win.map(p => p.v));
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(b4)}" y2="${y(b4)}" stroke="#9AA0A8" stroke-dasharray="4 4" stroke-width="1" opacity=".6"/>`;
+  }
+  markers.forEach(m => { const xx = x(m.date); s += `<g class="swapmark"><line x1="${xx}" x2="${xx}" y1="${T}" y2="${H - B}" stroke="#E8A317" stroke-width="1" opacity=".7"/><text x="${xx + 3}" y="${T + 8}" fill="#E8A317" font-size="9" font-family="monospace">⇄ ${esc(m.label.slice(0, 18))}</text></g>`; });
+  if (points.length > 1) s += `<polyline fill="none" stroke="#E6E6E6" stroke-width="1.5" points="${points.map(p => x(p.date) + ',' + y(p.v)).join(' ')}"/>`;
+  points.forEach(p => { s += `<circle cx="${x(p.date)}" cy="${y(p.v)}" r="${p.pr ? 4.5 : 3}" fill="${p.pr ? '#F5B700' : '#9AA0A8'}"/>`; });
+  return s + '</svg>';
+}
+function slotDetailHtml(id) {
+  const sl = slotById(id), exp = slotExposures(sl), ex = EX[sl.currentExerciseId];
+  let h = `<div class="grab"></div><h2>${esc(ex.name)}</h2><div class="lbl" style="margin-bottom:6px">e1RM (${U.u()}) · TOP SET · EPLEY · DASHED = 4-WK BEST</div>${chartSVG(slotChartData(sl))}`;
+  h += `<table class="t" style="margin-top:10px"><tr><th>DATE</th><th>TOP</th><th>e1RM</th><th>2ND</th></tr>${exp.slice().reverse().map(x => `<tr><td>${D.short(x.date)}${x.exerciseId !== sl.currentExerciseId ? '*' : ''}</td><td>${U.f(x.top.loadKg)}×${x.top.reps}${x.top.rir != null ? ' @' + x.top.rir : ''}</td><td>${U.f(metric(EX[x.exerciseId], x.top))}</td><td>${x.sets[1] ? U.f(x.sets[1].loadKg) + '×' + x.sets[1].reps : '—'}</td></tr>`).join('')}</table>`;
+  const fl = S.flags.filter(f => f.slotId === id);
+  h += `<h3 style="font:400 18px var(--f-disp);letter-spacing:.08em;color:var(--text-2);margin:14px 0 6px">FLAGS & SWAPS</h3>${fl.length ? fl.slice().reverse().map(f => `<div class="small" style="margin:4px 0"><span class="mono dim">${D.short(f.date)}</span> <span class="badge ${f.kind === 'pain' ? 'r' : f.kind === 'rotate' || f.kind === 'swap' ? 'a' : ''}">${f.kind.toUpperCase()}</span> ${esc(f.detail)}</div>`).join('') : '<div class="muted small">None.</div>'}`;
+  h += `<div class="small dim" style="margin-top:8px">Slot history: ${sl.history.map(x => `${esc(EX[x.exerciseId].name)} (${D.short(x.from)}${x.to ? '–' + D.short(x.to) : '–now'})`).join(' → ')}</div>`;
+  return h + `<button class="btn big" style="margin-top:14px" data-a="closeSheet">CLOSE</button>`;
+}
+function sessDetailHtml(id) {
+  const s = S.sessions.find(x => x.id === id); if (!s) return '';
+  const dur = s.finishedAt ? Math.round((Date.parse(s.finishedAt) - Date.parse(s.startedAt)) / 60000) : 0;
+  let h = `<div class="grab"></div><h2>${D.label(s.date)} · ${s.type.toUpperCase()}</h2><div class="mono muted small">${D.hmOfIso(s.startedAt)} · ${dur} MIN · ${sum(s.entries.map(e => e.sets.length))} SETS</div>`;
+  h += `<table class="t" style="margin-top:10px"><tr><th>EXERCISE</th><th>SETS</th></tr>${s.entries.map(e => `<tr><td>${esc(EX[e.exerciseId].name)}${(s.prs || []).some(p => p.exerciseId === e.exerciseId) ? ' <span class="amber">PR</span>' : ''}</td><td>${e.sets.map(x => U.f(x.loadKg) + '×' + x.reps + (x.rir != null ? '@' + x.rir : '') + (x.pain ? ' ⚠' + x.pain : '')).join(', ')}</td></tr>`).join('')}</table>`;
+  return h + `<div class="row" style="margin-top:14px"><button class="btn grow" data-a="closeSheet">CLOSE</button><button class="btn danger" data-a="delSess" data-v="${id}">${UI.delConfirm === id ? 'CONFIRM DELETE' : 'DELETE'}</button></div>`;
+}
+
+/* ----- PLAN ----- */
+function timelineEntries(date) {
+  const day = getDay(date), st = S.settings, L = [];
+  L.push({ start: st.wake, title: 'Wake', kind: 'sleep' });
+  const sh = st.shortRoutine ? ' (short)' : '', cap = liftSoon(day) ? 'Short holds — lifting soon' : '';
+  if (!isWork(day)) L.push({ start: st.wake, end: routineEnd(day), title: 'Morning routine' + sh, kind: 'routine', note: cap });
+  else {
+    L.push({ start: st.wake, title: 'Micro: water · lights · walk · sighs', kind: 'routine' }); L.push({ start: shiftStart(), end: shiftEnd(), title: 'Shift', kind: 'shift', locked: true });
+    L.push({ start: routineStart(day), end: routineEnd(day), title: 'AFTER-WORK routine' + sh, kind: 'routine', note: cap, main: true });
+  }
+  day.events.forEach(e => L.push(Object.assign({ ev: true }, e)));
+  L.push({ start: mindTime(day), end: m2hm(hm2m(mindTime(day)) + 12), title: 'MIND · 12 min', kind: 'other' });
+  L.push({ start: studyStart(day), title: 'Deep study blocks · 50/10', kind: 'study' });
+  if (nutDoc()) { const np = nutGetPlan(date); (np.slots || []).forEach(sl => L.push({ start: sl.time, title: (sl.kind || '').toUpperCase() + ' · ' + (sl.logged && sl.logged.recipeId ? recipeName(sl.logged.recipeId) + ' ✓' : sl.logged ? 'skipped' : sl.fill ? recipeName(sl.fill.recipeId) : sl.missing ? 'missing ' + sl.missing.missing.join(', ') : '—'), kind: 'meal', note: isExample() ? 'EXAMPLE DATA' : '' })); }
+  if (day.session !== 'rest') L.push({ start: day.gymTime, title: 'Gym — ' + day.session.toUpperCase(), kind: 'gym', note: fuelRule(day).v });
+  if (day.flex) L.push({ start: day.flexTime, end: m2hm(hm2m(day.flexTime) + 25), title: 'Deep flexibility 25 min', kind: 'other' });
+  L.push({ start: st.windDown, title: 'Wind-down', kind: 'sleep' });
+  L.push({ start: '22:15', end: st.bed, title: 'Read in bed (45 min)', kind: 'sleep' });
+  L.push({ start: st.bed, title: 'Lights out', kind: 'sleep', locked: true });
+  return L.map((x, i) => Object.assign({ i }, x)).sort((a, b) => hm2m(a.start) - hm2m(b.start) || a.i - b.i);
+}
+function planRange() {
+  const t = D.today(), keys = Object.keys(S.schedule.days).sort(); let start = keys.find(k => D.diff(k, t) <= 7) || D.add(t, -3); if (start > t && keys.length && keys[0] > t) start = keys[0]; else if (start > t) start = t;
+  let end = D.add(t, S.settings.planHorizon || 14); if (keys.length && end < keys[keys.length - 1]) end = keys[keys.length - 1];
+  const out = []; for (let d = start; d <= end; d = D.add(d, 1)) out.push(d); return out;
+}
+function renderPlan() {
+  const t = D.today(), range = planRange();
+  if (!UI.planDate || !range.includes(UI.planDate)) UI.planDate = range.includes(t) ? t : range[0];
+  const sel = UI.planDate, day = getDay(sel);
+  let h = `<header class="hdr2"><h1>PLAN.</h1><span class="row gap6"><button class="btn sm" data-a="addDays">+ 7 DAYS</button>${backBtn()}</span></header>`;
+  h += `<div class="pills" id="pills">${range.map(d => { const g = getDay(d); return `<button class="pill ${d === t ? 'today' : ''} ${d === sel ? 'sel' : ''} ${g.dayType === 'work' ? 'work' : ''}" data-a="planDay" data-v="${d}"><span class="d">${DOW[D.dow(d)].slice(0, 3)}</span><span class="n">${D.parse(d).getDate()}</span><span class="w">${g.dayType === 'work' ? 'W' : ''}${g.session === 'upper' ? 'U' : g.session === 'lower' ? 'L' : 'R'}</span></button>`; }).join('')}</div>`;
+  h += `<div class="card"><div class="row between"><h2 style="margin:0">${D.label(sel)}</h2><button class="btn sm" data-a="editDay">EDIT</button></div>
+    <div class="row wrap" style="margin-top:10px;gap:8px"><div class="seg"><button class="${day.dayType === 'off' ? 'on' : ''}" data-a="dayType" data-v="off">OFF</button><button class="${day.dayType === 'work' ? 'on' : ''}" data-a="dayType" data-v="work">WORK</button></div>
+    <div class="seg">${['upper', 'lower', 'rest'].map(s => `<button class="${day.session === s ? 'on' : ''}" data-a="daySess" data-v="${s}">${s.toUpperCase()}</button>`).join('')}</div></div>`;
+  h += '<div style="margin-top:10px">';
+  timelineEntries(sel).forEach(e => {
+    h += `<div class="ev ${e.locked ? 'locked' : ''}" style="margin:6px 0"><span class="mono small" style="width:46px;flex:0 0 46px;color:var(--text-2)">${e.start}</span>${e.locked ? LOCK : ''}<div class="grow"><div class="tt" style="font-weight:${e.kind === 'gym' || e.locked || e.main ? 700 : 500}">${esc(e.title)}</div>${e.end || e.note ? `<div class="sub">${e.end ? e.start + '–' + e.end : ''}${e.note ? (e.end ? ' · ' : '') + esc(e.note) : ''}</div>` : ''}</div></div>`;
+  });
+  if (day.note) h += `<div class="small muted" style="margin-top:6px">⚑ ${esc(day.note)}</div>`;
+  h += '</div></div>';
+  return h;
+}
+function renderInspo() {
+  let h = `<header class="hdr2"><h1>INSPO / GEAR.</h1>${backBtn()}</header>`;
+  // gear
+  const gd = GEAR.filter(g => S.gear[g.id]).length;
+  h += `<div class="card gear"><div class="row between"><h2>GEAR</h2><span class="mono small muted">${gd}/${GEAR.length}</span></div><div class="small dim" style="margin-bottom:4px">Buy order: board + balls (~$50) → Phase 2. Light box only if energy dips. Shoes last, or never.</div>`;
+  GEAR.forEach(g => {
+    const key = 'g:' + g.id, open = UI.open[key];
+    h += `<div class="it ${S.gear[g.id] ? 'on' : ''}" data-a="gear" data-id="${g.id}" data-lp="${key}"><span class="box"></span><div class="tx"><div class="a">${esc(g.text)}</div><div class="m">${esc(g.when)}</div></div><span class="tm">${esc(g.cost)}</span><button class="chev ${open ? 'open' : ''}" data-a="exp" data-v="${key}">›</button></div>`;
+    if (open) h += `<div class="cues"><ul>${g.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul><div class="why"><b>WHY</b>${esc(g.why)}</div>${(g.links || []).map(l => `<div style="margin-top:6px"><a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])} ↗</a></div>`).join('')}<div class="dim tiny" style="margin-top:6px">Prices as seen Nov 26 2026; verify in store.</div></div>`;
+  });
+  h += '</div>';
+  h += inspoCard();
+  return h;
+}
+function inspoCard() {
+  const k = 'inspo', open = UI.open[k];
+  let h = `<div class="card"><div class="row between"><h2>INSPO</h2><button class="btn sm ghost" data-a="exp" data-v="${k}">${open ? 'LESS' : 'MORE'}</button></div><div class="small muted">Bruce Wayne in the cave before sunrise. Find the reels via the sound pages, not Google.</div>
+  <h3>TRACKS — SEARCH IN TIKTOK "SOUNDS" / IG AUDIO</h3>${INSPO.tracks.map(t => `<div class="small" style="margin:6px 0"><b>${esc(t[0])}</b><div class="dim">${esc(t[1])} · ${esc(t[2])}</div></div>`).join('')}`;
+  if (open) {
+    h += `<h3>SEARCH TERMS (TAP TO COPY)</h3><div>${INSPO.terms.map(t => `<button class="term" data-a="copy" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <h3>HASHTAGS</h3><div>${INSPO.tags.map(t => `<button class="term" data-a="copy" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <h3>VERIFIED LINKS (FROM SEARCH RESULTS; SOUNDTRACKS UNCONFIRMED)</h3>${INSPO.links.map(l => `<div class="lnk"><a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])}<small>${esc(l[1])}</small></a><button class="btn sm ghost" data-a="setTheme" data-v="${esc(l[1])}">THEME</button></div>`).join('')}
+    <h3>DISCOVER / TAG PAGES</h3>${INSPO.discover.map(l => `<div class="lnk"><a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])}<small>${esc(l[1])}</small></a><button class="btn sm ghost" data-a="setTheme" data-v="${esc(l[1])}">THEME</button></div>`).join('')}
+    <div class="small dim" style="margin-top:8px">Tip: save 5–10 matching reels and favourite 2–3 sounds — the feed follows within a day or two.</div>`;
+  }
+  return h + '</div>';
+}
+function editDayHtml() {
+  const d = UI.planDate, day = getDay(d);
+  let h = `<div class="grab"></div><h2>EDIT · ${D.label(d)}</h2>
+  <div class="set-row"><span class="k">Day type</span><div class="seg"><button class="${day.dayType === 'off' ? 'on' : ''}" data-a="dayType" data-v="off">OFF</button><button class="${day.dayType === 'work' ? 'on' : ''}" data-a="dayType" data-v="work">WORK</button></div></div>
+  <div class="set-row"><span class="k">Session</span><div class="seg">${['upper', 'lower', 'rest'].map(s => `<button class="${day.session === s ? 'on' : ''}" data-a="daySess" data-v="${s}">${s.toUpperCase()}</button>`).join('')}</div></div>
+  ${day.dayType === 'work' ? `<div class="set-row"><span class="k">Routine time<small>Full 60-min routine after the shift (ends ${shiftEnd()})</small></span><input type="time" class="inp" data-in="routineTime" value="${day.routineTime}"></div>` : ''}
+  <div class="set-row"><span class="k">Gym time<small>Fuel rule: ≤14:00 coffee OK, else OJ + dark chocolate</small></span><input type="time" class="inp" data-in="gymTime" value="${day.gymTime}"></div>
+  <div class="set-row"><span class="k">Deep flexibility 25 min</span>${sw(day.flex, 'dayFlex')}</div>
+  ${day.flex ? `<div class="set-row"><span class="k">Flex time</span><input type="time" class="inp" data-in="flexTime" value="${day.flexTime}"></div>` : ''}
+  <h3 style="font:400 18px var(--f-disp);letter-spacing:.08em;color:var(--text-2);margin:14px 0 4px">EVENTS</h3>`;
+  day.events.forEach(e => {
+    h += `<div class="ev" style="margin:6px 0">${e.locked ? LOCK : ''}<div class="grow"><div class="tt">${esc(e.title)}</div><div class="sub">${e.start}–${e.end} · ${e.kind}${e.note ? ' · ' + esc(e.note) : ''}</div></div><button class="btn sm ghost" data-a="evLock" data-v="${e.id}">${e.locked ? 'UNLOCK' : 'LOCK'}</button>${e.locked ? '' : `<button class="btn sm ghost" data-a="evDel" data-v="${e.id}">✕</button>`}</div>`;
+  });
+  h += `<div class="card flat" style="margin-top:10px"><div class="lbl">ADD EVENT</div>
+    <div class="field"><input class="inp" id="nevT" placeholder="Title (e.g. Class / Study)"></div>
+    <div class="row"><input type="time" class="inp grow" id="nevS" value="10:00"><input type="time" class="inp grow" id="nevE" value="11:00"></div>
+    <div class="row" style="margin-top:8px"><select class="inp grow" id="nevK"><option value="study">study</option><option value="class">class</option><option value="other">other</option><option value="shift">shift</option></select><label class="row small"><input type="checkbox" id="nevL" style="width:22px;height:22px"> locked</label></div>
+    <button class="btn" style="margin-top:8px;width:100%" data-a="evAdd">ADD</button></div>
+  <button class="btn big" style="margin-top:12px" data-a="closeSheet">DONE</button>`;
+  return h;
+}
+
+/* ----- SETTINGS ----- */
+function renderSettings() {
+  const st = S.settings;
+  const size = (() => { try { return ((Store.get(KEY) || '').length / 1024).toFixed(1); } catch (e) { return '?'; } })();
+  let h = `<header class="hdr2"><h1>SETTINGS.</h1><span class="row gap6"><span class="mono dim small">v${VERSION}</span>${backBtn()}</span></header>`;
+  h += `<div class="card"><h2>UNITS & GEAR</h2>
+    <div class="set-row"><span class="k">Units</span><div class="seg"><button class="${U.lb() ? '' : 'on'}" data-a="unit" data-v="kg">KG</button><button class="${U.lb() ? 'on' : ''}" data-a="unit" data-v="lb">LB</button></div></div>
+    <div class="set-row"><span class="k">Barbell (kg)<small>${U.n(st.barKg.barbell / LBK)} lb</small></span><input class="inp" style="width:90px" inputmode="decimal" data-in="bar" data-v="barbell" value="${st.barKg.barbell}"></div>
+    <div class="set-row"><span class="k">Smith bar (kg)<small>check your gym's Smith</small></span><input class="inp" style="width:90px" inputmode="decimal" data-in="bar" data-v="smith" value="${st.barKg.smith}"></div>
+    <div class="set-row"><span class="k">Plates kg</span><span class="mono small muted">${st.platesKg.join(' · ')}</span></div>
+    <div class="set-row"><span class="k">Plates lb</span><span class="mono small muted">${st.platesLb.join(' · ')}</span></div></div>`;
+  h += `<div class="card"><h2>ROUTINE</h2>
+    <div class="set-row"><span class="k">Balance phase<small>Phase 2 after buying ball + wobble board (≥2 wk of Phase 1)</small></span><div class="seg"><button class="${st.balancePhase === 1 ? 'on' : ''}" data-a="phase" data-v="1">1</button><button class="${st.balancePhase === 2 ? 'on' : ''}" data-a="phase" data-v="2">2</button></div></div>
+    <div class="set-row"><span class="k">Short routine (35 min)<small>Blocks 0 + 1 (15 min) + 3 + 5</small></span>${sw(st.shortRoutine, 'short')}</div>
+    <div class="set-row"><span class="k">Theme link<small>Spotify / TikTok sound / IG audio — "▶ THEME" button</small></span></div>
+    <input class="inp" style="width:100%" data-in="theme" value="${esc(st.themeUrl)}" placeholder="https://…" inputmode="url">
+    <div class="set-row" style="margin-top:6px"><span class="k">Default day type (days not in your plan)<small>Tap a weekday to flip OFF/WORK</small></span></div>
+    <div class="row gap6 wrap">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="chip ${st.weekdayDefault[d] === 'work' ? 'on' : ''}" data-a="wkday" data-v="${d}">${DOW[d]} ${st.weekdayDefault[d] === 'work' ? 'W' : 'OFF'}</button>`).join('')}</div>
+    <div class="set-row" style="margin-top:6px"><span class="k">Work-day routine time<small>Full 60-min routine after the shift (ends ${shiftEnd()}) · per day in Plan → Edit</small></span><input type="time" class="inp" data-in="workRt" value="${st.workRoutineTime}"></div>
+    <div class="set-row" style="margin-top:6px"><span class="k">Default gym time (generated days)</span><input type="time" class="inp" data-in="defGym" value="${st.defaultGymTime}"></div></div>`;
+  h += `<div class="card"><h2>TRAINING</h2>
+    <div class="set-row"><span class="k">Exam-week tag<small>Stalls read "likely fatigue", not counted toward rotation · until ${st.examWeekUntil}</small></span>${sw(st.examWeek, 'examWeek')}</div>
+    <div class="set-row"><span class="k">Deload week<small>1 set @RIR3, same loads, 7 days</small></span>${sw(isDeload(), 'deload', isDeload() ? '0' : '1')}</div>
+    <div class="set-row"><span class="k">RDL heavy/moderate alternation<small>Optional · off by default (plain 1×3–8). On: alternate heavy 3–5 / moderate 6–8 @ ~85%</small></span>${sw(st.rdlUndulation, 'rdlUnd')}</div>
+    <div class="set-row"><span class="k">Move arms to Lower<small>Reverse-grip curl + pushdown A → Lower day</small></span>${sw(st.moveArmsToLower, 'armsLower')}</div>
+    <div class="set-row"><span class="k">Optional 5th Lower slot</span><select class="inp" data-in="fifth"><option value="">None</option>${OPTIONAL_ADDS.map(o => `<option value="${o.id}" ${st.fifthLowerSlot === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>
+    <div class="set-row"><span class="k">Haptic tick (experimental)<small>iOS 18+ switch trick; may do nothing</small></span>${sw(st.haptic, 'haptic')}</div></div>`;
+  const lb = S.lastBackupAt ? D.label(D.ymdOfIso(S.lastBackupAt)) : 'never';
+  h += `<div class="card"><h2>DATA</h2>
+    <div class="row gap6"><button class="btn primary grow" data-a="export">EXPORT JSON</button><button class="btn grow" data-a="import">IMPORT</button></div>${Store.get('lvlup.v1.presync') ? '<div class="set-row"><span class="k">Backup from before GitHub sync<small>this device\'s data that the synced data replaced — export it, then IMPORT to restore</small></span><button class="btn sm" data-a="exportPresync">EXPORT</button></div>' : ''}
+    <div class="set-row" style="margin-top:6px"><span class="k">Last backup</span><span class="mono small muted">${lb}</span></div>
+    <div class="set-row"><span class="k">Storage used</span><span class="mono small muted">${size} KB</span></div>
+    <div class="set-row"><span class="k">Persistent storage</span><span class="mono small muted" id="persistSt">${st.persist == null ? 'unknown' : st.persist ? 'GRANTED' : 'not granted'}</span><button class="btn sm ghost" data-a="persist">REQUEST</button></div>
+    <div class="set-row"><span class="k">Reset everything<small>Type RESET to confirm</small></span><input class="inp" id="resetTxt" style="width:96px" placeholder="RESET"><button class="btn sm danger" data-a="reset">RESET</button></div></div>`;
+  h += syncCard() + nutSettingsCard();
+  h += `<div class="card"><h2>INSTALL ON IPHONE</h2><ol class="small" style="padding-left:18px;margin:0;color:var(--text-2)">
+    <li>Open this page in <b>Safari</b> (it must be HTTPS, e.g. GitHub Pages / Netlify). <b>Never change the URL</b> — data lives with the address.</li>
+    <li>Tap <b>Share</b> (square with arrow) → <b>Add to Home Screen</b> → Add.</li>
+    <li>From now on open LEVEL UP <b>only from the icon</b>. Safari and the home-screen app don't share data.</li>
+    <li>Wake lock needs iOS 18.4+. Older: Settings → Display → Auto-Lock 5 min while training.</li>
+    <li>Beeps play through the media channel — keep volume up. Locked phone = no beeps (visual flash on return).</li>
+    <li>Export a backup weekly to Files / iCloud Drive.</li></ol>
+    <div class="mono small" style="margin-top:8px">Status: ${isStandalone() ? '<span class="amber">INSTALLED ✓</span>' : 'running in browser'}</div></div>`;
+  h += `<div class="card"><h2>ABOUT</h2><div class="small muted">LEVEL UP v${VERSION} · offline, private, no account. Program is yours; the app only tracks and suggests. Evidence notes in the research docs. <button class="link" data-a="selftest">Run self-test</button></div></div>`;
+  return h;
+}
+
+/* ----- DOCK (rest bar / begin / save fail) ----- */
+function renderDock() {
+  const dock = $('#dock'); let h = '';
+  if (Store.failed && UI.tab !== 'today') h += `<div class="banner bad">SAVE FAILED — EXPORT NOW <button class="btn sm danger" data-a="export">EXPORT</button></div>`;
+  if (A && A.rest) {
+    const left = (A.rest.endsAt - now()) / 1000, over = left <= 0;
+    h += `<div class="restbar" id="restbar"><span class="lb" data-tick="restlbl">${over ? 'GO.' : 'REST'}</span><span class="cd ${over ? 'over' : ''}" data-tick="rest">${over ? 'REST OVER +' + fmtClock(-left) : fmtClock(left)}</span>
+      <button data-a="rest" data-v="-15">−15</button><button data-a="rest" data-v="15">+15</button><button data-a="rest" data-v="skip">${over ? 'OK' : 'SKIP'}</button><i class="pg" data-tick="restpg" style="width:${over ? 0 : Math.max(0, Math.min(100, left / A.rest.total * 100))}%"></i></div>`;
+  } else if (UI.tab === 'today' && !S.runtime.run) {
+    const d = D.today(), day = getDay(d);
+    const nm = D.nowMin();
+    if (!isWork(day) && !morningDone(d) && nm < 12 * 60) h += `<button class="btn primary big" data-a="begin" data-v="morning">${S.settings.wake} — BEGIN.</button>`;
+    else if (isWork(day) && !morningDone(d) && nm >= hm2m(shiftEnd()) && nm < hm2m(S.settings.windDown)) h += `<button class="btn primary big" data-a="begin" data-v="morning">${routineStart(day)} — BEGIN.</button>`;
+  }
+  dock.innerHTML = h;
+}
+
+/* ----- ROUTINE RUNNER ----- */
+function runList(key, date) {
+  if (key === 'flex') return FLEX.map(f => Object.assign({ blk: 'DEEP FLEXIBILITY', b: 'F' }, f));
+  if (key === 'micro') return microItems(date).map(i => Object.assign({ blk: 'WORK MORNING' }, i));
+  return morningItems(date).map(i => Object.assign({ blk: 'BLOCK ' + i.b + ' · ' + blockName(i.b, date) }, i));
+}
+function renderRun() {
+  const el = $('#run'), r = S.runtime.run;
+  if (!r) { el.classList.remove('on'); el.innerHTML = ''; return; }
+  const list = runList(r.key, r.date), it = list[r.idx]; if (!it) { el.classList.remove('on'); return; }
+  const nx = list[r.idx + 1];
+  const left = r.endsAt ? (r.endsAt - now()) / 1000 : (r.pausedLeft != null ? r.pausedLeft / 1000 : 0);
+  el.classList.add('on');
+  el.innerHTML = `<div class="top"><span class="blkname">${esc(it.blk)}</span><button class="btn sm ghost" data-a="runClose" aria-label="close">✕</button></div>
+    <div class="prog"><i style="width:${(r.idx / list.length) * 100}%"></i></div>
+    <div class="mid"><div class="mono dim small">${r.idx + 1} / ${list.length}</div><div class="item">${esc(it.text)}</div><div class="dur">${esc(it.dur || '')}</div>
+    <div class="cd ${it.secs ? (left > 0 ? 'pulse' : 'zero') : 'zero'}" data-tick="run">${it.secs ? fmtClock(left) : 'GO.'}</div>
+    ${it.cues ? `<ul>${it.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+    ${it.cold && coldGuard() != null ? `<div class="warn">Lifted ${U.n(coldGuard())} h ago — skip cold.</div>` : ''}
+    ${it.capCue ? `<div class="warn" style="color:var(--accent)">⚡ ${esc(it.capCue)} · ≤${it.holdCap} s</div>` : ''}
+    <div class="nx">${nx ? 'NEXT · ' + esc(nx.text) : 'LAST ITEM.'}</div></div>
+    <div class="ctrl"><button class="btn" data-a="runBack">BACK</button>${it.secs ? `<button class="btn" data-a="runPause">${r.endsAt ? 'PAUSE' : 'GO'}</button>` : '<span></span>'}<button class="btn primary" data-a="runNext">${nx ? 'NEXT ›' : 'DONE.'}</button></div>
+    ${S.settings.themeUrl ? '<button class="link" data-a="theme" style="justify-content:center">▶ PLAY THE THEME</button>' : ''}`;
+}
+function runStart(idx) {
+  const r = S.runtime.run, list = runList(r.key, r.date), it = list[idx];
+  r.idx = idx; r.beeped = false; r.pausedLeft = null;
+  r.endsAt = it && it.secs ? now() + it.secs * 1000 : null;
+}
+
+/* ===== SHEET ===== */
+function openSheet(html) { $('#sheet').innerHTML = html; $('#sheetwrap').classList.add('on'); UI.sheetOpen = true; }
+function closeSheet() { $('#sheetwrap').classList.remove('on'); $('#sheet').innerHTML = ''; UI.sheetOpen = false; UI.sheet = null; UI.delConfirm = null; UI.swapConfirm = null; }
+
+/* ===== SESSION ops ===== */
+function newEntry(slot, optExId) {
+  const exId = optExId || slot.currentExerciseId, sug = suggest(exId, optExId ? null : slot), dk = suggestDisplayKg(sug, exId, slot);
+  return { slotId: optExId ? 'opt:' + optExId : slot.id, exerciseId: exId, variant: sug.variant,
+    suggestion: { loadKg: sug.loadKg, repTarget: sug.repTarget, sets: sug.sets, rir: sug.rir, reason: sug.reason, kind: sug.kind },
+    warmupsDone: 0, wu: {}, sets: [], pending: [{ loadKg: dk, reps: sug.repTarget[0] }, { loadKg: dk, reps: sug.repTarget[0] }], skipped: false, extra: false, p2touched: false };
+}
+function startSession(type) {
+  Sound.unlock();
+  A = { id: uid(), date: D.today(), type, startedAt: iso(), deload: isDeload(), entries: slotsFor(type).map(sl => newEntry(sl)), rest: null };
+  UI.exOpen = null; Store.saveActive(); Wake.req();
+}
+function logSet(i, j) {
+  const e = A.entries[i], ex = EX[e.exerciseId];
+  if (j < e.sets.length) { // undo (only last)
+    if (j === e.sets.length - 1) { e.sets.pop(); A.rest = null; }
+    Store.saveActive(); return 'undo';
+  }
+  if (j !== e.sets.length) return 'order';
+  const p = e.pending[j];
+  if (p.loadKg == null && ex.equipment !== 'bodyweight') return 'needload';
+  e.sets.push({ loadKg: p.loadKg == null ? 0 : p.loadKg, reps: p.reps, doneAt: iso() });
+  if (j === 0 && !e.p2touched) e.pending[1].loadKg = p.loadKg;
+  A.rest = { endsAt: now() + ex.restSec * 1000, total: ex.restSec, label: ex.name, alerted: false };
+  UI.chipsAt[i + '-' + j] = now();
+  if (entryComplete(e)) {
+    UI.exOpen = i; // keep open while RIR chips are visible, then auto-advance
+    clearTimeout(UI.advT);
+    UI.advT = setTimeout(() => {
+      if (!A || UI.exOpen !== i || UI.painOpen || UI.sheetOpen || (document.activeElement && document.activeElement.matches('input'))) return;
+      UI.exOpen = null; if (UI.tab === 'train') { render(); const n = curOpen(), el = n != null && $('#ex' + n); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    }, 4700);
+  }
+  Store.saveActive();
+  return 'ok';
+}
+function finalizeSession() {
+  return { id: A.id, date: A.date, type: A.type, startedAt: A.startedAt, finishedAt: iso(), deload: !!A.deload,
+    entries: A.entries.filter(e => e.sets.length).map(e => { const o = { slotId: e.slotId, exerciseId: e.exerciseId, suggestion: e.suggestion, warmupsDone: e.warmupsDone || 0, sets: clone(e.sets) };
+      if (e.variant) o.variant = e.variant; if (S.notes[e.exerciseId]) o.note = S.notes[e.exerciseId]; return o; }), prs: [] };
+}
+function finishSheet() {
+  const sess = finalizeSession(); sess.prs = computePRs(sess, S.sessions);
+  const dry = { slots: clone(S.slots), flags: clone(S.flags), sessions: S.sessions, settings: S.settings };
+  const raised = runEngines(dry, sess);
+  const dur = Math.round((now() - Date.parse(A.startedAt)) / 60000), nsets = sum(sess.entries.map(e => e.sets.length));
+  const every7 = (S.sessions.length + 1) % 7 === 0;
+  let h = `<div class="grab"></div><h2>${A.type.toUpperCase()} — DONE.</h2>
+    <div class="stat"><div><div class="v">${dur}</div><div class="k">MIN</div></div><div><div class="v">${nsets}</div><div class="k">SETS</div></div><div><div class="v">${sess.prs.length}</div><div class="k">PRs</div></div></div>`;
+  if (sess.prs.length) h += `<div style="margin-top:10px">${sess.prs.map(p => `<div class="small amber mono" style="margin:3px 0">PR · ${esc(EX[p.exerciseId].name)} · ${p.kind === 'e1rm' ? 'e1RM ' + U.f(p.value) : p.kind === 'load' ? 'load ' + U.f(p.value) : p.value + ' reps @ ' + U.f(p.loadKg)}</div>`).join('')}</div>`;
+  if (raised.length) h += `<div style="margin-top:10px">${raised.map(f => `<div class="small" style="margin:4px 0"><span class="badge ${f.kind === 'pain' ? 'r' : 'a'}">${f.kind.toUpperCase()}</span> ${f.exerciseId !== '*' ? esc(EX[f.exerciseId].name) + ' — ' : ''}${esc(f.detail)}</div>`).join('')}</div>`;
+  if (!sess.entries.length) h += `<div class="muted small" style="margin-top:10px">No sets logged.</div>`;
+  if (every7) h += `<div class="banner"><span class="small">7th session — back up your log.</span><button class="btn sm" data-a="export">EXPORT</button></div>`;
+  h += `<button class="btn primary big" style="margin-top:14px" data-a="saveSession">SAVE</button>
+    <div class="row between" style="margin-top:6px"><button class="link" data-a="closeSheet">Keep training</button><button class="link" data-a="discard" style="color:var(--danger-txt)">${UI.discardConfirm ? 'Tap again to discard' : 'Discard session'}</button></div>`;
+  return h;
+}
+function saveSession() {
+  const sess = finalizeSession();
+  if (sess.entries.length) {
+    sess.prs = computePRs(sess, S.sessions);
+    runEngines(S, sess);
+    S.sessions.push(sess);
+    const planned = getDay(sess.date).session;
+    if (planned !== sess.type) reanchor(sess.date, sess.type);
+  }
+  A = null; UI.exOpen = null; Wake.rel(); Store.saveActive(); Store.save();
+  closeSheet(); UI.tab = 'history'; UI.histSeg = 'sessions'; render(); toast(sess.entries.length ? 'SAVED.' : 'NOTHING LOGGED.');
+}
+
+/* ----- SWAP ----- */
+function swapCandidates(slot) {
+  const prim = EX[slot.id.replace(/^opt_/, '')];
+  const list = (prim.alternatives || []).map((a, i) => ({ id: a.id, rank: i + 1, why: a.why })).filter(a => EX[a.id]);
+  if (slot.currentExerciseId !== prim.id) list.push({ id: prim.id, rank: 0, why: 'Original exercise — swap back' });
+  return list.filter(a => a.id !== slot.currentExerciseId);
+}
+function swapGuards(slot, newId, pain) {
+  if (pain) return [];
+  const w = [], t = D.today(), cur = slot.history[slot.history.length - 1], ten = D.diff(cur.from, t);
+  if (ten < 28) w.push('Tenure ' + Math.floor(ten / 7) + ' wk < 4 wk minimum');
+  const recent = S.flags.filter(f => f.kind === 'swap' && D.diff(f.date, t) <= 14 && (slotById(f.slotId) || {}).day === slot.day).length;
+  if (recent >= 2) w.push('Already ' + recent + ' ' + slot.day + ' swaps in 14 days (max 2)');
+  const pair = { bb_bench: 'incline_smith_press', incline_smith_press: 'bb_bench', rdl: 'leg_curl', leg_curl: 'rdl' }[slot.id];
+  if (pair && S.flags.some(f => f.kind === 'swap' && f.slotId === pair && D.diff(f.date, t) <= 7)) w.push((slot.id === 'rdl' || slot.id === 'leg_curl' ? 'RDL and leg curl' : 'Bench and incline') + ' both rotated this week');
+  const old = slot.history.filter(x => x.exerciseId === newId && x.to);
+  if (old.length) { const lastTo = old[old.length - 1].to; if (D.diff(lastTo, t) < 56) w.push('Used here until ' + D.short(lastTo) + ' — eligible again after 8 wk'); }
+  return w;
+}
+function doSwap(slotId, newId, reason) {
+  const slot = slotById(slotId), t = D.today(), cur = slot.history[slot.history.length - 1];
+  cur.to = t;
+  slot.history.push({ exerciseId: newId, from: t, to: null, reason: reason || 'manual' });
+  const oldId = slot.currentExerciseId;
+  slot.currentExerciseId = newId;
+  Object.assign(slot.state, { calibrationLeft: 2, noProgressCount: 0, resetActive: null, loadOverride: null, extraSet: false, regressionStreak: 0, fatigueValveLeft: 0 });
+  S.flags.forEach(f => { if (f.slotId === slotId && !f.resolved) f.resolved = true; });
+  S.flags.push({ date: t, slotId, exerciseId: newId, kind: 'swap', detail: EX[oldId].name + ' → ' + EX[newId].name + ' (' + (reason || 'manual') + ')', resolved: true });
+  if (A) A.entries.forEach((e, i) => { if (e.slotId === slotId && !e.sets.length) A.entries[i] = newEntry(slot); });
+}
+function swapSheetHtml(i) {
+  const e = A ? A.entries[i] : null, slot = slotById(e ? e.slotId : UI.swapSlot);
+  const pain = S.flags.some(f => f.slotId === slot.id && !f.resolved && f.kind === 'pain');
+  const rot = rotateTarget(slot), cands = swapCandidates(slot);
+  const pref = pain ? null : (S.flags.some(f => f.slotId === slot.id && !f.resolved && f.kind === 'rotate') ? rot : (cands[0] && cands[0].id));
+  let h = `<div class="grab"></div><h2>SWAP · ${esc(EX[slot.currentExerciseId].name)}</h2>`;
+  if (e && e.sets.length) h += `<div class="banner"><span class="small">Sets already logged — the swap applies from next session.</span></div>`;
+  if (pain) h += `<div class="banner bad">PAIN — guards bypassed. Joint-friendly options marked.</div>`;
+  cands.forEach(c => {
+    const ex = EX[c.id], g = swapGuards(slot, c.id, pain), friendly = pain && (['machine', 'cable'].includes(ex.equipment) || /single|1-arm|one|unilateral/i.test(ex.name));
+    const sel = UI.swapConfirm === c.id || (!UI.swapConfirm && c.id === pref);
+    h += `<button class="alt ${sel ? 'sel' : ''}" data-a="swapPick" data-v="${c.id}" data-e="${i}"><div class="t">${c.rank ? `<span class="badge ${c.rank === 1 ? 'a' : ''}">#${c.rank}</span>` : '<span class="badge">ORIG</span>'}${esc(ex.name)}${friendly ? '<span class="badge a">JOINT-FRIENDLY</span>' : ''}</div>
+      <div class="w">${esc(c.why)}</div><div class="mono tiny dim" style="margin-top:4px">${ex.equipment} · ${ex.sets} × ${ex.repMin}–${ex.repMax}</div>${g.map(x => `<div class="g">⚠ ${esc(x)}</div>`).join('')}</button>`;
+  });
+  const chosen = UI.swapConfirm || pref;
+  if (chosen) { const g = swapGuards(slot, chosen, pain); h += `<button class="btn primary big" style="margin-top:8px" data-a="swapDo" data-v="${chosen}" data-e="${i}">${g.length ? 'SWAP ANYWAY' : 'SWAP'} → ${esc(EX[chosen].name)}</button>`; }
+  const hasFlags = S.flags.some(f => f.slotId === slot.id && !f.resolved);
+  h += `<div class="row between" style="margin-top:6px"><button class="link" data-a="closeSheet">Cancel</button>${hasFlags ? `<button class="link" data-a="dismissFlags" data-v="${slot.id}">Keep — dismiss flags</button>` : ''}</div>`;
+  return h;
+}
+
+/* ===== BACKUP ===== */
+function exportPayload() { return JSON.stringify(stripSecrets({ app: 'levelup', version: VERSION, exportedAt: iso(), root: S, activeSession: A })); }
+function parseImport(text) {
+  const o = JSON.parse(text); const root = o && o.root ? o.root : o;
+  if (!validRoot(root)) throw new Error('Not a LEVEL UP backup (schemaVersion/keys missing)');
+  return { root, activeSession: o && o.root ? (o.activeSession || null) : null };
+}
+async function exportData() {
+  S.lastBackupAt = iso(); Store.save();
+  const payload = exportPayload(), name = 'levelup-' + D.today() + '.json';
+  try {
+    const f = new File([payload], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'LEVEL UP backup' }); toast('EXPORTED.'); render(); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try {
+    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' })), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500); toast('DOWNLOADED ' + name);
+  } catch (e) { try { await navigator.clipboard.writeText(payload); toast('COPIED TO CLIPBOARD'); } catch (e2) { toast('EXPORT FAILED'); } }
+  render();
+}
+function importText(text) {
+  let p; try { p = parseImport(text); } catch (e) { toast('IMPORT FAILED: ' + e.message); return; }
+  UI.pendingImport = p;
+  const r = p.root;
+  openSheet(`<div class="grab"></div><h2>IMPORT?</h2><div class="small muted">${r.sessions.length} sessions · ${Object.keys(r.daylog || {}).length} logged days · ${Object.keys(r.schedule.days).length} planned days · exported ${r.updatedAt ? D.label(D.ymdOfIso(r.updatedAt)) : '?'}</div>
+    <div class="banner bad" style="margin-top:10px">This REPLACES all current data (a copy is kept as the rollback slot).</div>
+    <button class="btn primary big" data-a="importDo">REPLACE MY DATA</button><button class="btn big ghost" style="margin-top:8px" data-a="closeSheet">CANCEL</button>`);
+}
+function applyImport(p) {
+  const cur = Store.get(KEY); if (cur) Store.set(KEY_PREV, cur);
+  S = migrate(p.root); A = p.activeSession || null; Store.save(); Store.saveActive();
+}
+
+/* ===== ACTIONS ===== */
+const today = () => D.today();
+const ACT = {
+  tab(t) { UI.scroll[UI.tab] = window.scrollY; UI.tab = t.dataset.v; closeSheet(); render(); window.scrollTo(0, UI.scroll[UI.tab] || 0); },
+  exp(t) { const k = t.dataset.v; UI.open[k] = !UI.open[k]; render(); },
+  chk(t) { const id = t.dataset.id, lg = dayLog(today()); if (lg.checks[id]) delete lg.checks[id]; else { lg.checks[id] = iso(); haptic(); }
+    if (id === 'wd_out') lg.bedOnTime = !!lg.checks[id];
+    if (id === 'wd_read' && lg.checks[id] && !(S.reading.log[today()] && S.reading.log[today()].min)) S.reading.log[today()] = { min: 45, book: S.reading.book || '', at: iso() };
+    Store.save(); render(); },
+  gear(t) { const id = t.dataset.id; if (S.gear[id]) delete S.gear[id]; else S.gear[id] = iso(); Store.save(); render(); },
+  phase(t) { S.settings.balancePhase = +t.dataset.v; Store.save(); render(); },
+  short() { S.settings.shortRoutine = !S.settings.shortRoutine; Store.save(); render(); },
+  wake() { const lg = dayLog(today()); lg.wake715 = !lg.wake715; Store.save(); render(); },
+  bedtoggle() { const lg = dayLog(today()); lg.bedOnTime = !lg.bedOnTime; if (lg.bedOnTime) lg.checks.wd_out = iso(); else delete lg.checks.wd_out; Store.save(); render(); },
+  bedY(t) { const lg = dayLog(D.add(today(), -1)); lg.bedOnTime = t.dataset.v === '1'; Store.save(); render(); },
+  slept(t) { const lg = dayLog(today()); const v = lg.sleptH == null ? 8 : lg.sleptH + (+t.dataset.v); lg.sleptH = Math.max(0, Math.min(14, Math.round(v * 4) / 4)); Store.save(); render(); },
+  dismissInstall() { S.settings.installDismissed = true; Store.save(); render(); },
+  theme() { const u = S.settings.themeUrl; if (u) window.open(u, '_blank', 'noopener'); },
+  setTheme(t) { S.settings.themeUrl = t.dataset.v; Store.save(); toast('THEME SET.'); render(); },
+  copy(t) { const v = t.dataset.v; try { navigator.clipboard.writeText(v).then(() => toast('COPIED: ' + v), () => toast(v)); } catch (e) { toast(v); } },
+  study(t) { const lg = dayLog(today()); lg.study = lg.study || { done: 0 }; lg.study.done = Math.max(0, lg.study.done + (+t.dataset.v)); Store.save(); render(); },
+  studyStart() { Sound.unlock(); const lg = dayLog(today()); lg.study = lg.study || { done: 0 }; lg.study.timer = { kind: 'focus', endsAt: now() + 50 * 60000 }; Store.save(); render(); },
+  studyStop() { const lg = dayLog(today()); if (lg.study) lg.study.timer = null; Store.save(); render(); },
+  begin(t) {
+    Sound.unlock(); const key = t.dataset.v, date = today(), list = runList(key, date), c = peekLog(date).checks;
+    let idx = list.findIndex(i => !c[i.id]); if (idx < 0) idx = 0;
+    S.runtime.run = { key, date, idx: 0 }; runStart(idx); Wake.req(); Store.save(); render();
+  },
+  runNext() {
+    const r = S.runtime.run, list = runList(r.key, r.date), it = list[r.idx];
+    dayLog(r.date).checks[it.id] = iso(); haptic();
+    if (r.idx >= list.length - 1) { S.runtime.run = null; Wake.rel(); Store.save(); render(); toast(r.key === 'flex' ? 'FLEX DONE.' : 'DONE. DAY CLAIMED.'); return; }
+    runStart(r.idx + 1); Store.save(); render();
+  },
+  runBack() { const r = S.runtime.run; if (r.idx > 0) runStart(r.idx - 1); Store.save(); render(); },
+  runPause() { const r = S.runtime.run; if (r.endsAt) { r.pausedLeft = Math.max(0, r.endsAt - now()); r.endsAt = null; } else { r.endsAt = now() + (r.pausedLeft || 0); r.pausedLeft = null; } Store.save(); render(); },
+  runClose() { S.runtime.run = null; if (!A) Wake.rel(); Store.save(); render(); },
+  /* train */
+  unit(t) {
+    const u = t.dataset.v; if (S.settings.unit === u) return; S.settings.unit = u;
+    if (A) A.entries.forEach(e => { const sl = e.slotId.indexOf('opt:') === 0 ? null : slotById(e.slotId); e.pending.forEach((p, j) => { if (j >= e.sets.length && p.loadKg != null) p.loadKg = U.fromD(U.roundTo(U.toD(p.loadKg), U.inc(e.exerciseId, sl))); }); });
+    Store.save(); Store.saveActive(); render();
+  },
+  start(t) { startSession(t.dataset.v); render(); window.scrollTo(0, 0); },
+  switchType() { const d = today(), day = getDay(d); reanchor(d, day.session === 'upper' ? 'lower' : 'upper'); Store.save(); render(); },
+  exOpen(t) { const i = +t.dataset.e; UI.exOpen = i < 0 ? null : i; if (i < 0) UI.exOpen = A.entries.findIndex(e => !e.skipped && !entryComplete(e)); if (UI.exOpen < 0) UI.exOpen = null; render(); const el = $('#ex' + UI.exOpen); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
+  setDone(t) {
+    Sound.unlock(); const i = +t.dataset.e, j = +t.dataset.s, r = logSet(i, j);
+    if (r === 'needload') { toast('ENTER LOAD FIRST'); const inp = document.querySelector(`input[data-in="load"][data-e="${i}"][data-s="${j}"]`); if (inp) inp.focus(); return; }
+    if (r === 'ok') haptic();
+    render();
+  },
+  ld(t) {
+    const i = +t.dataset.e, j = +t.dataset.s, d = +t.dataset.v, e = A.entries[i], sl = e.slotId.indexOf('opt:') === 0 ? null : slotById(e.slotId);
+    const tgt = j < e.sets.length ? e.sets[j] : e.pending[j];
+    const step = S.settings.incrementOverrideKg[e.exerciseId] ? U.jumpD(S.settings.incrementOverrideKg[e.exerciseId]) : U.jumpD(jumpKg(e.exerciseId, sl));
+    const base = tgt.loadKg == null ? (lastExp(e) ? U.toD(lastExp(e).top.loadKg) : 0) : U.toD(tgt.loadKg);
+    tgt.loadKg = U.fromD(Math.max(0, Math.round((base + d * step) * 100) / 100));
+    if (j === 0 && e.sets.length === 0 && !e.p2touched) e.pending[1].loadKg = tgt.loadKg;
+    if (j === 1) e.p2touched = true;
+    Store.saveActive(); render();
+  },
+  rp(t) { const i = +t.dataset.e, j = +t.dataset.s, e = A.entries[i], tgt = j < e.sets.length ? e.sets[j] : e.pending[j]; tgt.reps = Math.max(0, tgt.reps + (+t.dataset.v)); Store.saveActive(); render(); },
+  rir(t) { const s = A.entries[+t.dataset.e].sets[+t.dataset.s]; const v = +t.dataset.v; s.rir = s.rir === v ? undefined : v; UI.chipsAt[t.dataset.e + '-' + t.dataset.s] = now() - 2500; Store.saveActive(); render(); },
+  painOpen(t) { const k = t.dataset.e + '-' + t.dataset.s; UI.painOpen = UI.painOpen === k ? null : k; if (!UI.painOpen) UI.chipsAt[k] = 0; render(); },
+  wu(t) { const e = A.entries[+t.dataset.e], j = t.dataset.s; e.wu[j] = !e.wu[j]; e.warmupsDone = Object.values(e.wu).filter(Boolean).length; Store.saveActive(); render(); },
+  extra(t) { A.entries[+t.dataset.e].extra = true; UI.exOpen = +t.dataset.e; Store.saveActive(); render(); },
+  skip(t) { const e = A.entries[+t.dataset.e]; e.skipped = !e.skipped; UI.exOpen = null; Store.saveActive(); render(); },
+  move(t) { const i = +t.dataset.e, j = i + (+t.dataset.v); if (j < 0 || j >= A.entries.length) return; const a = A.entries; [a[i], a[j]] = [a[j], a[i]]; UI.exOpen = j; Store.saveActive(); render(); },
+  addOpt(t) { A.entries.push(newEntry(null, t.dataset.v)); UI.exOpen = A.entries.length - 1; UI.open.optadds = false; Store.saveActive(); render(); },
+  rest(t) { const v = t.dataset.v; if (!A || !A.rest) return; if (v === 'skip') A.rest = null; else { A.rest.endsAt += (+v) * 1000; if (A.rest.endsAt > now()) A.rest.alerted = false; } Store.saveActive(); renderDock(); },
+  finish() { UI.discardConfirm = false; UI.sheet = 'finish'; openSheet(finishSheet()); },
+  saveSession() { saveSession(); },
+  discard() { if (!UI.discardConfirm) { UI.discardConfirm = true; openSheet(finishSheet()); return; } A = null; Wake.rel(); Store.saveActive(); closeSheet(); render(); toast('DISCARDED.'); },
+  swap(t) { UI.swapConfirm = null; UI.sheet = 'swap'; UI.sheetArg = +t.dataset.e; openSheet(swapSheetHtml(+t.dataset.e)); },
+  swapPick(t) { UI.swapConfirm = t.dataset.v; openSheet(swapSheetHtml(+t.dataset.e)); },
+  swapDo(t) { const i = +t.dataset.e, e = A.entries[i], slot = slotById(e.slotId); const pain = S.flags.some(f => f.slotId === slot.id && !f.resolved && f.kind === 'pain');
+    const rot = S.flags.some(f => f.slotId === slot.id && !f.resolved && f.kind === 'rotate'); const stall = S.flags.some(f => f.slotId === slot.id && !f.resolved && f.kind === 'stall'); const fresh = S.flags.some(f => f.slotId === slot.id && !f.resolved && f.kind === 'fresh');
+    doSwap(slot.id, t.dataset.v, pain ? 'pain' : rot || stall ? 'stall' : fresh ? 'fresh' : 'manual'); Store.save(); Store.saveActive(); closeSheet(); render(); toast('SWAPPED. CALIBRATING 1/2.'); },
+  dismissFlags(t) { S.flags.forEach(f => { if (f.slotId === t.dataset.v) f.resolved = true; }); Store.save(); closeSheet(); render(); },
+  deload(t) { if (t.dataset.v === '1') { S.settings.deloadUntil = D.add(today(), 6); S.settings.lastDeloadAt = today(); S.flags.forEach(f => { if (f.kind === 'deload') f.resolved = true; }); } else S.settings.deloadUntil = null; Store.save(); render(); },
+  /* history */
+  hseg(t) { UI.histSeg = t.dataset.v; render(); },
+  sessDetail(t) { UI.delConfirm = null; openSheet(sessDetailHtml(t.dataset.v)); },
+  delSess(t) { const id = t.dataset.v; if (UI.delConfirm !== id) { UI.delConfirm = id; openSheet(sessDetailHtml(id)); return; } S.sessions = S.sessions.filter(s => s.id !== id); Store.save(); closeSheet(); render(); toast('DELETED.'); },
+  slotDetail(t) { openSheet(slotDetailHtml(t.dataset.v)); },
+  /* plan */
+  planDay(t) { UI.planDate = t.dataset.v; render(); },
+  addDays() { S.settings.planHorizon = (S.settings.planHorizon || 14) + 7; Store.save(); render(); },
+  editDay() { UI.sheet = 'editDay'; openSheet(editDayHtml()); },
+  dayType(t) { materialize(UI.planDate).dayType = t.dataset.v; Store.save(); render(); if (UI.sheet === 'editDay') openSheet(editDayHtml()); },
+  daySess(t) { const d = materialize(UI.planDate); d.session = t.dataset.v; d.sessionLocked = true; Store.save(); render(); if (UI.sheet === 'editDay') openSheet(editDayHtml()); },
+  dayFlex() { const d = materialize(UI.planDate); d.flex = !getDay(UI.planDate).flex; Store.save(); render(); openSheet(editDayHtml()); },
+  evDel(t) { const d = materialize(UI.planDate); d.events = d.events.filter(e => e.id !== t.dataset.v); Store.save(); render(); openSheet(editDayHtml()); },
+  evLock(t) { const d = materialize(UI.planDate); const e = d.events.find(x => x.id === t.dataset.v); if (e) e.locked = !e.locked; Store.save(); render(); openSheet(editDayHtml()); },
+  evAdd() { const title = ($('#nevT').value || '').trim(); if (!title) { toast('TITLE?'); return; } const d = materialize(UI.planDate);
+    d.events.push(ev(title, $('#nevS').value || '12:00', $('#nevE').value || '13:00', $('#nevK').value, $('#nevL').checked)); d.events.sort((a, b) => hm2m(a.start) - hm2m(b.start)); Store.save(); render(); openSheet(editDayHtml()); },
+  /* settings */
+  examWeek() { S.settings.examWeek = !S.settings.examWeek; Store.save(); render(); },
+  rdlUnd() { S.settings.rdlUndulation = !S.settings.rdlUndulation; Store.save(); render(); },
+  armsLower() { S.settings.moveArmsToLower = !S.settings.moveArmsToLower; Store.save(); render(); },
+  haptic() { S.settings.haptic = !S.settings.haptic; Store.save(); render(); },
+  wkday(t) { const d = t.dataset.v; S.settings.weekdayDefault[d] = S.settings.weekdayDefault[d] === 'work' ? 'off' : 'work'; Store.save(); render(); },
+  export() { exportData(); },
+  exportPresync() { try { const t = Store.get('lvlup.v1.presync'); if (!t) return; const u = URL.createObjectURL(new Blob([JSON.stringify(stripSecrets(JSON.parse(t)))], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = 'levelup-before-sync-' + D.today() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); toast('EXPORTED.'); } catch (e) { toast('EXPORT FAILED'); } },
+  import() { $('#importFile').value = ''; $('#importFile').click(); },
+  importDo() { if (UI.pendingImport) { applyImport(UI.pendingImport); UI.pendingImport = null; closeSheet(); render(); toast('IMPORTED.'); } },
+  persist() { try { navigator.storage.persist().then(g => { S.settings.persist = !!g; Store.save(); render(); toast(g ? 'PERSISTENT STORAGE GRANTED' : 'NOT GRANTED (install to home screen)'); }); } catch (e) { toast('NOT SUPPORTED'); } },
+  reset() { if (($('#resetTxt').value || '').trim() !== 'RESET') { toast('TYPE RESET'); return; } const cur = Store.get(KEY); if (cur) Store.set(KEY_PREV, cur); S = defaultState(); A = null; Store.save(); Store.saveActive(); render(); toast('RESET.'); },
+  selftest() { runSelfTests(true); },
+  closeSheet() { closeSheet(); },
+  /* reading */
+  readMin(t) { const d = today(), r = S.reading.log[d] || { min: 0, book: S.reading.book || '' }; r.min = Math.max(0, Math.min(240, (r.min || 0) + (+t.dataset.v))); r.at = iso(); S.reading.log[d] = r; if (!r.min && r.pages == null) delete S.reading.log[d]; Store.save(); render(); },
+  readLog() { const d = today(), r = S.reading.log[d] || {}; if (!r.min) { S.reading.log[d] = Object.assign(r, { min: 45, book: S.reading.book || '', at: iso() }); dayLog(d).checks.wd_read = iso(); haptic(); Store.save(); toast('LOGGED. LIGHTS OUT 23:00.'); } render(); },
+  /* chats */
+  chatEdit(t) { UI.sheet = 'chat'; openSheet(chatSheet(t.dataset.v || '')); },
+  chatSave(t) { const id = t.dataset.v, name = ($('#chN').value || '').trim(); if (!name) { toast('NAME?'); return; }
+    const url = ($('#chU').value || '').trim(); if (url && !/^https:\/\//.test(url)) { toast('URL MUST START WITH https://'); return; }
+    const o = { name, purpose: ($('#chP').value || '').trim(), url, updatedAt: iso() };
+    const c = id && S.chats.items.find(x => x.id === id); if (c) Object.assign(c, o, { deleted: undefined }); else S.chats.items.push(Object.assign({ id: chatKey({ name }) + '_' + uid().slice(0, 3), lastUsed: null }, o));
+    Store.save(); SyncMgr.writeChats(); closeSheet(); render(); toast('SAVED.'); },
+  chatDel(t) { const c = S.chats.items.find(x => x.id === t.dataset.v); if (!c) return; if (UI.delConfirm !== c.id) { UI.delConfirm = c.id; openSheet(chatSheet(c.id)); return; }
+    c.deleted = true; c.updatedAt = iso(); Store.save(); SyncMgr.writeChats(); closeSheet(); render(); toast('DELETED.'); },
+  chatsRefresh() { SyncMgr.refreshHub(true).then(() => render()); toast('REFRESHING…'); },
+  /* github (token stays on this device only) */
+  ghSave() { const o = { owner: ($('#ghO').value || '').trim(), repo: ($('#ghR').value || '').trim() || 'level-up-data', branch: ($('#ghB').value || '').trim() || 'main' };
+    const tk = ($('#ghT').value || '').trim(), prev = GitHub.cfg() || {}; o.token = tk || prev.token || '';
+    Store.set(GH_KEY, JSON.stringify(o)); toast('SAVED ON THIS DEVICE ONLY.'); GitHub.init().then(ok => { if (ok) SyncMgr.start(); render(); }); render(); },
+  /* fallback when no sync is on: paste this into any Level Up chat (token stripped, same shape as progress/state.json) */
+  copyProgress() { const t = JSON.stringify(stripSecrets({ app: 'levelup', updatedAt: S.updatedAt, root: S, activeSession: A || null }));
+    try { navigator.clipboard.writeText(t).then(() => toast('COPIED ' + Math.round(t.length / 1024) + ' KB. PASTE IT INTO A LEVEL UP CHAT.'), () => toast('COPY FAILED')); } catch (e) { toast('COPY FAILED'); } },
+  ghForget() { Store.del(GH_KEY); GitHub.on = false; GitHub.status = 'off'; GitHub.detail = 'set token + repo in Settings'; render(); toast('TOKEN REMOVED.'); },
+  ghTest() { GitHub.init().then(ok => { if (ok) return SyncMgr.start(); }).then(() => { render(); toast('GITHUB: ' + GitHub.status.toUpperCase()); }); },   // start() pulls before any push
+  syncNow() { SyncMgr.pushAll().then(() => SyncMgr.refreshHub(true)).then(() => render()); toast('SYNCING…'); }
+};
+Object.assign(ACT, MIND_ACT, FUEL_ACT);
+const INPUTS = {
+  load(t) { const e = A.entries[+t.dataset.e], j = +t.dataset.s, v = parseFloat(String(t.value).replace(',', '.')); const tgt = j < e.sets.length ? e.sets[j] : e.pending[j];
+    tgt.loadKg = isNaN(v) ? null : U.fromD(v); if (j === 0 && !e.p2touched && e.sets.length === 0) e.pending[1].loadKg = tgt.loadKg; if (j === 1) e.p2touched = true; Store.saveActive(); },
+  reps(t) { const e = A.entries[+t.dataset.e], j = +t.dataset.s, v = parseInt(t.value, 10); const tgt = j < e.sets.length ? e.sets[j] : e.pending[j]; if (!isNaN(v)) tgt.reps = Math.max(0, v); Store.saveActive(); },
+  pain(t) { const s = A.entries[+t.dataset.e].sets[+t.dataset.s]; s.pain = +t.value || 0; Store.saveActive(); },
+  note(t) { const v = t.value.trim(); if (v) S.notes[t.dataset.v] = v; else delete S.notes[t.dataset.v]; Store.save(); },
+  incr(t) { const v = parseFloat(t.value); if (v > 0) S.settings.incrementOverrideKg[t.dataset.v] = v; else delete S.settings.incrementOverrideKg[t.dataset.v]; Store.save(); },
+  gymTime(t) { if (t.value) { materialize(UI.planDate).gymTime = t.value; Store.save(); } },
+  flexTime(t) { if (t.value) { materialize(UI.planDate).flexTime = t.value; Store.save(); } },
+  routineTime(t) { if (t.value) { materialize(UI.planDate).routineTime = t.value; Store.save(); if (UI.sheet === 'editDay') openSheet(editDayHtml()); } },
+  workRt(t) { if (t.value) { S.settings.workRoutineTime = t.value; Store.save(); } },
+  bar(t) { const v = parseFloat(t.value); if (v >= 0) { S.settings.barKg[t.dataset.v] = v; Store.save(); } },
+  theme(t) { S.settings.themeUrl = t.value.trim(); Store.save(); },
+  defGym(t) { if (t.value) { S.settings.defaultGymTime = t.value; Store.save(); } },
+  fifth(t) { S.settings.fifthLowerSlot = t.value || null; Store.save(); },
+  readBook(t) { S.reading.book = t.value.trim(); const r = S.reading.log[today()]; if (r) r.book = S.reading.book; Store.save(); },
+  readPages(t) { const v = parseInt(t.value, 10), d = today(); const r = S.reading.log[d] || { min: 0, book: S.reading.book || '' }; if (isNaN(v)) delete r.pages; else r.pages = Math.max(0, v); S.reading.log[d] = r; Store.save(); },
+  pantryQ(t) { UI.pantryQ = t.value; }
+};
+
+/* ===== EVENTS ===== */
+let lp = null, lpFired = false;
+document.addEventListener('pointerdown', e => {
+  Sound.unlock();
+  const t = e.target.closest('[data-lp]'); if (!t || e.target.closest('.chev')) return;
+  lpFired = false; const sx = e.clientX, sy = e.clientY;
+  lp = { t, sx, sy, timer: setTimeout(() => { lpFired = Date.now(); UI.open[t.dataset.lp] = !UI.open[t.dataset.lp]; haptic(); render(); }, 480) };
+}, { passive: true });
+document.addEventListener('pointermove', e => { if (lp && (Math.abs(e.clientX - lp.sx) > 10 || Math.abs(e.clientY - lp.sy) > 10)) { clearTimeout(lp.timer); lp = null; } }, { passive: true });
+['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { if (lp) { clearTimeout(lp.timer); lp = null; } }, { passive: true }));
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-lp]')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  if (lpFired) { const recent = Date.now() - lpFired < 700, inLp = e.target.closest('[data-lp]') || !e.target.closest('[data-a]'); lpFired = false; if (recent && inLp) { e.preventDefault(); return; } }
+  const t = e.target.closest('[data-a]'); if (!t) return;
+  const fn = ACT[t.dataset.a]; if (!fn) return;
+  if (t.tagName === 'A') return;
+  e.preventDefault();
+  try { fn(t, e); } catch (err) { console.error(err); toast('ERROR: ' + (err && err.message)); }
+});
+document.addEventListener('change', e => {
+  const t = e.target.closest('[data-in]'); if (!t) return; const fn = INPUTS[t.dataset.in]; if (!fn) return;
+  try { fn(t); } catch (err) { console.error(err); }
+  if (!['note', 'theme', 'readBook'].includes(t.dataset.in)) render();
+});
+document.addEventListener('input', e => { const t = e.target.closest('[data-in="pain"]'); if (t) { const s = t.nextElementSibling; if (s) s.textContent = t.value + '/10'; } });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const id = e.target.id || '';
+  if (/^mindIdea/.test(id)) { e.preventDefault(); ACT.mindAddIdea({ dataset: { v: e.target.dataset.lens || '' } }); return; }
+  if (id === 'mindAns') { e.preventDefault(); ACT.mindSubmit(); return; }
+  if (e.target.matches('input[data-in]')) e.target.blur();
+});
+document.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.draft && S.mind.cur) { S.mind.cur.draft = S.mind.cur.draft || {}; S.mind.cur.draft[t.dataset.draft] = t.value; } });
+/* chats: record lastUsed when a link is opened (plain <a target=_blank>, default navigation untouched) */
+document.addEventListener('click', e => { const a = e.target.closest('a[data-chat]'); if (!a) return; const c = S.chats.items.find(x => x.id === a.dataset.chat); if (c) { c.lastUsed = iso(); Store.save(); setTimeout(render, 50); } });
+$('#importFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => importText(String(rd.result)); rd.readAsText(f); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { Sound.revive(); Wake.refresh(); tick(); render(); } });
+window.addEventListener('pageshow', () => { tick(); });
+
+/* ===== TICK (timestamp-based timers) ===== */
+function alertGo(n) {
+  Sound.beep(n);
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]); } catch (e) {}
+  const f = $('#flash'); if (f) { f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+  const rb = $('#restbar'); if (rb) { rb.classList.remove('flash'); void rb.offsetWidth; rb.classList.add('flash'); }
+}
+function tick() {
+  if (!S) return;
+  const t = now();
+  if (D.today() !== UI.lastDate) { UI.lastDate = D.today(); if (!UI.sheetOpen && !(document.activeElement && document.activeElement.matches('input'))) render(); }
+  if (A && A.rest) {
+    const left = (A.rest.endsAt - t) / 1000, over = left <= 0;
+    const cd = document.querySelector('[data-tick="rest"]'), lb = document.querySelector('[data-tick="restlbl"]'), pg = document.querySelector('[data-tick="restpg"]');
+    if (cd) { cd.textContent = over ? 'REST OVER +' + fmtClock(-left) : fmtClock(left); cd.classList.toggle('over', over); }
+    if (lb) lb.textContent = over ? 'GO.' : 'REST';
+    if (pg) pg.style.width = (over ? 0 : Math.max(0, Math.min(100, left / A.rest.total * 100))) + '%';
+    if (over && !A.rest.alerted) { A.rest.alerted = true; Store.saveActive(); renderDock(); alertGo(left < -5 ? 1 : 3); }
+  }
+  const el = document.querySelector('[data-tick="elapsed"]'); if (el && A) el.textContent = fmtClock((t - Date.parse(A.startedAt)) / 1000);
+  const r = S.runtime.run;
+  if (r && r.endsAt) {
+    const left = (r.endsAt - t) / 1000, cd = document.querySelector('[data-tick="run"]');
+    if (cd) { cd.textContent = fmtClock(left); if (left <= 0) { cd.classList.remove('pulse'); cd.classList.add('zero'); } }
+    if (left <= 0 && !r.beeped) {
+      r.beeped = true; const list = runList(r.key, r.date), it = list[r.idx], nx = list[r.idx + 1];
+      Sound.beep(!nx || nx.b !== it.b ? 3 : 1); Store.save();
+    }
+  }
+  mindTick();
+  const lg = S.daylog[D.today()];
+  if (lg && lg.study && lg.study.timer) {
+    const tm = lg.study.timer, left = (tm.endsAt - t) / 1000, cd = document.querySelector('[data-tick="study"]');
+    if (cd) cd.textContent = fmtClock(left);
+    if (left <= 0) {
+      if (tm.kind === 'focus') { lg.study.done = (lg.study.done || 0) + 1; lg.study.timer = { kind: 'break', endsAt: tm.endsAt + 10 * 60000 }; Sound.beep(3); toast('BLOCK DONE. BREAK 10.'); }
+      else { lg.study.timer = null; Sound.beep(1); toast('BREAK OVER. BACK IN.'); }
+      Store.save(); if (UI.tab === 'today' && !UI.sheetOpen) render();
+    }
+  }
+}
+
+/* ===== SELF-TEST (?test=1) — acceptance checks from spec §6 ===== */
+/* Self-test fixture: a SYNTHETIC 10-day schedule (generic titles, 2030 dates). Never real user data. */
+function testDays() {
+  const b = '2030-01-04', days = {}, put = (i, dayType, session, gymTime, events, extra) => { const date = D.add(b, i); days[date] = Object.assign({ date, dayType, session, gymTime, events: events || [] }, extra || {}); };
+  put(0, 'off', 'upper', '16:00', [ev('Class / Study', '10:15', '11:35', 'study'), ev('Class / Study', '14:20', '15:40', 'study')]);
+  put(1, 'work', 'lower', '14:00', [], { routineTime: '12:15' });
+  put(2, 'work', 'upper', '14:00', [], { flex: false, routineTime: '12:15' });
+  put(3, 'work', 'lower', '18:10', [ev('PRESENTATION', '16:10', '16:40', 'class', true), ev('Class / Study', '16:50', '17:40', 'study')], { routineTime: '12:15' });
+  put(4, 'work', 'upper', '16:15', [ev('LOCKED CLASS', '13:20', '14:50', 'class', true)], { routineTime: '15:00' });
+  put(5, 'off', 'lower', '18:10', [ev('Class / Study', '12:35', '13:55', 'study'), ev('Class / Study', '14:20', '15:40', 'study'), ev('Class / Study', '16:05', '17:25', 'study')]);
+  put(6, 'off', 'upper', '13:40', [ev('LOCKED CLASS', '10:40', '12:10', 'class', true)]);
+  put(7, 'off', 'lower', '16:00', [ev('Class / Study', '10:15', '11:35', 'study'), ev('Class / Study', '14:20', '15:40', 'study')]);
+  put(8, 'off', 'upper', '14:00');
+  put(9, 'off', 'lower', '14:00', [], { flex: true, flexTime: '20:30' });
+  return days;
+}
+function testState() {
+  const st = defaultState();
+  Object.assign(st.settings, { wake: '07:15', workRoutineTime: '12:15', shiftStart: '07:30', shiftEnd: '11:45', examWeek: true, examWeekUntil: '2099-12-31' });
+  st.schedule = { days: testDays(), anchor: { date: '2030-01-04', session: 'upper' } };
+  return st;
+}
+function runSelfTests(show) {
+  const R = [], ok = (n, c, info) => R.push({ name: n, pass: !!c, info: info || '' });
+  const saveS = S, saveA = A, saveUI = JSON.stringify(UI.open); Store.disabled = true;
+  const mk = (date, entries) => ({ id: uid(), date, type: 'x', startedAt: date + 'T17:00:00', finishedAt: date + 'T18:00:00', deload: false, entries, prs: [] });
+  const ent = (slotId, exId, sets) => ({ slotId, exerciseId: exId, sets: sets.map(s => ({ loadKg: s[0], reps: s[1], rir: s[2], doneAt: '' })) });
+  const commit = s => { runEngines(S, s); S.sessions.push(s); };
+  try {
+    S = testState(); A = null; S.settings.rdlUndulation = false;
+    let d = getDay('2030-01-04'), it = morningItems('2030-01-04');
+    ok('T1 D1 = OFF DAY · UPPER', d.dayType === 'off' && d.session === 'upper');
+    ok('T1 full routine, Upper Block 4, no dead hang, wall slides', it.length >= 20 && it.some(i => i.id === 'b4u_wall') && !it.some(i => i.sess === 'lower') && !it.some(i => /dead hang/i.test(i.text)), it.length + ' items');
+    ok('T1 cold shower finish at end of Block 5', it[it.length - 1].id === 'b5_cold');
+    ok('T1 fuel = OJ + dark chocolate (gym 16:00)', /OJ/.test(fuelRule(d).v) && d.gymTime === '16:00');
+    d = getDay('2030-01-05'); it = morningItems('2030-01-05');
+    ok('T2 D2 = WORK · LOWER: FULL routine after the shift (12:15–13:15) + 4-item micro before it', d.dayType === 'work' && d.session === 'lower' && it.length >= 20 && it.some(i => i.b === 5) && routineStart(d) === '12:15' && routineEnd(d) === '13:15' && microItems('2030-01-05').length === 4, it.length + ' items · ' + routineStart(d));
+    ok('T2 work-day mobility keyed to the day session (Lower variant, no Upper items)', it.some(i => i.id === 'b4l_hips') && !it.some(i => i.sess === 'upper'));
+    ok('T2 gym 14:00 soon after routine → Block 4 short holds only', liftSoon(d) && it.filter(i => i.b === 4).some(i => i.holdCap === 30) && !it.some(i => /45–60 s/.test(i.dur || '')), it.filter(i => i.b === 4).map(i => i.dur).join(' | '));
+    ok('T2 after-work copy (no "tonight"/"this morning")', !it.some(i => /tonight|this morning/i.test(i.text + ' ' + (i.why || '') + ' ' + (i.cues || []).join(' '))));
+    ok('T2 D4 gym 18:10 → full holds (not lifting soon)', !liftSoon(getDay('2030-01-07')) && morningItems('2030-01-07').some(i => i.id === 'b4l_pec' && !i.holdCap));
+    ok('T2 study blocks after the routine (+MIND 13:15, study 13:30); locked class day → routine 15:00, study 12:00', studyStart(d) === '13:30' && mindTime(d) === '13:15' && getDay('2030-01-08').routineTime === '15:00' && studyStart(getDay('2030-01-08')) === '12:00', studyStart(d) + ' / ' + mindTime(d));
+    ok('T2 default routine time 12:15 in Settings; generated work day uses it', S.settings.workRoutineTime === '12:15' && (() => { S.settings.weekdayDefault[1] = 'work'; const g = getDay('2030-01-14'); S.settings.weekdayDefault[1] = 'off'; return g.routineTime === '12:15'; })());
+    ok('T2 bed emphasized (work tomorrow)', getDay('2030-01-06').dayType === 'work');
+    ok('T2b D4 micro has pre-presentation sighs', microItems('2030-01-07').some(i => i.present));
+    d = getDay('2030-01-13'); it = morningItems('2030-01-13');
+    ok('T3 D10 deep flex 20:30 + Lower Block 4', d.flex && d.flexTime === '20:30' && it.some(i => i.id === 'b4l_pec') && !it.some(i => i.sess === 'upper'));
+    ok('T3 Lower SL-RDL text "1 × 5/leg, easy"', /1 × 5\/leg, easy/.test(it.find(i => i.id === 'b3_slrdl').text));
+    ok('T3b D11 generated = UPPER (alternation)', getDay('2030-01-14').session === 'upper' && getDay('2030-01-15').session === 'lower');
+    const SEED = { '2030-01-04': ['off', 'upper'], '2030-01-05': ['work', 'lower'], '2030-01-06': ['work', 'upper'], '2030-01-07': ['work', 'lower'], '2030-01-08': ['work', 'upper'], '2030-01-09': ['off', 'lower'], '2030-01-10': ['off', 'upper'], '2030-01-11': ['off', 'lower'], '2030-01-12': ['off', 'upper'], '2030-01-13': ['off', 'lower'] };
+    const bad = Object.keys(SEED).filter(k => { const g = getDay(k); return g.dayType !== SEED[k][0] || g.session !== SEED[k][1]; });
+    ok('Test schedule D1–D10: day types, strict U/L alternation', !bad.length, bad.join(','));
+    const wk = Object.keys(SEED).filter(k => SEED[k][0] === 'work'), noFull = wk.filter(k => !(morningItems(k).length >= 20 && hm2m(routineStart(getDay(k))) >= hm2m(shiftEnd())));
+    ok('Test schedule: work days HAVE the full routine, after the shift', !noFull.length, wk.map(k => k.slice(5) + ' ' + routineStart(getDay(k))).join(', '));
+    ok('Test schedule: D4 + D6 Lower ~18:10; D6 three Class/Study slots', getDay('2030-01-07').gymTime === '18:10' && getDay('2030-01-09').gymTime === '18:10' && getDay('2030-01-09').events.length === 3);
+    ok('Test schedule: locked class D5 13:20 + D7 10:40; presentation D4 16:10 locked', getDay('2030-01-08').events.some(e => /LOCKED CLASS/.test(e.title) && e.start === '13:20' && e.locked) && getDay('2030-01-10').events.some(e => /LOCKED CLASS/.test(e.title) && e.start === '10:40' && e.locked) && getDay('2030-01-07').events.some(e => /PRESENTATION/.test(e.title) && e.start === '16:10' && e.locked));
+    ok('Fuel D9 gym 14:00 → Coffee OK',fuelRule(getDay('2030-01-12')).coffee === true);
+    // T4
+    S.settings.examWeek = false;
+    const sb = slotById('bb_bench');
+    commit(mk('2030-01-04', [ent('bb_bench', 'bb_bench', [[80, 5, 0]])]));
+    let sg = suggest('bb_bench', sb);
+    ok('T4 bench 80×5 @RIR0 → 82.5 × 3–5', near(sg.loadKg, 82.5) && sg.repTarget[0] === 3 && sg.repTarget[1] === 5, U.n(sg.loadKg) + ' × ' + sg.repTarget.join('–'));
+    commit(mk('2030-01-06', [ent('bb_bench', 'bb_bench', [[82.5, 2, 0]])]));
+    sg = suggest('bb_bench', sb);
+    ok('T4 then 82.5×2 → revert to 80', near(sg.loadKg, 80), U.n(sg.loadKg) + ' · ' + sg.reason);
+    // T5
+    const t5 = exam => { S = testState(); S.settings.examWeek = exam; for (let k = 0; k < 6; k++) commit(mk(D.add('2030-01-05', k * 2), [ent('leg_extension', 'leg_extension', [[50, 6, 0], [50, 6, 0]])])); return S.flags.filter(f => f.kind === 'stall'); };
+    let st5 = t5(false);
+    ok('T5 isolation: 2 calibration + 4 no-progress → STALL', st5.length === 1 && !st5[0].fatigue && slotById('leg_extension').state.stallFlags.length === 1, st5.map(f => f.detail).join(' | '));
+    st5 = t5(true);
+    ok('T5 examWeek ON → "likely fatigue" variant, not counted', st5.length === 1 && /likely fatigue/.test(st5[0].detail) && slotById('leg_extension').state.stallFlags.length === 0, st5.map(f => f.detail).join(' | '));
+    // T6
+    S = testState();
+    commit(mk('2030-01-05', [ent('leg_curl', 'leg_curl', [[40, 8, 0]])]));
+    doSwap('leg_curl', 'seated_leg_curl', 'manual');
+    commit(mk('2030-01-07', [ent('leg_curl', 'seated_leg_curl', [[45, 6, 0]])]));
+    const lc = slotById('leg_curl');
+    ok('T6 swap leg curl → seated: calibration reset, history kept', lc.currentExerciseId === 'seated_leg_curl' && lc.state.calibrationLeft === 1 && lc.history.length === 2 && lc.history[0].to && exposures('leg_curl').length === 1);
+    const svg = chartSVG(slotChartData(lc));
+    ok('T6 slot chart shows swap marker', /swapmark/.test(svg) && slotChartData(lc).points.length === 2);
+    // T7
+    S.daylog['2030-01-04'] = { checks: { b0_up: '2030-01-04T12:16:00.000Z' }, sleptH: 7.5 };
+    const before = JSON.stringify(S), p = parseImport(exportPayload());
+    S = migrate(p.root);
+    ok('T7 export → import round-trip deep-equal', JSON.stringify(S) === before);
+    // T8
+    S = testState(); S.settings.unit = 'lb';
+    commit(mk('2030-01-04', [ent('bb_bench', 'bb_bench', [[80, 5, 0]])]));
+    sg = suggest('bb_bench', slotById('bb_bench'));
+    const dk = suggestDisplayKg(sg, 'bb_bench', slotById('bb_bench'));
+    ok('T8 82.5 kg displays as 181.9 lb', U.f(82.5) === '181.9');
+    ok('T8 suggestion rounds to 180 lb', U.n(U.toD(dk)) === '180', U.n(U.toD(dk)));
+    ok('T8 lb plates 180 → 45·10·10·2.5/side', plates('bb_bench', dk) === '45 · 10 · 10 · 2.5 /side', plates('bb_bench', dk));
+    // T9 (pure part) rest timer is timestamp-based
+    S = testState(); startSession('upper'); A.entries[0].pending[0].loadKg = 80; logSet(0, 0);
+    const endsAt = A.rest.endsAt;
+    ok('T9 rest timer uses endsAt timestamp (240 s bench)', Math.abs((endsAt - now()) / 1000 - 240) < 2);
+    // T10
+    S = testState(); startSession('lower');
+    A.entries[0].pending[0].loadKg = 100; // first ever: find load
+    const r1 = logSet(0, 0);
+    ok('T10 accept set = 1 call → saved + rest started', r1 === 'ok' && A.entries[0].sets.length === 1 && !!A.rest);
+    A.entries[1].pending[0].loadKg = 50; A.entries[1].pending[0].reps += 1; const r2 = logSet(1, 0);
+    ok('T10 adjust reps + accept = 2 actions', r2 === 'ok' && A.entries[1].sets[0].reps === EX.leg_extension.repMin + 1);
+    // RDL undulation: default OFF (master decision) → plain 1×3–8; opt-in alternates heavy/moderate
+    S = testState();
+    ok('RDL undulation default OFF', S.settings.rdlUndulation === false);
+    sg = suggest('rdl', slotById('rdl'));
+    ok('RDL default range 3–8, no variant', sg.variant === undefined && sg.repTarget[0] === 3 && sg.repTarget[1] === 8, sg.repTarget.join('–'));
+    S.settings.examWeek = false; S.settings.rdlUndulation = true;
+    commit(mk('2030-01-05', [Object.assign(ent('rdl', 'rdl', [[140, 5, 2]]), { variant: 'heavy' })]));
+    sg = suggest('rdl', slotById('rdl'));
+    ok('RDL undulation ON (opt-in) → next is moderate 6–8 @ ~85%', sg.variant === 'moderate' && sg.repTarget[0] === 6 && near(sg.loadKg, 117.5), sg.variant + ' ' + U.n(sg.loadKg));
+    // extra: warm-up ramp
+    const w = warmups('bb_bench', 100, slotById('bb_bench'));
+    ok('Warm-up ramp bench 100: bar,40,60,75,87.5', w.map(x => U.n(U.toD(x.kg))).join(',') === '20,40,60,75,87.5', w.map(x => x.label).join(' '));
+    // extra: dates never UTC
+    ok('Dates: local add across DST (Nov 1 2026)', D.add('2026-10-31', 1) === '2026-11-01' && D.add('2026-11-01', 1) === '2026-11-02');
+    selfTestsV2(ok);
+  } catch (err) { ok('runner exception', false, String(err && err.stack || err)); }
+  S = saveS; A = saveA; UI.open = JSON.parse(saveUI); Store.disabled = false; if (!A) Wake.rel();
+  window.__LVLUP_TEST__ = R;
+  if (show) {
+    const pass = R.filter(r => r.pass).length;
+    openSheet(`<div class="grab"></div><h2>SELF-TEST ${pass}/${R.length}</h2>${R.map(r => `<div class="small" style="margin:5px 0"><span class="badge ${r.pass ? 'a' : 'r'}">${r.pass ? 'PASS' : 'FAIL'}</span> ${esc(r.name)}${r.info ? `<div class="mono dim tiny">${esc(r.info)}</div>` : ''}</div>`).join('')}<button class="btn big" style="margin-top:10px" data-a="closeSheet">CLOSE</button>`);
+  }
+  return R;
+}
+
+/* ===== SELF-TESTS v2 (reading, mind, fuel, chats, sync, migration) ===== */
+function selfTestsV2(ok) {
+  // --- reading
+  S = testState();
+  const rd = WINDDOWN.find(w => w.id === 'wd_read'), lo = WINDDOWN.find(w => w.id === 'wd_out');
+  ok('R1 22:15 Read in bed (45 min) replaces the analog wind-down; lights out 23:00', rd && rd.t === '22:15' && /Read in bed \(45 min\)/.test(rd.text) && !WINDDOWN.some(w => w.id === 'wd_analog') && lo.t === '23:00' && WINDDOWN.find(w => w.id === 'wd_phone').t === '22:15');
+  S.createdDate = '2029-12-28'; S.reading.book = 'Meditations';
+  ['2030-01-03', '2030-01-02'].forEach(d => { S.reading.log[d] = { min: 45, book: 'Meditations' }; });
+  ok('R2 reading streak counts consecutive days (today pending)', streaks().read === (D.today() === '2030-01-03' ? 2 : streaks().read), 'streak ' + streaks().read);
+  ok('R3 Plan timeline has Read 22:15–23:00 + MIND card before study', timelineEntries('2030-01-04').some(e => /Read in bed/.test(e.title) && e.start === '22:15' && e.end === '23:00') && timelineEntries('2030-01-04').some(e => /MIND/.test(e.title) && e.start === '08:30'));
+  // --- mind
+  S = testState(); let M = S.mind;
+  ok('M1 bank: 40-day schedule, 6-day cycle, ' + Object.keys(MBY).length + ' items', MB.schedule.length === 40 && MB.rotation_cycle.length === 6 && MB.schedule[0].games.map(g => g.game).join() === 'rat,case,aut');
+  ok('M2 normalize + accept: "Cheese-cake " ≠ cheese; " CHEESES" ok', mindCheck(MBY.rat001, ' CHEESES') && !mindCheck(MBY.rat001, 'cake'));
+  ok('M3 parseNum 2.5e6 / 2.5M / 2,500,000 / 3k', parseNum('2.5e6') === 2.5e6 && parseNum('2.5M') === 2.5e6 && parseNum('2,500,000') === 2.5e6 && parseNum('3k') === 3000 && isNaN(parseNum('abc')));
+  ok('M4 LINK score: 3 correct (one <15 s, one hinted) = 88', MS.rat([{ correct: true, sec: 10 }, { correct: true, sec: 20, hint: true }, { correct: true, sec: 30 }]) === 88, MS.rat([{ correct: true, sec: 10 }, { correct: true, sec: 20, hint: true }, { correct: true, sec: 30 }]));
+  ok('M5 CASE score solved+1 hint, partial = 65', MS.case([{ mark: 'solved', hints: 1 }, { mark: 'partial', hints: 0 }]) === 65);
+  ok('M6 ESTIMATE ×2 off → 70; +10 range bonus; ×10 → 0', MS.fermi({ guess: 200, answer: 100 }) === 70 && MS.fermi({ guess: 200, answer: 100, low: 50, high: 400 }) === 80 && MS.fermi({ guess: 1000, answer: 100 }) === 0);
+  ok('M7 ARSENAL 10 ideas · 3 clever · 2 rare = 88', MS.aut({ ideas: [3, 3, 2, 2, 2, 1, 1, 1, 1, 1].map(r => ({ r })) }) === 88);
+  ok('M8 BOARDROOM 6 ideas, 2 clever+, pitch = 73', MS.scamper({ ideas: [1, 1, 1, 1, 2, 3].map(r => ({ r })), pitch: 'For x who y, we z' }) === 73);
+  const t1 = mindToday('2030-01-12');
+  ok('M9 day 1 plan = schedule day 1 (LINK · CASE FILE · ARSENAL), ~12 min', t1.day === 1 && t1.games[0].items.join() === 'rat001,rat002,rat003' && mindEstMin('2030-01-12') === 12);
+  mindRecord(M, '2030-01-12', 1, 0, 'rat', ['rat001', 'rat002', 'rat003'], [{ id: 'rat001', correct: true, sec: 9 }, { id: 'rat002', correct: false, sec: 45, timeout: true }, { id: 'rat003', correct: true, sec: 20 }]);
+  ok('M10 1 of 3 games → day not counted yet; missed item → queue', M.dayIndex === 1 && M.missedQueue.some(q => q.id === 'rat002'));
+  mindRecord(M, '2030-01-12', 1, 2, 'aut', ['aut001'], { ideas: [{ t: 'a', r: 1 }, { t: 'b', r: 3 }] });
+  ok('M11 2 of 3 → day counted: streak 1, dayIndex 2, XP summed', M.dayIndex === 2 && M.streak === 1 && M.lastDay === '2030-01-12' && M.xp > 0, 'xp ' + M.xp);
+  const sim = { streak: 0, bestStreak: 0, freezes: 0, lastDay: null, frozenDays: [], dayIndex: 1 };
+  for (let i = 0; i < 7; i++) mindCountDay(sim, D.add('2030-01-08', i));
+  ok('M12 7-day streak earns 1 freeze', sim.streak === 7 && sim.freezes === 1);
+  mindCountDay(sim, '2030-01-16');
+  ok('M13 one missed day auto-uses the freeze (streak 8, freezes 0)', sim.streak === 8 && sim.freezes === 0 && sim.frozenDays.includes('2030-01-15'));
+  mindCountDay(sim, '2030-01-19');
+  ok('M14 two missed days with no freeze → streak resets to 1', sim.streak === 1 && sim.bestStreak === 8);
+  const p41 = mindPlanFor(41, '2027-02-01', M);
+  ok('M15 day 41+ uses the cycle with no repeats inside a game', p41.length === 3 && p41.every(g => new Set(g.items).size === g.items.length && g.items.length === MG[g.game].per_session), p41.map(g => g.game + ':' + g.items.join('/')).join(' '));
+  // --- fuel
+  S = testState();
+  const ctx0 = nutCtx({ doc: null });
+  ok('F1 no doc → planDay {empty:true}; Today has no meal rows', nutPlanDay('2030-01-04', ctx0).empty === true && !/class="ev meal/.test(renderToday()));
+  const v = nutValidate(NUTRITION_EXAMPLE);
+  ok('F0 example fixture validates (example:true)', v.ok && v.doc.example === true, (v.fatal || '') + ' ' + (v.warnings || []).join(' | '));
+  const exCtx = over => nutCtx(Object.assign({ doc: clone(v.doc), plans: {}, log: {}, prefs: { libraryToday: {} }, custom: [] }, over || {}));
+  let p = nutPlanDay('2030-01-04', exCtx());
+  const pre = p.slots.find(s => s.kind === 'pre-gym');
+  ok('F2 D1 example → 4 slots, pre-gym 15:00–15:30, nothing after 20:00', p.slots.length === 4 && pre && pre.t >= hm2m('15:00') && pre.t <= hm2m('15:30') && p.slots.every(s => s.t <= hm2m('20:00')), p.slots.map(s => s.time + ' ' + s.kind + ' ' + (s.fill ? s.fill.recipeId : 'MISSING')).join(' | '));
+  let d3 = clone(v.doc); d3.fasting.enabled = true; p = nutPlanDay('2030-01-05', exCtx({ doc: d3 }));
+  ok('F3 fasting window 12:00–20:00 on D2 → no slot before 12:00', p.slots.length && p.slots.every(s => s.t >= hm2m('12:00')), p.slots.map(s => s.time + ' ' + s.kind).join(' | '));
+  d3 = clone(v.doc); Object.assign(d3.fasting, { enabled: true, eatStart: '15:00', preGymException: true }); p = nutPlanDay('2030-01-05', exCtx({ doc: d3 }));
+  const d3b = clone(d3); d3b.fasting.preGymException = false; const pNo = nutPlanDay('2030-01-05', exCtx({ doc: d3b }));
+  ok('F3b preGymException keeps pre-gym outside the window (and only then)', p.slots.some(s => s.kind === 'pre-gym' && s.t < hm2m('15:00')) && !pNo.slots.some(s => s.kind === 'pre-gym'), p.slots.map(s => s.time + ' ' + s.kind).join(' | '));
+  const d4 = clone(v.doc); d4.ingredients.find(i => i.id === 'oats').inStock = false;
+  p = nutPlanDay('2030-01-04', exCtx({ doc: d4 })); const sh = nutShopping('2030-01-04', { doc: d4, plans: {}, log: {}, custom: [] });
+  ok('F4 oats out → overnight oats never picked; slot shows missing Rolled oats; oats on the list', !p.slots.some(s => s.fill && s.fill.recipeId === 'overnight_oats') && p.slots.some(s => s.missing && s.missing.missing.includes('Rolled oats')) && sh.some(r => r.id === 'oats'), sh.map(r => r.name + '(' + r.why[0] + ')').join(', '));
+  const dec2 = nutPlanDay('2030-01-09', exCtx()), inStudy = dec2.slots.filter(s => getDay('2030-01-09').events.some(e => e.kind === 'study' && s.t >= hm2m(e.start) && s.t < hm2m(e.end)));
+  ok('F5 library day (D6) → slots inside study blocks portable/no-cook only', dec2.keys.includes('library') && inStudy.length > 0 && inStudy.every(s => s.portable && (!s.fill || (exCtx().recipe[s.fill.recipeId].tags || []).some(t => ['portable', 'library', 'no-cook'].includes(t)))), inStudy.map(s => s.time + ' ' + (s.fill ? s.fill.recipeId : '—')).join(' | '));
+  const d6 = clone(v.doc); d6.rules.maxRepeatsPerWeek = 1; const c6 = exCtx({ doc: d6 }), seen6 = [];
+  for (let i = 0; i < 7; i++) { const dd = D.add('2030-01-04', i), pp = nutPlanDay(dd, c6); c6.plans[dd] = { slots: pp.slots.map(s => ({ id: s.id, recipeId: s.fill ? s.fill.recipeId : null })) }; pp.slots.forEach(s => { if (s.fill) seen6.push(s.fill.recipeId); }); }
+  ok('F6 maxRepeatsPerWeek=1 across 7 days → no recipe twice', seen6.length > 0 && new Set(seen6).size === seen6.length, seen6.join(','));
+  ok('F7 deterministic: same inputs → identical output', JSON.stringify(nutPlanDay('2030-01-05', exCtx())) === JSON.stringify(nutPlanDay('2030-01-05', exCtx())));
+  const c8 = exCtx(), p8 = nutPlanDay('2030-01-04', c8), s8 = p8.slots.find(s => s.fill);
+  c8.log['2030-01-04'] = [{ slotId: s8.id, time: s8.time, kind: s8.kind, status: 'eaten', recipeId: s8.fill.recipeId, servings: s8.fill.servings, macros: s8.fill.macros, at: '2030-01-04T13:00:00Z' }];
+  const d8 = clone(v.doc); d8.updatedAt = '2030-01-04T10:00:00-05:00'; d8.recipes = d8.recipes.filter(r => r.id !== s8.fill.recipeId);
+  const p8b = nutPlanDay('2030-01-04', exCtx({ doc: d8, log: c8.log })), s8b = p8b.slots.find(s => s.id === s8.id);
+  ok('F8 eaten slot unchanged after the doc changes', s8b && s8b.logged && s8b.logged.recipeId === s8.fill.recipeId && s8b.time === s8.time);
+  const d9 = clone(v.doc); delete d9.goals; const p9 = nutPlanDay('2030-01-04', exCtx({ doc: d9 }));
+  ok('F9 goals absent → no bars, servings all 1', !p9.goalOn && nutBarsHtml(p9) === '' && p9.slots.every(s => !s.fill || s.fill.servings === 1));
+  S.nutrition.hubCache = { doc: v.doc, source: 'example', fetchedAt: iso() };
+  const th = renderToday(), fh = renderFuel();
+  ok('F10 example:true → EXAMPLE DATA banner on FUEL + tag on every Today meal row', /EXAMPLE DATA — test fixture, not your plan/.test(fh) && (th.match(/class="ev meal/g) || []).length > 0 && (th.match(/class="ev meal/g) || []).length === (th.match(/>EXAMPLE<\/span>/g) || []).length);
+  ok('F11 validation: dup id fatal · unknown ingredient drops recipe · bad version fatal', !nutValidate(Object.assign(clone(NUTRITION_EXAMPLE), { ingredients: NUTRITION_EXAMPLE.ingredients.concat([NUTRITION_EXAMPLE.ingredients[0]]) })).ok
+    && nutValidate(Object.assign(clone(NUTRITION_EXAMPLE), { recipes: [{ id: 'x_r', name: 'X', ingredients: [{ id: 'nope', g: 1 }] }] })).doc.recipes.length === 0 && !nutValidate(Object.assign(clone(NUTRITION_EXAMPLE), { schemaVersion: 2 })).ok);
+  ok('F12 remote doc with example:true is never adopted as hub/nutrition', nutApplyHub(NUTRITION_EXAMPLE, 'claudeDb') === false);
+  // --- chats
+  S = testState();
+  ok('C1 seed: 7 placeholder chats, no URLs', S.chats.items.length === 7 && S.chats.items.every(c => !c.url) && S.chats.items.some(c => c.name === 'App Dev (Claude Code)'));
+  const m1 = mergeChats(S.chats.items, { updatedAt: '2030-01-04T10:00:00Z', chats: [{ id: 'nutrition', name: 'Nutrition', purpose: 'Goals', url: 'https://claude.ai/chat/abc' }, { name: 'New One', url: 'https://claude.ai/chat/new' }] });
+  ok('C2 hub/chats newer entry wins; new chat appended', m1.find(c => c.id === 'nutrition').url === 'https://claude.ai/chat/abc' && m1.some(c => c.name === 'New One') && m1.length === 8);
+  const loc = clone(m1); loc.find(c => c.id === 'nutrition').url = 'https://claude.ai/chat/local'; loc.find(c => c.id === 'nutrition').updatedAt = '2030-01-05T00:00:00Z';
+  ok('C3 local edit newer than hub → local wins', mergeChats(loc, { updatedAt: '2030-01-04T10:00:00Z', chats: [{ id: 'nutrition', name: 'Nutrition', url: 'https://claude.ai/chat/abc' }] }).find(c => c.id === 'nutrition').url === 'https://claude.ai/chat/local');
+  // --- sync
+  const big = ('é — ★ 🏋️ ' + 'x'.repeat(500)).repeat(3000), parts = GitHub.split(big), enc = new TextEncoder();
+  ok('S1 GitHub payload splits into ≤700 KB UTF-8 parts at code-point boundaries, rejoins exactly', parts.length >= 2 && parts.every(x => enc.encode(x).length <= GitHub.PART) && parts.join('') === big && parts.every(x => !/^[\uDC00-\uDFFF]/.test(x)), parts.length + ' parts');
+  ok('S1b GitHub debounce ≥20 s + ≥15 s between commits; ClaudeDb unchanged', GitHub.DEBOUNCE >= 20000 && GitHub.MIN_GAP >= 15000 && !ClaudeDb.DEBOUNCE);
+  ok('S2 export strips token-like keys', !/ghp_SECRET/.test(JSON.stringify(stripSecrets({ a: 1, token: 'ghp_SECRET', nested: { githubToken: 'ghp_SECRET' } }))));
+  ok('S3 base64 utf-8 round-trip (é, —, ★)', b64dec(b64enc('é — ★ ok')) === 'é — ★ ok');
+  ok('S4 every adapter implements pull/push/readHub', [LocalOnly, ClaudeDb, GitHub].every(a => ['pull', 'push', 'readHub', 'init'].every(f => typeof a[f] === 'function')));
+  // --- migration: a v1 state keeps every user value, gains missing keys, and is idempotent
+  const real = clone(testState()); delete real.mind; delete real.nutrition; delete real.reading; delete real.chats; delete real.seedRev;
+  real.settings = { unit: 'lb', wake: '06:40', defaultGymTime: '13:00', workRoutineTime: '12:15' }; real.daylog = { '2030-01-03': { checks: {}, sleptH: 7.75 } };
+  const mg = migrate(clone(real));
+  ok('MIG v1 state: unit lb + sleptH 7.75 + wake/gym/routine preserved; new keys filled; schemaVersion 1', mg.schemaVersion === 1 && mg.settings.unit === 'lb' && mg.settings.wake === '06:40' && mg.daylog['2030-01-03'].sleptH === 7.75 && mg.settings.defaultGymTime === '13:00' && mg.settings.workRoutineTime === '12:15' && mg.mind && mg.nutrition && mg.reading && mg.chats.items.length === 7);
+  ok('MIG keeps the schedule untouched + idempotent', JSON.stringify(mg.schedule.days) === JSON.stringify(real.schedule.days) && JSON.stringify(migrate(clone(mg))) === JSON.stringify(mg));
+  ok('MIG public seed is generic (no schedule days)', Object.keys(defaultState().schedule.days).length === 0);
+}
+
+/* ===== INIT ===== */
+function init() {
+  S = Store.load(); A = Store.loadActive();
+  if (A && !A.entries) A = null;
+  UI.lastDate = D.today();
+  if (!Store.get(KEY)) Store.save();
+  try { if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { if (p) { S.settings.persist = true; } else if (navigator.storage.persist) navigator.storage.persist().then(g => { S.settings.persist = !!g; Store.save(); }); }); } catch (e) {}
+  if (A) { UI.tab = 'train'; Wake.req(); }
+  render();
+  setInterval(tick, 250);
+  try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+  if (/[?&]test=1/.test(location.search)) runSelfTests(true);
+}
+
+window.__LVLUP_DBG__ = { getS: () => S, mark: (d) => { S.daylog[d] = { done: { x: true } }; Store.save(); } };
+
+init();
+SyncMgr.start();

@@ -1,0 +1,6 @@
+build/
+tests/
+_staging-data/
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,1962 @@
+[
+  {
+    "id": "bb_bench",
+    "name": "Barbell Bench Press",
+    "day": "upper",
+    "order": 1,
+    "sets": "1",
+    "repMin": 3,
+    "repMax": 5,
+    "restSec": 240,
+    "warmupSets": 4,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Shoulder blades pinned back and down, slight arch",
+      "Feet driving into floor",
+      "Touch lower chest, forearms vertical",
+      "Use safeties/spotter - stop at technical failure (0-1 RIR)"
+    ],
+    "muscle": "Chest (pectoralis major)",
+    "region": "Sternal pec, anterior delt, triceps; strength top set",
+    "equipment": "barbell",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "smith_flat_bench",
+        "name": "Smith Machine Flat Bench",
+        "why": "Same horizontal press and grip; fixed path + hooks let him go to failure safely solo"
+      },
+      {
+        "id": "db_flat_bench",
+        "name": "Dumbbell Flat Bench Press",
+        "why": "Same sternal-pec emphasis with a deeper stretch at the bottom; good if shoulders get cranky"
+      },
+      {
+        "id": "machine_chest_press",
+        "name": "Machine Chest Press",
+        "why": "Same muscles, very stable; easiest to train to true failure; least technique-limited"
+      }
+    ]
+  },
+  {
+    "id": "wide_lat_pulldown",
+    "name": "Wide-Grip Lat Pulldown",
+    "day": "upper",
+    "order": 2,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 150,
+    "warmupSets": 2,
+    "loadJumpKg": 5.0,
+    "cues": [
+      "Thigh pad snug",
+      "Drive elbows down to ribs, slight lean back",
+      "Full stretch at top every rep",
+      "Last set may finish with lengthened partials (top half)"
+    ],
+    "muscle": "Back (latissimus dorsi)",
+    "region": "Lats + teres major via shoulder adduction; upper-back assist",
+    "equipment": "cable",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "single_arm_cable_pulldown",
+        "name": "Half-Kneeling Single-Arm Cable Pulldown",
+        "why": "Lat in line with fibers, bigger overhead stretch (lengthened bias), unilateral focus"
+      },
+      {
+        "id": "neutral_lat_pulldown",
+        "name": "Neutral/Medium-Grip Lat Pulldown",
+        "why": "Same vertical pull; more shoulder extension = longer lat ROM, usually stronger"
+      },
+      {
+        "id": "pull_up",
+        "name": "Pull-Up (weighted or assisted)",
+        "why": "Same vertical-pull pattern with free-body stretch at the bottom; load via belt/assist"
+      }
+    ]
+  },
+  {
+    "id": "incline_smith_press",
+    "name": "Incline Smith Press",
+    "day": "upper",
+    "order": 3,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 180,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Bench ~30 deg",
+      "Bar to upper chest/clavicle",
+      "Shoulder blades back",
+      "Set 2 = same load or -10%"
+    ],
+    "muscle": "Chest (upper)",
+    "region": "Clavicular pec + anterior delt",
+    "equipment": "smith",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "incline_db_press",
+        "name": "Incline Dumbbell Press (30 deg)",
+        "why": "Same clavicular-pec angle with more stretch and free path"
+      },
+      {
+        "id": "incline_machine_press",
+        "name": "Incline Machine Press",
+        "why": "Same angle and muscles, stable, failure-friendly"
+      },
+      {
+        "id": "low_to_high_cable_fly",
+        "name": "Low-to-High Cable Fly",
+        "why": "Clavicular pec isolation with tension in the stretched position; spares triceps"
+      }
+    ]
+  },
+  {
+    "id": "upper_back_row",
+    "name": "Upper-Back Machine Row",
+    "day": "upper",
+    "order": 4,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 150,
+    "warmupSets": 1,
+    "loadJumpKg": 5.0,
+    "cues": [
+      "Chest on pad",
+      "Elbows flared ~45-70 deg for upper back",
+      "Let shoulder blades protract fully",
+      "Squeeze blades together, 1 s pause"
+    ],
+    "muscle": "Back (upper)",
+    "region": "Mid/lower traps, rhomboids, rear delt, teres",
+    "equipment": "machine",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "chest_supported_tbar_row",
+        "name": "Chest-Supported T-Bar Row (wide handle)",
+        "why": "Same chest-supported upper-back pull; heavy, no lower-back cost (protects RDL recovery)"
+      },
+      {
+        "id": "seated_cable_row_wide",
+        "name": "Seated Cable Row (wide bar, elbows out)",
+        "why": "Same elbow path; cable keeps tension in protracted (stretched) position"
+      },
+      {
+        "id": "chest_supported_db_row",
+        "name": "Chest-Supported Dumbbell Row (incline bench)",
+        "why": "Same region, free path for each arm; available in any gym"
+      }
+    ]
+  },
+  {
+    "id": "lateral_raise",
+    "name": "Lateral Raise (cable or DB)",
+    "day": "upper",
+    "order": 5,
+    "sets": "2",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 90,
+    "warmupSets": 1,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "Lead with elbows, slight forward lean",
+      "Raise to shoulder height",
+      "No swinging",
+      "Last set may add lengthened partials (bottom half) after failure"
+    ],
+    "muscle": "Shoulders (lateral delt)",
+    "region": "Lateral (middle) deltoid",
+    "equipment": "cable_or_dumbbell",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "cable_lateral_raise_behind",
+        "name": "Single-Arm Cable Lateral Raise (cable behind body)",
+        "why": "Same lateral-delt target; cable loads the bottom (stretched) range where DBs are near zero"
+      },
+      {
+        "id": "lean_away_db_lateral",
+        "name": "Lean-Away DB Lateral Raise",
+        "why": "Shifts DB resistance curve toward the bottom/stretched range"
+      },
+      {
+        "id": "machine_lateral_raise",
+        "name": "Machine Lateral Raise",
+        "why": "Same target, stable, small stack jumps, easy to take to true failure"
+      }
+    ]
+  },
+  {
+    "id": "rear_delt_fly_cable",
+    "name": "Single-Arm Cable Rear Delt Fly",
+    "day": "upper",
+    "order": 6,
+    "sets": "1",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 1.25,
+    "cues": [
+      "Cable at shoulder height, pull across body",
+      "Arm nearly straight, move at shoulder",
+      "Don't retract blades - keep it delts",
+      "Start from full cross-body stretch"
+    ],
+    "muscle": "Shoulders (rear delt)",
+    "region": "Posterior deltoid (horizontal abduction)",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "reverse_pec_deck",
+        "name": "Reverse Pec Deck",
+        "why": "Same horizontal-abduction pattern, bilateral, stable, small jumps"
+      },
+      {
+        "id": "cable_cross_rear_fly",
+        "name": "Two-Arm Crossed-Cable Rear Delt Fly",
+        "why": "Same line of pull as current, both arms at once (time saver), stretch at crossover"
+      },
+      {
+        "id": "chest_supported_rear_raise",
+        "name": "Chest-Supported DB Rear Delt Raise",
+        "why": "Same muscle, no cable needed; weaker at stretch (backup option)"
+      }
+    ]
+  },
+  {
+    "id": "incline_db_curl",
+    "name": "Incline Dumbbell Curl",
+    "day": "upper",
+    "order": 7,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "Bench 45-60 deg, arms hang straight down behind torso",
+      "Full elbow extension each rep",
+      "Don't let elbows drift forward",
+      "Supinate hard at top"
+    ],
+    "muscle": "Biceps (long head bias)",
+    "region": "Biceps long head trained at long length (shoulder extended)",
+    "equipment": "dumbbell",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "bayesian_cable_curl",
+        "name": "Bayesian Cable Curl (face-away)",
+        "why": "Same shoulder-extended stretch on the long head, but constant cable tension at the bottom"
+      },
+      {
+        "id": "incline_cable_curl",
+        "name": "Incline-Bench Cable Curl (low pulley behind)",
+        "why": "Replicates incline DB curl position with cable resistance curve"
+      },
+      {
+        "id": "db_curl_supinating",
+        "name": "Standing Supinating DB Curl",
+        "why": "Same muscle/both heads but less long-head stretch - fallback only"
+      }
+    ]
+  },
+  {
+    "id": "pushdown_b",
+    "name": "V-Bar Pushdown B (heavy, straight push)",
+    "day": "upper",
+    "order": 8,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Elbows pinned tight against sides",
+      "Straight push down, full lockout",
+      "Controlled return to ~90 deg+ elbow flexion",
+      "This is the heavy triceps movement"
+    ],
+    "muscle": "Triceps (all heads, lateral/medial bias)",
+    "region": "Lateral + medial heads, long head at short-mid length",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "straight_bar_pushdown",
+        "name": "Straight-Bar Pushdown",
+        "why": "Same elbow-at-side pushdown; slightly stronger grip leverage for heavy loading"
+      },
+      {
+        "id": "machine_dip",
+        "name": "Seated Dip Machine",
+        "why": "Heavy triceps-dominant pressing in same shoulder position; very progressive"
+      },
+      {
+        "id": "single_arm_cross_pushdown",
+        "name": "Single-Arm Cross-Body Cable Extension",
+        "why": "Same heads, unilateral, lets elbow track naturally (joint-friendly if elbows ache)"
+      }
+    ]
+  },
+  {
+    "id": "cable_preacher_curl",
+    "name": "Cable Curl (preacher-style, elbows in front)",
+    "day": "upper",
+    "order": 9,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 0,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Elbows fixed in front of body (pad or bench)",
+      "Full stretch at bottom - that's where growth is",
+      "Don't let elbows rise at top",
+      "Optional: lengthened partials (bottom half) after failure"
+    ],
+    "muscle": "Biceps (short head + brachialis bias)",
+    "region": "Biceps short head/brachialis, tension at long elbow angle",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "machine_preacher_curl",
+        "name": "Machine Preacher Curl",
+        "why": "Same shoulder-flexed position with resistance peaking near the stretch; stable"
+      },
+      {
+        "id": "ez_preacher_curl",
+        "name": "EZ-Bar Preacher Curl",
+        "why": "Same position; preacher at long elbow lengths outperformed short-length work (Pedrosa 2023, Sato 2021)"
+      },
+      {
+        "id": "db_preacher_curl",
+        "name": "Single-Arm DB Preacher Curl",
+        "why": "Same position, unilateral; fixes left/right imbalances"
+      }
+    ]
+  },
+  {
+    "id": "pushdown_a",
+    "name": "V-Bar Pushdown A (elbows behind body, circular)",
+    "day": "upper",
+    "order": 10,
+    "sets": "1",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Elbows slightly behind torso, close",
+      "Circular path down and back",
+      "Hard squeeze at lockout",
+      "Lighter than B - quality reps"
+    ],
+    "muscle": "Triceps (lateral/medial bias)",
+    "region": "Lateral + medial heads at short length (shoulder extended = long head slack)",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "cable_kickback",
+        "name": "Single-Arm Cable Kickback",
+        "why": "Closest like-for-like: shoulder extended, peak tension at lockout, lateral/medial bias"
+      },
+      {
+        "id": "overhead_cable_extension",
+        "name": "Overhead Cable Triceps Extension (UPGRADE)",
+        "why": "Different profile on purpose: trains the long head at long length; overhead grew triceps (esp. long head) more than pushdowns (Maeo 2022)"
+      },
+      {
+        "id": "reverse_grip_pushdown",
+        "name": "Single-Arm Reverse-Grip Pushdown",
+        "why": "Same short-length pushdown pattern, different grip; medial-head bias, elbow-friendly"
+      }
+    ]
+  },
+  {
+    "id": "reverse_grip_curl",
+    "name": "Reverse-Grip Curl",
+    "day": "upper",
+    "order": 11,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Overhand grip, thumbs over or under",
+      "Wrists neutral - don't let them flex",
+      "Elbows at sides",
+      "Last on purpose - grip fatigue won't limit other curls"
+    ],
+    "muscle": "Forearm/Arm (brachioradialis + brachialis)",
+    "region": "Brachioradialis, brachialis, wrist extensors",
+    "equipment": "ez_or_cable",
+    "targetRIR": "0-1",
+    "kind": "isolation",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "ez_reverse_curl",
+        "name": "EZ-Bar Reverse Curl",
+        "why": "Same pronated pattern; angled grip spares wrists"
+      },
+      {
+        "id": "hammer_curl",
+        "name": "Hammer Curl (DB or rope)",
+        "why": "Neutral grip: same brachioradialis/brachialis target, usually stronger"
+      },
+      {
+        "id": "cable_reverse_curl",
+        "name": "Straight-Bar Cable Reverse Curl",
+        "why": "Same pattern with constant tension at the bottom"
+      }
+    ]
+  },
+  {
+    "id": "rdl",
+    "name": "Romanian Deadlift (Smith or barbell)",
+    "day": "lower",
+    "order": 1,
+    "sets": "1",
+    "repMin": 3,
+    "repMax": 8,
+    "restSec": 240,
+    "warmupSets": 4,
+    "loadJumpKg": 5.0,
+    "cues": [
+      "Hips back, soft knees, bar drags thighs",
+      "Neutral spine - stop where hips stop, not where back rounds",
+      "Feel hamstring stretch, then drive hips forward",
+      "Straps OK - grip shouldn't limit",
+      "Stop at 1-2 RIR - never grind to failure (spinal flexion risk, 48 h recovery)"
+    ],
+    "muscle": "Hamstrings + glutes",
+    "region": "Biarticular hamstrings at long length (hip flexion), glute max, adductor magnus, erectors",
+    "equipment": "barbell_or_smith",
+    "targetRIR": "1-2",
+    "kind": "compound",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "back_extension_45",
+        "name": "45-Degree Back Extension (weighted, hip-hinge)",
+        "why": "Same hip-extension/hamstring stretch with far less spinal & systemic fatigue; best swap if low back is beat up"
+      },
+      {
+        "id": "db_rdl",
+        "name": "Dumbbell RDL",
+        "why": "Same hinge, same long-length hamstring stress; lighter absolute load, easier on back"
+      },
+      {
+        "id": "single_leg_rdl",
+        "name": "Single-Leg DB RDL",
+        "why": "Same hip hinge, unilateral; big hamstring/glute stretch with low spinal load"
+      }
+    ]
+  },
+  {
+    "id": "leg_extension",
+    "name": "Leg Extension",
+    "day": "lower",
+    "order": 2,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Lean the backrest back / recline (more rectus femoris stretch)",
+      "Knee aligned with machine pivot",
+      "Full lockout, 1 s squeeze; control down to deep knee bend",
+      "Optional lengthened partials after failure"
+    ],
+    "muscle": "Quadriceps",
+    "region": "All four quads; reclined seat biases rectus femoris",
+    "equipment": "machine",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "single_leg_extension",
+        "name": "Single-Leg Leg Extension (reclined)",
+        "why": "Same movement unilateral; fixes imbalances and lets each leg hit true failure"
+      },
+      {
+        "id": "sissy_squat",
+        "name": "Assisted Sissy Squat",
+        "why": "Knee extension with hip extended = rectus femoris at very long length"
+      },
+      {
+        "id": "reverse_nordic",
+        "name": "Reverse Nordic",
+        "why": "Lengthened eccentric quad/rectus femoris work, zero equipment"
+      }
+    ]
+  },
+  {
+    "id": "calf_raise",
+    "name": "Standing Calf Raise",
+    "day": "lower",
+    "order": 3,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 1,
+    "loadJumpKg": 5.0,
+    "cues": [
+      "Knees straight (standing) - targets gastrocnemius",
+      "Pause 1-2 s in the deep stretch",
+      "Full height at top",
+      "No bouncing",
+      "Optional lengthened partials (bottom half) after failure"
+    ],
+    "muscle": "Calves (gastrocnemius)",
+    "region": "Gastrocnemius (straight knee) + soleus",
+    "equipment": "machine",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "notes": "If he currently does seated raises, standing grew gastrocnemius far more (Kinoshita 2023)",
+    "alternatives": [
+      {
+        "id": "leg_press_calf_raise",
+        "name": "Leg Press Calf Raise",
+        "why": "Straight knee like standing = gastrocnemius; deep stretch, no spinal load"
+      },
+      {
+        "id": "smith_calf_raise",
+        "name": "Smith Machine Calf Raise (on step)",
+        "why": "Same straight-knee position with heavy loading and full stretch"
+      },
+      {
+        "id": "single_leg_db_calf",
+        "name": "Single-Leg DB Calf Raise on Step",
+        "why": "Same position unilateral; deepest stretch, available anywhere"
+      }
+    ]
+  },
+  {
+    "id": "leg_curl",
+    "name": "Leg Curl (seated preferred)",
+    "day": "lower",
+    "order": 4,
+    "sets": "1",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Use SEATED if available (hip flexed = hamstrings lengthened)",
+      "Lean torso forward slightly",
+      "Full stretch at top, curl fully",
+      "Ankles dorsiflexed"
+    ],
+    "muscle": "Hamstrings",
+    "region": "Knee-flexion hamstrings; seated biases biarticular heads (BF long head, ST, SM)",
+    "equipment": "machine",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "notes": "Seated > lying for hamstring growth: +14.1% vs +9.3% (Maeo 2021)",
+    "alternatives": [
+      {
+        "id": "seated_leg_curl",
+        "name": "Seated Leg Curl",
+        "why": "Rank 1 if he currently uses lying: hip flexion lengthens biarticular hamstrings -> more growth"
+      },
+      {
+        "id": "single_leg_lying_curl",
+        "name": "Single-Leg Lying/Kneeling Leg Curl",
+        "why": "Same knee flexion unilateral; prop hips up/flex to add stretch"
+      },
+      {
+        "id": "nordic_curl",
+        "name": "Nordic Ham Curl (assisted)",
+        "why": "Same knee-flexion function, strong eccentric at long length; no machine needed"
+      }
+    ]
+  },
+  {
+    "id": "smith_flat_bench",
+    "name": "Smith Machine Flat Bench",
+    "day": "upper",
+    "order": 1,
+    "sets": "1",
+    "repMin": 3,
+    "repMax": 5,
+    "restSec": 240,
+    "warmupSets": 4,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Bar path to lower chest",
+      "Set safeties just above chest"
+    ],
+    "muscle": "Chest (pectoralis major)",
+    "region": "Sternal pec, anterior delt, triceps; strength top set",
+    "equipment": "smith",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "bb_bench",
+    "alternatives": [
+      {
+        "id": "bb_bench",
+        "name": "Barbell Bench Press",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "db_flat_bench",
+    "name": "Dumbbell Flat Bench Press",
+    "day": "upper",
+    "order": 1,
+    "sets": "1",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 240,
+    "warmupSets": 4,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "Deep stretch, elbows ~45 deg",
+      "Control the bottom"
+    ],
+    "muscle": "Chest (pectoralis major)",
+    "region": "Sternal pec, anterior delt, triceps; strength top set",
+    "equipment": "dumbbell",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "bb_bench",
+    "notes": "DB jumps are coarse; widen rep range to 4-8",
+    "alternatives": [
+      {
+        "id": "bb_bench",
+        "name": "Barbell Bench Press",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "machine_chest_press",
+    "name": "Machine Chest Press",
+    "day": "upper",
+    "order": 1,
+    "sets": "1",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 240,
+    "warmupSets": 4,
+    "loadJumpKg": 5.0,
+    "cues": [
+      "Seat so handles align mid-chest",
+      "Full stretch each rep"
+    ],
+    "muscle": "Chest (pectoralis major)",
+    "region": "Sternal pec, anterior delt, triceps; strength top set",
+    "equipment": "machine",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "bb_bench",
+    "alternatives": [
+      {
+        "id": "bb_bench",
+        "name": "Barbell Bench Press",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "single_arm_cable_pulldown",
+    "name": "Half-Kneeling Single-Arm Cable Pulldown",
+    "day": "upper",
+    "order": 2,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 150,
+    "warmupSets": 2,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Reach up and across at top",
+      "Elbow to hip pocket"
+    ],
+    "muscle": "Back (latissimus dorsi)",
+    "region": "Lats + teres major via shoulder adduction; upper-back assist",
+    "equipment": "cable",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "wide_lat_pulldown",
+    "alternatives": [
+      {
+        "id": "wide_lat_pulldown",
+        "name": "Wide-Grip Lat Pulldown",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "neutral_lat_pulldown",
+    "name": "Neutral/Medium-Grip Lat Pulldown",
+    "day": "upper",
+    "order": 2,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 150,
+    "warmupSets": 2,
+    "loadJumpKg": 5.0,
+    "cues": [
+      "Elbows travel in front of torso",
+      "Stretch at top"
+    ],
+    "muscle": "Back (latissimus dorsi)",
+    "region": "Lats + teres major via shoulder adduction; upper-back assist",
+    "equipment": "cable",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "wide_lat_pulldown",
+    "alternatives": [
+      {
+        "id": "wide_lat_pulldown",
+        "name": "Wide-Grip Lat Pulldown",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "pull_up",
+    "name": "Pull-Up (weighted or assisted)",
+    "day": "upper",
+    "order": 2,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 150,
+    "warmupSets": 2,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Dead hang start",
+      "Chest to bar"
+    ],
+    "muscle": "Back (latissimus dorsi)",
+    "region": "Lats + teres major via shoulder adduction; upper-back assist",
+    "equipment": "bodyweight",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "wide_lat_pulldown",
+    "alternatives": [
+      {
+        "id": "wide_lat_pulldown",
+        "name": "Wide-Grip Lat Pulldown",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "incline_db_press",
+    "name": "Incline Dumbbell Press (30 deg)",
+    "day": "upper",
+    "order": 3,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 180,
+    "warmupSets": 1,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "Deep stretch at bottom",
+      "Elbows ~45-60 deg"
+    ],
+    "muscle": "Chest (upper)",
+    "region": "Clavicular pec + anterior delt",
+    "equipment": "dumbbell",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "incline_smith_press",
+    "alternatives": [
+      {
+        "id": "incline_smith_press",
+        "name": "Incline Smith Press",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "incline_machine_press",
+    "name": "Incline Machine Press",
+    "day": "upper",
+    "order": 3,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 180,
+    "warmupSets": 1,
+    "loadJumpKg": 5.0,
+    "cues": [
+      "Seat so handles at upper chest"
+    ],
+    "muscle": "Chest (upper)",
+    "region": "Clavicular pec + anterior delt",
+    "equipment": "machine",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "incline_smith_press",
+    "alternatives": [
+      {
+        "id": "incline_smith_press",
+        "name": "Incline Smith Press",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "low_to_high_cable_fly",
+    "name": "Low-to-High Cable Fly",
+    "day": "upper",
+    "order": 3,
+    "sets": "2",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Arms slightly bent, sweep up to eye level",
+      "Pause in stretch"
+    ],
+    "muscle": "Chest (upper)",
+    "region": "Clavicular pec + anterior delt",
+    "equipment": "cable",
+    "targetRIR": "0-1",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "incline_smith_press",
+    "alternatives": [
+      {
+        "id": "incline_smith_press",
+        "name": "Incline Smith Press",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "chest_supported_tbar_row",
+    "name": "Chest-Supported T-Bar Row (wide handle)",
+    "day": "upper",
+    "order": 4,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 150,
+    "warmupSets": 1,
+    "loadJumpKg": 5.0,
+    "cues": [
+      "Wide grip, elbows out",
+      "Full stretch at bottom"
+    ],
+    "muscle": "Back (upper)",
+    "region": "Mid/lower traps, rhomboids, rear delt, teres",
+    "equipment": "machine",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "upper_back_row",
+    "alternatives": [
+      {
+        "id": "upper_back_row",
+        "name": "Upper-Back Machine Row",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "seated_cable_row_wide",
+    "name": "Seated Cable Row (wide bar, elbows out)",
+    "day": "upper",
+    "order": 4,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 150,
+    "warmupSets": 1,
+    "loadJumpKg": 5.0,
+    "cues": [
+      "Stay tall, don't rock",
+      "Reach forward for stretch"
+    ],
+    "muscle": "Back (upper)",
+    "region": "Mid/lower traps, rhomboids, rear delt, teres",
+    "equipment": "cable",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "upper_back_row",
+    "alternatives": [
+      {
+        "id": "upper_back_row",
+        "name": "Upper-Back Machine Row",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "chest_supported_db_row",
+    "name": "Chest-Supported Dumbbell Row (incline bench)",
+    "day": "upper",
+    "order": 4,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 150,
+    "warmupSets": 1,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "Elbows flared",
+      "Pause at top"
+    ],
+    "muscle": "Back (upper)",
+    "region": "Mid/lower traps, rhomboids, rear delt, teres",
+    "equipment": "dumbbell",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "upper_back_row",
+    "alternatives": [
+      {
+        "id": "upper_back_row",
+        "name": "Upper-Back Machine Row",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "cable_lateral_raise_behind",
+    "name": "Single-Arm Cable Lateral Raise (cable behind body)",
+    "day": "upper",
+    "order": 5,
+    "sets": "2",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 90,
+    "warmupSets": 1,
+    "loadJumpKg": 1.25,
+    "cues": [
+      "Cable at hand height or lower, behind body",
+      "Slight lean away"
+    ],
+    "muscle": "Shoulders (lateral delt)",
+    "region": "Lateral (middle) deltoid",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "lateral_raise",
+    "alternatives": [
+      {
+        "id": "lateral_raise",
+        "name": "Lateral Raise (cable or DB)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "lean_away_db_lateral",
+    "name": "Lean-Away DB Lateral Raise",
+    "day": "upper",
+    "order": 5,
+    "sets": "2",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 90,
+    "warmupSets": 1,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "Hold upright post, lean ~15-20 deg"
+    ],
+    "muscle": "Shoulders (lateral delt)",
+    "region": "Lateral (middle) deltoid",
+    "equipment": "dumbbell",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "lateral_raise",
+    "alternatives": [
+      {
+        "id": "lateral_raise",
+        "name": "Lateral Raise (cable or DB)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "machine_lateral_raise",
+    "name": "Machine Lateral Raise",
+    "day": "upper",
+    "order": 5,
+    "sets": "2",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 90,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Pads on forearm/elbow",
+      "Shoulders down"
+    ],
+    "muscle": "Shoulders (lateral delt)",
+    "region": "Lateral (middle) deltoid",
+    "equipment": "machine",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "lateral_raise",
+    "alternatives": [
+      {
+        "id": "lateral_raise",
+        "name": "Lateral Raise (cable or DB)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "reverse_pec_deck",
+    "name": "Reverse Pec Deck",
+    "day": "upper",
+    "order": 6,
+    "sets": "1",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Neutral or pronated grip",
+      "Sweep wide, don't shrug"
+    ],
+    "muscle": "Shoulders (rear delt)",
+    "region": "Posterior deltoid (horizontal abduction)",
+    "equipment": "machine",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "rear_delt_fly_cable",
+    "alternatives": [
+      {
+        "id": "rear_delt_fly_cable",
+        "name": "Single-Arm Cable Rear Delt Fly",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "cable_cross_rear_fly",
+    "name": "Two-Arm Crossed-Cable Rear Delt Fly",
+    "day": "upper",
+    "order": 6,
+    "sets": "1",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 1.25,
+    "cues": [
+      "Cables crossed at shoulder height",
+      "Arms out to T"
+    ],
+    "muscle": "Shoulders (rear delt)",
+    "region": "Posterior deltoid (horizontal abduction)",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "rear_delt_fly_cable",
+    "alternatives": [
+      {
+        "id": "rear_delt_fly_cable",
+        "name": "Single-Arm Cable Rear Delt Fly",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "chest_supported_rear_raise",
+    "name": "Chest-Supported DB Rear Delt Raise",
+    "day": "upper",
+    "order": 6,
+    "sets": "1",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 1.0,
+    "cues": [
+      "Chest on incline bench",
+      "Pinkies lead"
+    ],
+    "muscle": "Shoulders (rear delt)",
+    "region": "Posterior deltoid (horizontal abduction)",
+    "equipment": "dumbbell",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "rear_delt_fly_cable",
+    "alternatives": [
+      {
+        "id": "rear_delt_fly_cable",
+        "name": "Single-Arm Cable Rear Delt Fly",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "bayesian_cable_curl",
+    "name": "Bayesian Cable Curl (face-away)",
+    "day": "upper",
+    "order": 7,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 1.25,
+    "cues": [
+      "Stagger stance, arm behind body",
+      "Elbow stays back"
+    ],
+    "muscle": "Biceps (long head bias)",
+    "region": "Biceps long head trained at long length (shoulder extended)",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "incline_db_curl",
+    "alternatives": [
+      {
+        "id": "incline_db_curl",
+        "name": "Incline Dumbbell Curl",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "incline_cable_curl",
+    "name": "Incline-Bench Cable Curl (low pulley behind)",
+    "day": "upper",
+    "order": 7,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Bench at 45-60 deg in front of low pulley"
+    ],
+    "muscle": "Biceps (long head bias)",
+    "region": "Biceps long head trained at long length (shoulder extended)",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "incline_db_curl",
+    "alternatives": [
+      {
+        "id": "incline_db_curl",
+        "name": "Incline Dumbbell Curl",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "db_curl_supinating",
+    "name": "Standing Supinating DB Curl",
+    "day": "upper",
+    "order": 7,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "Elbows at sides, slight behind"
+    ],
+    "muscle": "Biceps (long head bias)",
+    "region": "Biceps long head trained at long length (shoulder extended)",
+    "equipment": "dumbbell",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "incline_db_curl",
+    "alternatives": [
+      {
+        "id": "incline_db_curl",
+        "name": "Incline Dumbbell Curl",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "straight_bar_pushdown",
+    "name": "Straight-Bar Pushdown",
+    "day": "upper",
+    "order": 8,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Elbows fixed",
+      "Full lockout"
+    ],
+    "muscle": "Triceps (all heads, lateral/medial bias)",
+    "region": "Lateral + medial heads, long head at short-mid length",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "pushdown_b",
+    "alternatives": [
+      {
+        "id": "pushdown_b",
+        "name": "V-Bar Pushdown B (heavy, straight push)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "machine_dip",
+    "name": "Seated Dip Machine",
+    "day": "upper",
+    "order": 8,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 5.0,
+    "cues": [
+      "Stay upright for triceps",
+      "Lockout hard"
+    ],
+    "muscle": "Triceps (all heads, lateral/medial bias)",
+    "region": "Lateral + medial heads, long head at short-mid length",
+    "equipment": "machine",
+    "targetRIR": "0",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "pushdown_b",
+    "alternatives": [
+      {
+        "id": "pushdown_b",
+        "name": "V-Bar Pushdown B (heavy, straight push)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "single_arm_cross_pushdown",
+    "name": "Single-Arm Cross-Body Cable Extension",
+    "day": "upper",
+    "order": 8,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 1.25,
+    "cues": [
+      "Cable from opposite side, extend across body"
+    ],
+    "muscle": "Triceps (all heads, lateral/medial bias)",
+    "region": "Lateral + medial heads, long head at short-mid length",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "pushdown_b",
+    "alternatives": [
+      {
+        "id": "pushdown_b",
+        "name": "V-Bar Pushdown B (heavy, straight push)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "machine_preacher_curl",
+    "name": "Machine Preacher Curl",
+    "day": "upper",
+    "order": 9,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 0,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Armpits on pad",
+      "Full extension"
+    ],
+    "muscle": "Biceps (short head + brachialis bias)",
+    "region": "Biceps short head/brachialis, tension at long elbow angle",
+    "equipment": "machine",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "cable_preacher_curl",
+    "alternatives": [
+      {
+        "id": "cable_preacher_curl",
+        "name": "Cable Curl (preacher-style, elbows in front)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "ez_preacher_curl",
+    "name": "EZ-Bar Preacher Curl",
+    "day": "upper",
+    "order": 9,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 0,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Control the bottom 1/3",
+      "Don't bounce"
+    ],
+    "muscle": "Biceps (short head + brachialis bias)",
+    "region": "Biceps short head/brachialis, tension at long elbow angle",
+    "equipment": "barbell",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "cable_preacher_curl",
+    "alternatives": [
+      {
+        "id": "cable_preacher_curl",
+        "name": "Cable Curl (preacher-style, elbows in front)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "db_preacher_curl",
+    "name": "Single-Arm DB Preacher Curl",
+    "day": "upper",
+    "order": 9,
+    "sets": "1-2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 0,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "Vertical side of pad for more stretch tension"
+    ],
+    "muscle": "Biceps (short head + brachialis bias)",
+    "region": "Biceps short head/brachialis, tension at long elbow angle",
+    "equipment": "dumbbell",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "cable_preacher_curl",
+    "alternatives": [
+      {
+        "id": "cable_preacher_curl",
+        "name": "Cable Curl (preacher-style, elbows in front)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "cable_kickback",
+    "name": "Single-Arm Cable Kickback",
+    "day": "upper",
+    "order": 10,
+    "sets": "1",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 1.25,
+    "cues": [
+      "Upper arm parallel to floor/behind body",
+      "Lock out fully"
+    ],
+    "muscle": "Triceps (lateral/medial bias)",
+    "region": "Lateral + medial heads at short length (shoulder extended = long head slack)",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "pushdown_a",
+    "alternatives": [
+      {
+        "id": "pushdown_a",
+        "name": "V-Bar Pushdown A (elbows behind body, circular)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "overhead_cable_extension",
+    "name": "Overhead Cable Triceps Extension (UPGRADE)",
+    "day": "upper",
+    "order": 10,
+    "sets": "1",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Face away from pulley, elbows by ears",
+      "Deep stretch behind head"
+    ],
+    "muscle": "Triceps (lateral/medial bias)",
+    "region": "Lateral + medial heads at short length (shoulder extended = long head slack)",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "pushdown_a",
+    "notes": "Recommended upgrade - his split currently has no lengthened long-head work",
+    "alternatives": [
+      {
+        "id": "pushdown_a",
+        "name": "V-Bar Pushdown A (elbows behind body, circular)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "reverse_grip_pushdown",
+    "name": "Single-Arm Reverse-Grip Pushdown",
+    "day": "upper",
+    "order": 10,
+    "sets": "1",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 1.25,
+    "cues": [
+      "Underhand grip",
+      "Elbow pinned"
+    ],
+    "muscle": "Triceps (lateral/medial bias)",
+    "region": "Lateral + medial heads at short length (shoulder extended = long head slack)",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "pushdown_a",
+    "alternatives": [
+      {
+        "id": "pushdown_a",
+        "name": "V-Bar Pushdown A (elbows behind body, circular)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "ez_reverse_curl",
+    "name": "EZ-Bar Reverse Curl",
+    "day": "upper",
+    "order": 11,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Grip on the outer angle"
+    ],
+    "muscle": "Forearm/Arm (brachioradialis + brachialis)",
+    "region": "Brachioradialis, brachialis, wrist extensors",
+    "equipment": "barbell",
+    "targetRIR": "0-1",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "reverse_grip_curl",
+    "alternatives": [
+      {
+        "id": "reverse_grip_curl",
+        "name": "Reverse-Grip Curl",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "hammer_curl",
+    "name": "Hammer Curl (DB or rope)",
+    "day": "upper",
+    "order": 11,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "Thumbs up",
+      "Cross-body optional"
+    ],
+    "muscle": "Forearm/Arm (brachioradialis + brachialis)",
+    "region": "Brachioradialis, brachialis, wrist extensors",
+    "equipment": "dumbbell",
+    "targetRIR": "0-1",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "reverse_grip_curl",
+    "alternatives": [
+      {
+        "id": "reverse_grip_curl",
+        "name": "Reverse-Grip Curl",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "cable_reverse_curl",
+    "name": "Straight-Bar Cable Reverse Curl",
+    "day": "upper",
+    "order": 11,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Step back slightly so cable pulls at bottom"
+    ],
+    "muscle": "Forearm/Arm (brachioradialis + brachialis)",
+    "region": "Brachioradialis, brachialis, wrist extensors",
+    "equipment": "cable",
+    "targetRIR": "0-1",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "reverse_grip_curl",
+    "alternatives": [
+      {
+        "id": "reverse_grip_curl",
+        "name": "Reverse-Grip Curl",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "back_extension_45",
+    "name": "45-Degree Back Extension (weighted, hip-hinge)",
+    "day": "lower",
+    "order": 1,
+    "sets": "1",
+    "repMin": 6,
+    "repMax": 12,
+    "restSec": 150,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Pad below hip crease",
+      "Hinge at hips, plate at chest"
+    ],
+    "muscle": "Hamstrings + glutes",
+    "region": "Biarticular hamstrings at long length (hip flexion), glute max, adductor magnus, erectors",
+    "equipment": "bodyweight",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "rdl",
+    "alternatives": [
+      {
+        "id": "rdl",
+        "name": "Romanian Deadlift (Smith or barbell)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "db_rdl",
+    "name": "Dumbbell RDL",
+    "day": "lower",
+    "order": 1,
+    "sets": "1",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 240,
+    "warmupSets": 4,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "DBs track down front of thighs"
+    ],
+    "muscle": "Hamstrings + glutes",
+    "region": "Biarticular hamstrings at long length (hip flexion), glute max, adductor magnus, erectors",
+    "equipment": "dumbbell",
+    "targetRIR": "1-2",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "rdl",
+    "alternatives": [
+      {
+        "id": "rdl",
+        "name": "Romanian Deadlift (Smith or barbell)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "single_leg_rdl",
+    "name": "Single-Leg DB RDL",
+    "day": "lower",
+    "order": 1,
+    "sets": "1",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 240,
+    "warmupSets": 1,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "Hold support with free hand",
+      "Square hips"
+    ],
+    "muscle": "Hamstrings + glutes",
+    "region": "Biarticular hamstrings at long length (hip flexion), glute max, adductor magnus, erectors",
+    "equipment": "dumbbell",
+    "targetRIR": "1-2",
+    "kind": "compound",
+    "isPrimary": false,
+    "replaces": "rdl",
+    "alternatives": [
+      {
+        "id": "rdl",
+        "name": "Romanian Deadlift (Smith or barbell)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "single_leg_extension",
+    "name": "Single-Leg Leg Extension (reclined)",
+    "day": "lower",
+    "order": 2,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Recline seat",
+      "Hold handles hard"
+    ],
+    "muscle": "Quadriceps",
+    "region": "All four quads; reclined seat biases rectus femoris",
+    "equipment": "machine",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "leg_extension",
+    "alternatives": [
+      {
+        "id": "leg_extension",
+        "name": "Leg Extension",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "sissy_squat",
+    "name": "Assisted Sissy Squat",
+    "day": "lower",
+    "order": 2,
+    "sets": "2",
+    "repMin": 6,
+    "repMax": 12,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Hold support, knees forward, hips straight"
+    ],
+    "muscle": "Quadriceps",
+    "region": "All four quads; reclined seat biases rectus femoris",
+    "equipment": "bodyweight",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "leg_extension",
+    "alternatives": [
+      {
+        "id": "leg_extension",
+        "name": "Leg Extension",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "reverse_nordic",
+    "name": "Reverse Nordic",
+    "day": "lower",
+    "order": 2,
+    "sets": "2",
+    "repMin": 6,
+    "repMax": 12,
+    "restSec": 120,
+    "warmupSets": 0,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Kneel, lean back as one line from knees",
+      "Hips stay extended"
+    ],
+    "muscle": "Quadriceps",
+    "region": "All four quads; reclined seat biases rectus femoris",
+    "equipment": "bodyweight",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "leg_extension",
+    "alternatives": [
+      {
+        "id": "leg_extension",
+        "name": "Leg Extension",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "leg_press_calf_raise",
+    "name": "Leg Press Calf Raise",
+    "day": "lower",
+    "order": 3,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 1,
+    "loadJumpKg": 5.0,
+    "cues": [
+      "Balls of feet on edge",
+      "Don't lock knees hard"
+    ],
+    "muscle": "Calves (gastrocnemius)",
+    "region": "Gastrocnemius (straight knee) + soleus",
+    "equipment": "machine",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "calf_raise",
+    "alternatives": [
+      {
+        "id": "calf_raise",
+        "name": "Standing Calf Raise",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "smith_calf_raise",
+    "name": "Smith Machine Calf Raise (on step)",
+    "day": "lower",
+    "order": 3,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 1,
+    "loadJumpKg": 5.0,
+    "cues": [
+      "Step/plate under forefoot for ROM"
+    ],
+    "muscle": "Calves (gastrocnemius)",
+    "region": "Gastrocnemius (straight knee) + soleus",
+    "equipment": "smith",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "calf_raise",
+    "alternatives": [
+      {
+        "id": "calf_raise",
+        "name": "Standing Calf Raise",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "single_leg_db_calf",
+    "name": "Single-Leg DB Calf Raise on Step",
+    "day": "lower",
+    "order": 3,
+    "sets": "2",
+    "repMin": 6,
+    "repMax": 12,
+    "restSec": 90,
+    "warmupSets": 1,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "Hold support",
+      "Pause at bottom"
+    ],
+    "muscle": "Calves (gastrocnemius)",
+    "region": "Gastrocnemius (straight knee) + soleus",
+    "equipment": "dumbbell",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "calf_raise",
+    "alternatives": [
+      {
+        "id": "calf_raise",
+        "name": "Standing Calf Raise",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "seated_leg_curl",
+    "name": "Seated Leg Curl",
+    "day": "lower",
+    "order": 4,
+    "sets": "1",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Thigh pad tight",
+      "Lean forward"
+    ],
+    "muscle": "Hamstrings",
+    "region": "Knee-flexion hamstrings; seated biases biarticular heads (BF long head, ST, SM)",
+    "equipment": "machine",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "leg_curl",
+    "alternatives": [
+      {
+        "id": "leg_curl",
+        "name": "Leg Curl (seated preferred)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "single_leg_lying_curl",
+    "name": "Single-Leg Lying/Kneeling Leg Curl",
+    "day": "lower",
+    "order": 4,
+    "sets": "1",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Hips pressed down",
+      "Control negative"
+    ],
+    "muscle": "Hamstrings",
+    "region": "Knee-flexion hamstrings; seated biases biarticular heads (BF long head, ST, SM)",
+    "equipment": "machine",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "leg_curl",
+    "alternatives": [
+      {
+        "id": "leg_curl",
+        "name": "Leg Curl (seated preferred)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  },
+  {
+    "id": "nordic_curl",
+    "name": "Nordic Ham Curl (assisted)",
+    "day": "lower",
+    "order": 4,
+    "sets": "1",
+    "repMin": 3,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 0,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Anchor heels",
+      "Lower as slow as possible"
+    ],
+    "muscle": "Hamstrings",
+    "region": "Knee-flexion hamstrings; seated biases biarticular heads (BF long head, ST, SM)",
+    "equipment": "bodyweight",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": false,
+    "replaces": "leg_curl",
+    "alternatives": [
+      {
+        "id": "leg_curl",
+        "name": "Leg Curl (seated preferred)",
+        "why": "Original exercise - swap back"
+      }
+    ]
+  }
+]

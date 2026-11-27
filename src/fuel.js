@@ -1,0 +1,560 @@
+/* ===== FUEL — nutrition engine + UI (research/09_nutrition_spec.md). The app only does arithmetic; the plan comes from hub/nutrition. ===== */
+const SLOT_KINDS = ['breakfast', 'lunch', 'dinner', 'snack', 'pre-gym', 'post-gym'];
+const DEF_SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'];
+const ID_RE = /^[a-z0-9_]{2,40}$/, HM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DAYKEY_RE = /^(work|off|library|training|rest|mon|tue|wed|thu|fri|sat|sun|\d{8})$/;
+const MAC = ['kcal', 'protein', 'carbs', 'fat', 'fiber', 'sugar'];
+const GOAL = { kcal: 'calories', protein: 'protein_g', carbs: 'carbs_g', fat: 'fat_g', fiber: 'fiber_g', sugar: 'sugar_g' };
+const SHARE_DEF = { breakfast: 1, lunch: 1, dinner: 1, 'post-gym': 1.2, 'pre-gym': 0.25, snack: 0.4 };
+const CATS = ['fruit', 'vegetable', 'protein', 'dairy', 'grain', 'fat', 'sweet', 'drink', 'condiment', 'other'];
+const ymd8 = d => d.replace(/-/g, '');
+const r5 = m => Math.round(m / 5) * 5;
+
+/* ---------- §6 validation ---------- */
+function nutValidate(raw) {
+  try { return nutValidate0(raw); } catch (e) { return { ok: false, fatal: 'malformed doc: ' + (e && e.message || e), warnings: [] }; }   // never let a bad hub doc crash the app
+}
+function nutValidate0(raw) {
+  const fatal = r => ({ ok: false, fatal: r, warnings: [] });
+  let doc = raw;
+  if (typeof raw === 'string') { if (raw.length > 204800) return fatal('size > 200 KB'); try { doc = JSON.parse(raw); } catch (e) { return fatal('not JSON'); } }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return fatal('not an object');
+  let size = 0; try { size = JSON.stringify(doc).length; } catch (e) { return fatal('not serialisable'); }
+  if (size > 204800) return fatal('size > 200 KB — split recipes into hub/nutrition_recipes');
+  if (doc.schemaVersion !== 1) return fatal('schemaVersion ' + doc.schemaVersion + ' unsupported — update the app');
+  if (!doc.updatedAt || isNaN(Date.parse(doc.updatedAt))) return fatal('updatedAt missing or not ISO');
+  doc = clone(doc); const W = [];
+  const idErr = (arr, label) => { const seen = new Set(); for (const x of (Array.isArray(arr) ? arr : [])) {
+    if (!x || !ID_RE.test(x.id || '')) return label + ' id invalid: ' + (x && x.id); if (/^u_/.test(x.id)) return label + ' id uses the reserved u_ prefix: ' + x.id;
+    if (seen.has(x.id)) return 'duplicate ' + label + ' id: ' + x.id; seen.add(x.id); } return null; };
+  const e = idErr(doc.ingredients, 'ingredient') || idErr(doc.recipes, 'recipe'); if (e) return fatal(e);
+  const num = v => typeof v === 'number' && isFinite(v);
+  doc.ingredients = (Array.isArray(doc.ingredients) ? doc.ingredients : []).filter(i => {
+    if (!i.name) { W.push('ingredient ' + i.id + ': no name — dropped'); return false; }
+    const p = i.per100g || {};
+    for (const k of MAC) { const v = p[k]; if (v == null) continue;
+      if (!num(v) || v < 0) { W.push('ingredient ' + i.id + ': ' + k + ' negative/invalid — dropped'); return false; }
+      if (k === 'kcal' ? v > 900 : v > 100) { W.push('ingredient ' + i.id + ': ' + k + ' > ' + (k === 'kcal' ? 900 : 100) + '/100 g — dropped'); return false; } }
+    if (i.qty != null && (!num(i.qty) || i.qty < 0)) { W.push('ingredient ' + i.id + ': negative qty — dropped'); return false; }
+    if (i.category && !CATS.includes(i.category)) i.category = 'other';
+    if (num(p.kcal) && num(p.protein) && num(p.carbs) && num(p.fat) && p.kcal > 0) { const est = 4 * p.protein + 4 * p.carbs + 9 * p.fat; if (Math.abs(p.kcal - est) / p.kcal > 0.15) W.push('soft: ' + i.id + ' kcal vs 4P+4C+9F differs ' + Math.round(100 * Math.abs(p.kcal - est) / p.kcal) + '%'); }
+    return true;
+  });
+  const ing = {}; doc.ingredients.forEach(i => { ing[i.id] = i; });
+  doc.recipes = (Array.isArray(doc.recipes) ? doc.recipes : []).filter(r => {
+    if (!r.name || !Array.isArray(r.ingredients) || !r.ingredients.length) { W.push('recipe ' + r.id + ': no name/ingredients — dropped'); return false; }
+    for (const l of r.ingredients) {
+      if (!l || typeof l !== 'object') { W.push('recipe ' + r.id + ': empty ingredient line — dropped'); return false; }
+      if (!ing[l.id]) { W.push('recipe ' + r.id + ': unknown ingredient "' + l.id + '" — dropped'); return false; }
+      const am = ['g', 'ml', 'units'].filter(k => l[k] != null);
+      if (am.length !== 1) { W.push('recipe ' + r.id + ': line ' + l.id + ' needs exactly one of g|ml|units — dropped'); return false; }
+      if (!num(l[am[0]]) || l[am[0]] < 0) { W.push('recipe ' + r.id + ': negative amount — dropped'); return false; }
+      if (am[0] === 'units' && !(ing[l.id].gramsPerUnit > 0)) W.push('recipe ' + r.id + ': ' + l.id + ' in units without gramsPerUnit — macros partial');
+    }
+    if (r.slots != null && !Array.isArray(r.slots)) { W.push('recipe ' + r.id + ': slots must be an array — dropped'); return false; }
+    if (r.slots) { const bad = r.slots.filter(s => !SLOT_KINDS.includes(s)); if (bad.length) { W.push('recipe ' + r.id + ': unknown slot kind ' + bad.join(',') + ' — dropped'); return false; } }
+    if (r.prepMin != null && (!num(r.prepMin) || r.prepMin < 0)) { W.push('recipe ' + r.id + ': negative prepMin — dropped'); return false; }
+    return true;
+  });
+  ['goals', 'fasting', 'timing'].forEach(sec => { const o = doc[sec] && doc[sec].overrides; if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (!DAYKEY_RE.test(k)) { W.push(sec + '.overrides: invalid day key "' + k + '" — dropped'); delete o[k]; } }); });
+  const g = doc.goals; if (g) Object.values(GOAL).concat(['hydration_l']).forEach(k => { if (g[k] != null && (!num(g[k]) || g[k] < 0)) { W.push('goals.' + k + ' invalid — dropped'); delete g[k]; } });
+  if (g && num(g.calories) && num(g.protein_g) && num(g.carbs_g) && num(g.fat_g)) { const est = 4 * g.protein_g + 4 * g.carbs_g + 9 * g.fat_g; if (Math.abs(est - g.calories) / g.calories > 0.10) W.push('soft: goals 4P+4C+9F = ' + Math.round(est) + ' vs calories ' + g.calories); }
+  const chkF = (F, where) => { if (!F) return; ['eatStart', 'eatEnd'].forEach(k => { if (F[k] != null && !HM_RE.test(F[k])) { W.push(where + '.' + k + ' not HH:MM — dropped'); delete F[k]; } });
+    if (F.eatStart && F.eatEnd && hm2m(F.eatStart) >= hm2m(F.eatEnd)) { W.push(where + ': eatStart ≥ eatEnd — fasting disabled'); F.enabled = false; } };
+  if (doc.fasting) { chkF(doc.fasting, 'fasting'); Object.keys(doc.fasting.overrides || {}).forEach(k => chkF(doc.fasting.overrides[k], 'fasting.' + k)); }
+  const T = doc.timing; if (T && T.preGym && T.preGym.minBeforeMin != null && T.preGym.maxBeforeMin != null && T.preGym.minBeforeMin > T.preGym.maxBeforeMin) { W.push('timing.preGym min > max — pre-gym dropped'); delete T.preGym; }
+  if (doc.fasting && doc.fasting.mode === 'window' && doc.fasting.eatEnd) { const cut = hm2m('23:00') - 60 * ((T && T.lastMealBeforeBedH) || 3); if (cut - hm2m(doc.fasting.eatStart || '00:00') < 120) W.push('soft: fasting window leaves < 2 h before the last-meal cutoff'); }
+  return { ok: true, doc, warnings: W };
+}
+
+/* ---------- context ---------- */
+function nutDoc() { const c = S.nutrition.hubCache; return c && c.doc ? c.doc : null; }
+function effectivePantry(doc, nut) {
+  const out = {};
+  ((doc && doc.ingredients) || []).concat(nut.customIngredients || []).forEach(i => {
+    const chatT = Date.parse(i.stockUpdatedAt || (doc && doc.updatedAt) || 0) || 0, ed = nut.pantry[i.id];
+    const use = ed && Date.parse(ed.updatedAt || 0) > chatT ? ed : { inStock: i.inStock !== false, qty: i.qty };
+    out[i.id] = { inStock: use.inStock !== false, qty: use.qty == null ? null : use.qty };
+  });
+  return out;
+}
+function nutCtx(over) {
+  const doc = over && 'doc' in over ? over.doc : nutDoc(); const nut = S.nutrition;
+  const ctx = { doc, log: nut.log, plans: nut.plans, prefs: nut.prefs, custom: nut.customIngredients || [] };
+  Object.assign(ctx, over || {});
+  ctx.ing = {}; ((ctx.doc && ctx.doc.ingredients) || []).concat(ctx.custom).forEach(i => { ctx.ing[i.id] = i; });
+  ctx.recipes = (ctx.doc && ctx.doc.recipes) || [];
+  ctx.recipe = {}; ctx.recipes.forEach(r => { ctx.recipe[r.id] = r; });
+  if (!ctx.pantry) ctx.pantry = effectivePantry(ctx.doc, Object.assign({}, nut, { customIngredients: ctx.custom }));
+  return ctx;
+}
+function nutIsLibrary(date, day, prefs) {
+  const lt = prefs && prefs.libraryToday ? prefs.libraryToday[date] : undefined;
+  if (lt === true || day.location === 'library') return true; if (lt === false) return false;
+  return sum(day.events.filter(e => e.kind === 'study').map(e => Math.max(0, hm2m(e.end || e.start) - hm2m(e.start)))) >= 180;
+}
+function nutDayKeys(date, day, prefs) {
+  const k = [DOW[D.dow(date)].toLowerCase(), isWork(day) ? 'work' : 'off'];
+  if (nutIsLibrary(date, day, prefs)) k.push('library');
+  k.push(day.session !== 'rest' ? 'training' : 'rest'); k.push(ymd8(date)); return k;
+}
+function nutResolve(base, ov, keys) {
+  const acc = Object.assign({}, base || {}); delete acc.overrides;
+  keys.forEach(k => { const o = ov && ov[k]; if (!o) return; Object.keys(o).forEach(f => { const v = o[f];
+    if (v === null) delete acc[f];
+    else if (v && typeof v === 'object' && !Array.isArray(v) && acc[f] && typeof acc[f] === 'object' && !Array.isArray(acc[f])) acc[f] = Object.assign({}, acc[f], v);
+    else acc[f] = v; }); });
+  return acc;
+}
+function nutBusy(date, day) {
+  const B = [], away = []; let shift = null, gym = null;
+  const rs = hm2m(routineStart(day)), routine = { s: rs, e: rs + routineMins(), title: isWork(day) ? 'After-work routine' : 'Morning routine', kind: 'routine' };
+  B.push(routine);
+  if (isWork(day)) { shift = { s: hm2m(shiftStart()), e: hm2m(shiftEnd()), title: 'Shift', kind: 'shift' }; B.push(shift); }
+  if (day.session !== 'rest' && day.gymTime) { gym = { s: hm2m(day.gymTime), e: hm2m(day.gymTime) + estMinutes(day.session), title: 'Gym', kind: 'gym' }; B.push(gym); }
+  day.events.forEach(e => { const o = { s: hm2m(e.start), e: hm2m(e.end || e.start), title: e.title, kind: e.kind };
+    if (e.kind === 'shift' || e.locked) B.push(o); else if (e.kind === 'study') away.push(o); });
+  return { B, away, shift, gym, routine };
+}
+const inside = (t, ev) => t >= ev.s && t < ev.e;
+function todLabel(t) { return t < hm2m('10:30') ? 'breakfast' : t < hm2m('15:00') ? 'lunch' : t >= hm2m('16:30') ? 'dinner' : 'snack'; }
+
+/* ---------- §2.2 when to eat ---------- */
+function nutBuildSlots(date, day, keys, F, T, R, settings) {
+  const wake = hm2m(settings.wake), bed = hm2m(settings.bed), cutoff = bed - 60 * (T.lastMealBeforeBedH != null ? T.lastMealBeforeBedH : 3);
+  const bz = nutBusy(date, day), B = bz.B, gym = bz.gym, notes = [];
+  const free = t => !B.some(b => inside(t, b)), busyAt = t => B.find(b => inside(t, b));
+  let winStart = wake + 15, winEnd = cutoff;
+  if (!isWork(day) && T.firstMealAfterRoutine !== false && bz.routine) winStart = Math.max(winStart, bz.routine.e);
+  let fastLine = null;
+  if (F.enabled) {
+    if (F.mode === 'window') { if (F.eatStart) winStart = Math.max(winStart, hm2m(F.eatStart)); if (F.eatEnd) winEnd = Math.min(winEnd, hm2m(F.eatEnd)); }
+    if (F.mode === 'afterWake') { if (F.firstMealAfterWakeH != null) winStart = Math.max(winStart, wake + 60 * F.firstMealAfterWakeH); if (F.eatingWindowH) winEnd = Math.min(winEnd, winStart + 60 * F.eatingWindowH); }
+    fastLine = { s: wake, e: winStart, allow: F.allowDuringFast || [] };
+  }
+  if (winEnd - winStart < 30) return { slots: [], notes: ['No eating window today, fasting day'], win: { s: winStart, e: winEnd }, fastLine, fastDay: true, bz };
+  const gap = 60 * (T.minGapH != null ? T.minGapH : 2);
+  const S0 = [];
+  const mk = (role, kind, t, flex, prio, accepts, tags) => ({ role, kind, t, flex, prio, accepts, tags: tags || [], share: 0, notes: [] });
+  if (gym && T.preGym && T.preGym.enabled !== false) {
+    const lo = gym.s - (T.preGym.maxBeforeMin != null ? T.preGym.maxBeforeMin : 60), hi = gym.s - (T.preGym.minBeforeMin != null ? T.preGym.minBeforeMin : 30);
+    S0.push(mk('pre', 'pre-gym', r5((lo + hi) / 2), [lo, hi], 2, ['pre-gym'], T.preGym.recipeTags || ['pre-gym']));
+  }
+  if (gym && T.postGym && T.postGym.enabled !== false) {
+    const lo = gym.e, hi = gym.e + 60 * (T.postGym.withinH != null ? T.postGym.withinH : 2), t = r5(gym.e + (T.postGym.targetAfterMin != null ? T.postGym.targetAfterMin : 30));
+    S0.push(mk('post', 'post-gym', t, [lo, hi], 1, ['post-gym', todLabel(t)], T.postGym.recipeTags || ['post-gym']));
+  }
+  S0.push(mk('first', null, winStart, [winStart, winStart + 90], 3, []));
+  S0.push(mk('last', null, winEnd - 30, [winEnd - 120, winEnd], 3, []));
+  // de-conflict
+  S0.forEach(s => {
+    if (free(s.t)) return;
+    const lo = s.flex ? s.flex[0] : s.t - 90, hi = s.flex ? s.flex[1] : s.t + 90;
+    for (let d = 0; d <= 240; d += 5) { for (const t of [s.t + d, s.t - d]) { if (t >= lo && t <= hi && free(t)) { s.t = t; return; } } }
+    const b = busyAt(s.t);
+    if (b) { const after = b.e, before = b.s - 5; if (free(after) && after <= winEnd) { s.t = after; return; } if (free(before) && before >= winStart) { s.t = before; return; } s.conflict = 'during ' + b.title; }
+  });
+  // window
+  let slots = S0.filter(s => {
+    if (s.t >= winStart && s.t <= winEnd) return true;
+    if (s.role === 'pre' && F.enabled && F.preGymException) { s.notes.push('outside window, allowed'); return true; }
+    notes.push(m2hm(s.t) + ' ' + (s.kind || s.role) + ' dropped (' + (F.enabled ? 'fasting window' : 'outside eating window') + ')'); return false;
+  });
+  // merge
+  const isMain = s => s.role !== 'pre' && s.kind !== 'snack';
+  let changed = true;
+  while (changed) {
+    changed = false; slots.sort((a, b) => a.t - b.t);
+    for (let i = 0; i < slots.length - 1; i++) {
+      const a = slots[i], b = slots[i + 1]; if (b.t - a.t >= gap) continue;
+      const roles = [a.role, b.role].sort().join();
+      if (roles === 'post,pre') continue;
+      if (b.role === 'pre' && isMain(a)) { a.accepts = [...new Set(a.accepts.concat(['pre-gym']))]; a.preGymTag = true; a.tags = a.tags.concat(b.tags); slots.splice(i + 1, 1); changed = true; break; }
+      const keep = a.prio <= b.prio ? a : b, drop = keep === a ? b : a;
+      keep.accepts = [...new Set(keep.accepts.concat(drop.accepts))]; keep.mergedShare = (keep.mergedShare || 0) + 1; keep.mergedKinds = (keep.mergedKinds || []).concat([drop.kind || drop.role]);
+      slots.splice(slots.indexOf(drop), 1); changed = true; break;
+    }
+  }
+  // gap-fill
+  const auto = Math.max(1, Math.min(4, Math.floor((winEnd - winStart) / 240) + 1));
+  const target = T.mealsPerDay != null ? T.mealsPerDay : auto;
+  for (let guard = 0; guard < 6 && slots.filter(isMain).length < target; guard++) {
+    slots.sort((a, b) => a.t - b.t); let best = null;
+    for (let i = 0; i < slots.length - 1; i++) {
+      const lo = slots[i].t + gap, hi = slots[i + 1].t - gap; if (hi < lo) continue;
+      let ivs = [[lo, hi]];
+      B.forEach(b => { ivs = ivs.flatMap(([x, y]) => { if (b.e <= x || b.s > y) return [[x, y]]; const o = []; if (b.s - 1 >= x) o.push([x, b.s - 1]); if (b.e <= y) o.push([b.e, y]); return o; }); });
+      ivs.forEach(iv => { if (!best || iv[1] - iv[0] > best[1] - best[0]) best = iv; });
+    }
+    if (!best) break;
+    slots.push(mk('gap', null, r5((best[0] + best[1]) / 2), null, 4, []));
+  }
+  // constraints
+  const lib = keys.includes('library');
+  slots.sort((a, b) => a.t - b.t);
+  slots.forEach((s, i) => {
+    if (!s.kind) s.kind = todLabel(s.t);
+    if (s.role !== 'pre' && s.role !== 'post') { s.accepts = [...new Set([s.kind].concat(s.accepts))]; }
+    s.portable = (R.portableOnLibraryDays !== false && lib && bz.away.some(a => inside(s.t, a))) || (R.portableDuringShift !== false && !!bz.shift && inside(s.t, bz.shift));
+    const mp = R.maxPrepMin || {};
+    if (bz.shift && s.t < bz.shift.s && mp.beforeShift != null) s.maxPrep = mp.beforeShift;
+    else { const k = keys.slice().reverse().find(x => mp[x] != null); s.maxPrep = k ? mp[k] : (mp.default != null ? mp.default : Infinity); }
+    s.time = m2hm(s.t); s.id = date + ':' + s.kind + ':' + i;
+  });
+  return { slots, notes, win: { s: winStart, e: winEnd }, fastLine, bz };
+}
+
+/* ---------- macros + stock ---------- */
+function lineGrams(l, ing) { if (l.g != null) return l.g; if (l.ml != null) return l.ml; if (l.units != null) return ing && ing.gramsPerUnit > 0 ? l.units * ing.gramsPerUnit : NaN; return NaN; }
+function recipeMacros(r, ctx, opts) {
+  if (r.macros) return { m: Object.assign({}, r.macros), partial: MAC.slice(0, 4).some(k => r.macros[k] == null) };
+  const m = {}, sv = r.servings || 1; let partial = false;
+  r.ingredients.forEach(l => {
+    if (l.optional && !(opts && opts.withOptional && opts.withOptional.includes(l.id))) return;
+    const ing = ctx.ing[l.id], g = lineGrams(l, ing), p = ing && ing.per100g;
+    if (!p || isNaN(g)) { partial = true; return; }
+    MAC.forEach(k => { if (p[k] == null) { if (k !== 'sugar' && k !== 'fiber') partial = true; return; } m[k] = (m[k] || 0) + p[k] * g / 100 / sv; });
+  });
+  return { m, partial, unknown: !Object.keys(m).length };
+}
+const scaleM = (m, x) => { const o = {}; Object.keys(m).forEach(k => { o[k] = m[k] * x; }); return o; };
+function lineNeed(l, ing, x, sv) {
+  const f = x / (sv || 1); if (!ing) return null;
+  const u = ing.unit || 'g';
+  if (u === 'unit') { if (l.units != null) return l.units * f; if (ing.gramsPerUnit > 0) return (l.g != null ? l.g : l.ml) / ing.gramsPerUnit * f; return null; }
+  if (l.units != null) return ing.gramsPerUnit > 0 ? l.units * ing.gramsPerUnit * f : null;
+  return (l.g != null ? l.g : l.ml) * f;
+}
+function missingLines(r, x, stock, ctx) {
+  return r.ingredients.filter(l => !l.optional).filter(l => { const st = stock[l.id]; if (!st || !st.inStock) return true;
+    if (st.qty == null) return false; const need = lineNeed(l, ctx.ing[l.id], x, r.servings); return need != null && st.qty + 1e-9 < need; });
+}
+function consume(stock, r, x, ctx) { r.ingredients.filter(l => !l.optional).forEach(l => { const st = stock[l.id]; if (!st || st.qty == null) return; const need = lineNeed(l, ctx.ing[l.id], x, r.servings); if (need != null) st.qty = Math.max(0, st.qty - need); }); }
+function steps(sc) { sc = sc || {}; const a = sc.min != null ? sc.min : 1, b = sc.max != null ? sc.max : 1, st = sc.step || 0.25, o = []; for (let x = a; x <= b + 1e-9; x += st) o.push(Math.round(x * 100) / 100); return o.length ? o : [1]; }
+
+/* ---------- §2.3 what to eat ---------- */
+function slotFilter(r, s, R, week, usedToday, ignoreRepeat) {
+  if (!(r.slots || DEF_SLOTS).some(k => s.accepts.includes(k))) return false;
+  const tg = r.tags || [];
+  if (s.portable && !tg.some(t => t === 'portable' || t === 'library' || t === 'no-cook')) return false;
+  if ((r.prepMin != null ? r.prepMin : 15) > s.maxPrep) return false;
+  if ((R.avoidTags || []).some(t => tg.includes(t))) return false;
+  if (!ignoreRepeat) {
+    if ((week[r.id] || 0) >= (R.maxRepeatsPerWeek != null ? R.maxRepeatsPerWeek : 3)) return false;
+    if ((usedToday[r.id] || 0) >= (R.maxRepeatsPerDay != null ? R.maxRepeatsPerDay : 1) && !tg.includes('staple')) return false;
+  }
+  return true;
+}
+function prefTags(R, keys) { const p = R.preferTags || {}; let o = (p.default || []).slice(); keys.forEach(k => { if (p[k]) o = o.concat(p[k]); }); return o; }
+function costOf(r, x, t, goals, R, keys, week, date, ctx, s) {
+  const mm = recipeMacros(r, ctx), m = scaleM(mm.m, x); let c = 0;
+  const w = (k, wt) => t && t[k] ? wt * Math.abs((m[k] || 0) - t[k]) / t[k] : 0;
+  if (t && MAC.some(k => t[k])) {
+    c += w('kcal', 1) + w('protein', 1.5) + w('carbs', .5) + w('fat', .5) + w('fiber', .3);
+    if (goals.sugarMode === 'cap' && t.sugar) c += 3 * Math.max(0, ((m.sugar || 0) - t.sugar) / t.sugar);
+    if (mm.unknown || mm.partial) c += 0.5;
+  } else c += Math.abs(x - 1);
+  const tg = r.tags || [];
+  c -= 0.2 * prefTags(R, keys).filter(p => tg.includes(p)).length;
+  if (s && s.tags) c -= 0.3 * s.tags.filter(p => tg.includes(p)).length;
+  c += 0.15 * (week[r.id] || 0);
+  c += 0.001 * hash01(date + r.id);
+  return c;
+}
+function eatenToday(log, date) { return (log[date] || []).filter(e => e.status === 'eaten' || e.status === 'extra' || e.status === 'swapped'); }
+function weekUses(ctx, date) {
+  const w = {};
+  for (let i = 1; i <= 6; i++) {
+    const d = D.add(date, -i), lg = ctx.log[d] || [], pl = ctx.plans[d];
+    const bySlot = {}; lg.forEach(e => { if (e.slotId) bySlot[e.slotId] = e; if (e.status === 'extra' && e.recipeId) w[e.recipeId] = (w[e.recipeId] || 0) + 1; });
+    (pl && pl.slots || []).forEach(s => { const e = bySlot[s.id]; const rid = e ? (e.status === 'skipped' ? null : e.recipeId) : s.recipeId; if (rid) w[rid] = (w[rid] || 0) + 1; });
+  }
+  return w;
+}
+function nutPlanDay(date, ctx, opts) {
+  opts = opts || {};
+  const doc = ctx.doc; if (!doc) return { empty: true, date };
+  const day = opts.day || getDay(date), keys = nutDayKeys(date, day, ctx.prefs);
+  const goals = nutResolve(doc.goals, doc.goals && doc.goals.overrides, keys);
+  const F = nutResolve(doc.fasting, doc.fasting && doc.fasting.overrides, keys);
+  const T = nutResolve(doc.timing, doc.timing && doc.timing.overrides, keys);
+  const R = doc.rules || {};
+  const settings = { wake: S.settings.wake, bed: S.settings.bed };
+  const built = nutBuildSlots(date, day, keys, F, T, R, settings);
+  const slots = built.slots, log = ctx.log[date] || [], locks = opts.locks || {};
+  // eaten / skipped are history
+  log.forEach(e => { if (e.status === 'extra' || !e.slotId) return; let s = slots.find(x => x.id === e.slotId);
+    if (!s) { s = { id: e.slotId, t: hm2m(e.time), time: e.time, kind: e.kind, role: 'logged', accepts: [e.kind], tags: [], notes: ['from log'], portable: false, maxPrep: Infinity }; slots.push(s); }
+    s.logged = e; });
+  slots.sort((a, b) => a.t - b.t);
+  // targets
+  const goalOn = MAC.some(k => typeof goals[GOAL[k]] === 'number');
+  const eaten = {}; eatenToday(ctx.log, date).forEach(e => MAC.forEach(k => { if (e.macros && e.macros[k] != null) eaten[k] = (eaten[k] || 0) + e.macros[k]; }));
+  const shares = Object.assign({}, SHARE_DEF, T.slotShares || {});
+  const open = slots.filter(s => !s.logged);
+  const shareOf = s => (shares[s.kind] != null ? shares[s.kind] : 1) + (s.mergedShare ? (s.mergedKinds || []).reduce((a, k) => a + (shares[k] != null ? shares[k] : 1), 0) : 0);
+  const tot = sum(open.map(shareOf)) || 1, targets = {};
+  open.forEach(s => { const t = {}; if (goalOn) MAC.forEach(k => { const g = goals[GOAL[k]]; if (typeof g === 'number') t[k] = Math.max(0, g - (eaten[k] || 0)) * shareOf(s) / tot; }); targets[s.id] = t; });
+  // fill
+  const week = weekUses(ctx, date), usedToday = {}, stock = clone(ctx.pantry);
+  slots.filter(s => s.logged).forEach(s => { const r = ctx.recipe[s.logged.recipeId]; if (r && s.logged.status !== 'skipped') { consume(stock, r, s.logged.servings || 1, ctx); usedToday[r.id] = (usedToday[r.id] || 0) + 1; } });
+  const rank = s => s.role === 'post' ? 0 : s.role === 'first' ? 1 : s.role === 'last' ? 2 : s.role === 'pre' ? 4 : s.kind === 'snack' ? 5 : 3;
+  const order = open.slice().sort((a, b) => rank(a) - rank(b) || a.t - b.t);
+  order.forEach((s, oi) => {
+    const t = targets[s.id];
+    let best = null;
+    const lk = locks[s.id], lr = lk && ctx.recipe[lk.recipeId];
+    if (lr && !missingLines(lr, lk.servings || 1, stock, ctx).length) best = { r: lr, x: lk.servings || 1, locked: true };
+    else {
+      if (lk) s.notes.push('out of ' + (lr ? missingLines(lr, lk.servings || 1, stock, ctx).map(l => (ctx.ing[l.id] || {}).name).join(', ') : 'recipe'));
+      ctx.recipes.forEach(r => { if (!slotFilter(r, s, R, week, usedToday)) return; steps(r.scale).forEach(x => {
+        if (missingLines(r, x, stock, ctx).length) return; const c = costOf(r, x, t, goals, R, keys, week, date, ctx, s);
+        if (!best || c < best.c) best = { r, x: goalOn ? x : 1, c }; }); });
+      if (best && !goalOn) best.x = 1;
+    }
+    if (!best) { s.fill = null; s.missing = nearestMissing(s, ctx, R, week, usedToday, stock, t, goals, keys, date); return; }
+    const mm = recipeMacros(best.r, ctx);
+    s.fill = { recipeId: best.r.id, servings: best.x, macros: scaleM(mm.m, best.x), partial: mm.partial || mm.unknown, locked: !!best.locked };
+    consume(stock, best.r, best.x, ctx); usedToday[best.r.id] = (usedToday[best.r.id] || 0) + 1; week[best.r.id] = (week[best.r.id] || 0) + 1;
+    // carry error into the remaining open slots
+    const rest = order.slice(oi + 1), rs = sum(rest.map(shareOf)) || 1;
+    if (goalOn && !mm.unknown) MAC.forEach(k => { if (t[k] == null) return; const err = t[k] - (s.fill.macros[k] || 0); rest.forEach(o => { if (targets[o.id][k] != null) targets[o.id][k] = Math.max(0, targets[o.id][k] + err * shareOf(o) / rs); }); });
+  });
+  const totals = {}; slots.forEach(s => { const m = s.logged ? (s.logged.status === 'skipped' ? null : s.logged.macros) : s.fill && s.fill.macros; if (m) MAC.forEach(k => { if (m[k] != null) totals[k] = (totals[k] || 0) + m[k]; }); });
+  return { date, keys, goals, goalOn, fasting: F, timing: T, win: built.win, fastLine: built.fastLine, fastDay: !!built.fastDay,
+    slots: slots.map(s => ({ id: s.id, t: s.t, time: s.time || m2hm(s.t), kind: s.kind, role: s.role, portable: !!s.portable, maxPrep: s.maxPrep === Infinity ? null : s.maxPrep, conflict: s.conflict || null, preGymTag: !!s.preGymTag,
+      accepts: s.accepts, tags: s.tags, notes: s.notes, fill: s.fill || null, missing: s.missing || null, logged: s.logged || null })),
+    totals, notes: built.notes };
+}
+function nearestMissing(s, ctx, R, week, usedToday, stock, t, goals, keys, date) {
+  let best = null;
+  ctx.recipes.forEach(r => { if (!slotFilter(r, s, R, week, usedToday)) return; const miss = missingLines(r, 1, stock, ctx); const c = costOf(r, 1, t, goals, R, keys, week, date, ctx, s);
+    if (!best || miss.length < best.miss.length || (miss.length === best.miss.length && c < best.c)) best = { r, miss, c }; });
+  if (!best) return { recipeId: null, missing: [], ids: [], suggestion: 'No recipe fits this slot' + (s.portable ? ' (portable' : ' (') + (s.maxPrep !== Infinity && s.maxPrep != null ? ' · ≤ ' + s.maxPrep + ' min' : '') + '). Ask the Nutrition chat for one.' };
+  const names = best.miss.map(l => (ctx.ing[l.id] || {}).name || l.id);
+  return { recipeId: best.r.id, ids: best.miss.map(l => l.id), missing: names, suggestion: 'Buy: ' + names.join(', ') };
+}
+function nutCandidates(slot, ctx, date) {
+  const doc = ctx.doc, R = doc.rules || {}, day = getDay(date), keys = nutDayKeys(date, day, ctx.prefs), goals = nutResolve(doc.goals, doc.goals && doc.goals.overrides, keys);
+  const s = Object.assign({}, slot, { maxPrep: slot.maxPrep == null ? Infinity : slot.maxPrep }), week = weekUses(ctx, date), out = [];
+  ctx.recipes.forEach(r => { if (!slotFilter(r, s, R, week, {}, true)) return; const miss = missingLines(r, 1, ctx.pantry, ctx); out.push({ r, miss, c: costOf(r, 1, null, goals, R, keys, week, date, ctx, s) + miss.length }); });
+  return out.sort((a, b) => a.c - b.c).slice(0, 5);
+}
+/* §2.8 frozen plans */
+function nutInputsHash(date, ctx) { return hashStr([ctx.doc.updatedAt, hashStr(JSON.stringify(ctx.pantry)), JSON.stringify(getDay(date)), S.settings.wake, S.settings.bed, S.settings.shiftEnd, routineMins(), JSON.stringify(ctx.prefs.libraryToday[date] || null)].join('|')); }
+function nutGetPlan(date) {
+  const ctx = nutCtx(); if (!ctx.doc) return { empty: true, date };
+  const P = S.nutrition.plans, st = P[date], h = nutInputsHash(date, ctx);
+  if (st && st.inputsHash === h && st.result && st.logN === (ctx.log[date] || []).length) return st.result;
+  const locks = (st && st.locks) || {};
+  const res = nutPlanDay(date, ctx, { locks });
+  P[date] = { inputsHash: h, logN: (ctx.log[date] || []).length, locks, slots: res.slots.map(s => ({ id: s.id, time: s.time, kind: s.kind, recipeId: s.fill ? s.fill.recipeId : null, servings: s.fill ? s.fill.servings : null })), result: res };
+  Object.keys(P).forEach(k => { if (D.diff(k, D.today()) > 14) delete P[k]; });
+  return res;
+}
+/* §2.9 shopping */
+function nutShopping(from, ctxOver) {
+  const ctx = nutCtx(Object.assign({ plans: clone(S.nutrition.plans) }, ctxOver || {})); if (!ctx.doc) return [];
+  const R = ctx.doc.rules || {}, H = R.planHorizonDays || 7, rows = {};
+  const add = (id, why) => { const i = ctx.ing[id]; if (!i) return; rows[id] = rows[id] || { id, name: i.name, why: [], shop: i.shop || null }; if (!rows[id].why.includes(why)) rows[id].why.push(why); };
+  for (let i = 0; i < H; i++) { const d = D.add(from || D.today(), i), p = nutPlanDay(d, ctx);
+    (p.slots || []).forEach(s => { if (s.missing && s.missing.ids) s.missing.ids.forEach(id => add(id, D.short(d) + ' ' + s.kind + (s.missing.recipeId ? ' · ' + ctx.recipe[s.missing.recipeId].name : ''))); });
+    ctx.plans[d] = { slots: p.slots.map(s => ({ id: s.id, recipeId: s.fill ? s.fill.recipeId : null })) }; }
+  Object.keys(ctx.ing).forEach(id => { const i = ctx.ing[id], st = ctx.pantry[id] || {};
+    const low = i.lowStockAt != null ? i.lowStockAt : (R.lowStockDefault || 0);
+    if (st.qty != null && st.qty <= low) add(id, 'low stock');
+    if (!st.inStock && ctx.recipes.some(r => r.ingredients.some(l => l.id === id))) add(id, 'out of stock'); });
+  return Object.values(rows);
+}
+/* §2.7 build from what I have */
+function buildFromHave(P, ctx) {
+  ctx = ctx || nutCtx(); P = P || Object.keys(ctx.pantry).filter(id => ctx.pantry[id].inStock);
+  const have = new Set(P), ready = [], almost = [];
+  ctx.recipes.forEach(r => { const miss = r.ingredients.filter(l => !l.optional && !have.has(l.id)); if (!miss.length) ready.push({ r, miss }); else if (miss.length <= 2) almost.push({ r, miss }); });
+  const sortF = (a, b) => (a.r.prepMin || 15) - (b.r.prepMin || 15) || a.r.name.localeCompare(b.r.name);
+  const combos = ((ctx.doc && ctx.doc.combos) || []).map(cb => { const plate = [];
+    for (const p of cb.pick || []) { const c = P.map(id => ctx.ing[id]).filter(i => i && (!p.category || i.category === p.category) && (!p.tag || (i.tags || []).includes(p.tag)))
+      .sort((a, b) => ((ctx.pantry[b.id] || {}).qty || 0) - ((ctx.pantry[a.id] || {}).qty || 0) || a.name.localeCompare(b.name));
+      if (!c.length) return null; plate.push({ id: c[0].id, name: c[0].name, g: p.g, n: p.n }); }
+    return { id: cb.id, name: cb.name, plate }; }).filter(Boolean);
+  return { ready: ready.sort(sortF), almost: almost.sort(sortF), combos };
+}
+
+/* ---------- logging ---------- */
+function nutLog(date, entry) { const L = S.nutrition.log; (L[date] = L[date] || []).push(Object.assign({ at: iso() }, entry)); nutChanged(); }
+function nutChanged() { Store.save(); if (typeof SyncMgr !== 'undefined') SyncMgr.queueSlim(); }
+function nutSlim() {
+  const n = S.nutrition, cut = D.add(D.today(), -21), keep = o => { const r = {}; Object.keys(o || {}).forEach(k => { if (k >= cut) r[k] = o[k]; }); return r; };
+  return { updatedAt: iso(), hubUpdatedAtSeen: n.hubCache && n.hubCache.doc ? n.hubCache.doc.updatedAt : null, hubIsExample: !!(n.hubCache && n.hubCache.doc && n.hubCache.doc.example),
+    pantry: n.pantry, customIngredients: n.customIngredients, log: keep(n.log), shoppingOpen: n.shopping.manual.filter(m => !n.shopping.checked[m.id]), water: keep(n.water) };
+}
+function nutApplyHub(raw, source) {
+  const v = nutValidate(raw); const n = S.nutrition;
+  if (!v.ok) { n.hubError = { reason: v.fatal, at: iso(), source }; return false; }
+  const cur = n.hubCache && n.hubCache.doc;
+  if (v.doc.example && source !== 'example') { n.hubError = { reason: 'remote doc has example:true — ignored', at: iso(), source }; return false; }
+  if (cur && !cur.example && source !== 'example' && Date.parse(cur.updatedAt) >= Date.parse(v.doc.updatedAt)) { n.hubCache.fetchedAt = iso(); return false; }
+  n.hubCache = { doc: v.doc, source, fetchedAt: iso(), warnings: v.warnings }; n.hubError = null;
+  return true;
+}
+function nutLoadExample() { nutApplyHub(NUTRITION_EXAMPLE, 'example'); S.nutrition.plans = {}; nutChanged(); }
+function nutClearExample() { const c = S.nutrition.hubCache; if (c && c.doc && c.doc.example) { S.nutrition.hubCache = null; S.nutrition.plans = {}; nutChanged(); } }
+
+/* ---------- UI ---------- */
+const isExample = () => { const d = nutDoc(); return !!(d && d.example); };
+const EXB = () => isExample() ? '<span class="badge a">EXAMPLE DATA</span>' : '';
+function recipeName(id) { const r = nutCtx().recipe[id]; return r ? r.name : id; }
+function macroLine(m, partial) { if (!m || !Object.keys(m).length) return partial ? 'macros ?' : ''; return '≈ ' + Math.round(m.kcal || 0) + ' kcal · ' + Math.round(m.protein || 0) + ' P' + (partial ? ' +?' : ''); }
+function ago(isoS) { if (!isoS) return ''; const m = Math.round((now() - Date.parse(isoS)) / 60000); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; }
+function mealRowHtml(date, s, compact) {
+  const ex = isExample(), lg = s.logged, f = lg ? { recipeId: lg.recipeId, servings: lg.servings, macros: lg.macros } : s.fill;
+  const kindL = (s.kind || '').toUpperCase() + (s.portable ? ' · PORTABLE' : '') + (s.preGymTag ? ' · PRE-GYM' : '');
+  let body;
+  if (lg && lg.status === 'skipped') body = `<div class="tt dim">Skipped</div>`;
+  else if (f && f.recipeId) body = `<div class="tt" ${lg ? 'style="color:var(--text-2);text-decoration:line-through"' : ''}><button class="link" style="min-height:0;color:inherit;font-size:15px;text-align:left" data-a="nutRecipe" data-v="${esc(f.recipeId)}">${esc(recipeName(f.recipeId))}</button> ×${U.n(f.servings || 1)}</div><div class="sub">${macroLine(f.macros, f.partial)}</div>`;
+  else if (s.missing) body = `<div class="tt amber">MISSING: ${esc(s.missing.missing.join(', ') || 'recipe')}</div><div class="sub">${esc(s.missing.suggestion)}</div>`;
+  else body = `<div class="tt dim">No recipe yet</div>`;
+  const due = date === D.today() && !lg && Math.abs(D.nowMin() - s.t) <= 60;
+  const acts = lg ? `<span class="amber" style="font-size:20px">✓</span>` : f && f.recipeId ? `<button class="btn sm ghost" data-a="nutEat" data-v="${esc(s.id)}" data-d="${date}" aria-label="eaten">✓</button><button class="btn sm ghost" data-a="nutSwap" data-v="${esc(s.id)}" data-d="${date}" aria-label="swap">⇄</button>`
+    : `${s.missing && s.missing.ids && s.missing.ids.length ? `<button class="btn sm ghost" data-a="nutShopAdd" data-v="${esc(s.missing.ids.join(','))}">+ SHOP</button>` : ''}<button class="btn sm ghost" data-a="nutSwap" data-v="${esc(s.id)}" data-d="${date}">⇄</button>`;
+  return `<div class="ev meal ${due ? 'locked' : ''}" style="${due ? 'border-color:var(--accent)' : compact && !due ? 'opacity:.86' : ''}">${compact ? '' : `<span class="mono small" style="width:44px;flex:0 0 44px;color:${due ? 'var(--accent)' : 'var(--text-2)'}">${s.time}</span>`}<div class="grow"><div class="lbl" style="color:${s.conflict ? 'var(--accent)' : 'var(--text-3)'}">${kindL}${s.conflict ? ' · ' + esc(s.conflict.toUpperCase()) : ''}${s.notes && s.notes.length ? ' · ' + esc(s.notes.join(' · ').toUpperCase()) : ''} ${ex ? '<span class="badge a" style="height:18px">EXAMPLE</span>' : ''}</div>${body}</div>${acts}</div>`;
+}
+function nutBarsHtml(p) {
+  if (!p || p.empty || !p.goalOn) return '';
+  const g = p.goals, tol = (g.tolerancePct || 10) / 100, date = p.date, eaten = {};
+  eatenToday(S.nutrition.log, date).forEach(e => MAC.forEach(k => { if (e.macros && e.macros[k] != null) eaten[k] = (eaten[k] || 0) + e.macros[k]; }));
+  const partial = eatenToday(S.nutrition.log, date).some(e => !e.macros || e.macros.kcal == null);
+  const row = (k, lbl) => { const goal = g[GOAL[k]]; if (typeof goal !== 'number') return ''; const e = eaten[k] || 0, pl = p.totals[k] || 0;
+    const on = Math.abs(e - goal) <= goal * tol, over = k === 'sugar' && g.sugarMode === 'cap' && e > goal;
+    return `<div style="margin:6px 0"><div class="row between mono tiny"><span class="dim">${lbl}</span><span>${Math.round(e)} / ${goal}${partial ? ' · partial' : ''}</span></div><div style="position:relative;height:6px;border-radius:3px;background:var(--bg);border:1px solid var(--line);overflow:hidden"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(100, pl / goal * 100)}%;background:var(--card-2)"></i><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(100, e / goal * 100)}%;background:${over ? 'var(--danger)' : on ? 'var(--accent)' : 'var(--text-2)'}"></i></div></div>`; };
+  let h = `<div class="card nutbars">${row('kcal', 'KCAL')}${row('protein', 'PROTEIN g')}${row('carbs', 'CARBS g')}${row('fat', 'FAT g')}${row('fiber', 'FIBER g')}${row('sugar', 'SUGAR g')}`;
+  if (g.sugar_policy) h += `<div class="dim tiny" style="margin-top:4px">${esc(g.sugar_policy)}</div>`;
+  if (typeof g.hydration_l === 'number') { const w = S.nutrition.water[date] || 0; h += `<div class="row between" style="margin-top:8px"><span class="mono small">WATER ${U.n(w)} / ${g.hydration_l} L</span><button class="btn sm" data-a="nutWater">+250 mL</button></div>`; }
+  return h + '</div>';
+}
+function fuelHeader(date, day) {
+  const doc = nutDoc(), c = S.nutrition.hubCache;
+  let h = `<header class="hdr2"><h1>FUEL.</h1><button class="btn sm ghost" data-a="nutRefresh" aria-label="refresh">↻</button></header>`;
+  h += `<div class="mono small muted">${D.label(date)} · ${isWork(day) ? 'WORK' : 'OFF'} · ${day.session === 'rest' ? 'REST' : day.session.toUpperCase() + ' ' + day.gymTime}${doc ? ` · <button class="chip ${nutIsLibrary(date, day, S.nutrition.prefs) ? 'on' : ''}" data-a="nutLib" style="min-height:28px">LIBRARY</button>` : ''}</div>`;
+  if (doc && doc.example) h += `<div class="banner" style="border-color:var(--accent);color:var(--accent);font:600 13px var(--f-mono)">EXAMPLE DATA — test fixture, not your plan.</div>`;
+  if (doc) h += `<div class="small" style="margin:6px 0 2px">${esc(doc.approach || '')}</div><div class="dim tiny mono">updated ${ago(doc.updatedAt)}${doc.updatedBy ? ' by ' + esc(doc.updatedBy) : ''} · source ${esc(c.source)}</div>`;
+  if (S.nutrition.hubError) h += `<div class="banner bad">Nutrition data invalid: ${esc(S.nutrition.hubError.reason)}</div>`;
+  return h;
+}
+const STARTER = `Hi — you're my Nutrition chat for the LEVEL UP app. Read the "Instructions for the Nutrition chat" section of 09_nutrition_spec.md (in my project / private data repo). Then help me decide my goals, fasting approach and timing rules. Here's what I usually have in my kitchen: ___. Here's what I like to eat: ___. When we agree, write it to \`hub/nutrition\` exactly per the contract so my app can plan my meals around my days (wake time, work shifts, gym, study blocks and bed time are in my app schedule).`;
+function renderFuel() {
+  const date = D.today(), day = getDay(date), doc = nutDoc(), seg = UI.fuelSeg || 'today';
+  let h = fuelHeader(date, day);
+  if (!doc) {
+    h += `<div class="card"><h2>WAITING FOR YOUR NUTRITION CHAT</h2><div class="small muted">Send it your ingredients and goals. The app plans nothing until that chat writes <span class="mono">hub/nutrition</span>.</div>
+      <button class="btn primary big" style="margin-top:12px" data-a="nutStarter">COPY STARTER MESSAGE</button>
+      <div class="cues" style="margin:10px 0 0;white-space:pre-wrap">${esc(STARTER)}</div></div>`;
+    h += `<div class="card"><h2>PANTRY · OPTIONAL NOW</h2><div class="small muted">Add what's in your kitchen. The Nutrition chat will read it.</div>${pantryList(true)}</div>`;
+    h += `<div class="small dim" style="margin:8px 2px">Developer: <button class="link" data-a="nutExample" style="min-height:32px">load example data (test fixture)</button></div>`;
+    return h;
+  }
+  h += `<div class="seg full" style="margin:10px 0 6px">${['today', 'pantry', 'shop'].map(s => `<button class="${seg === s ? 'on' : ''}" data-a="fuelSeg" data-v="${s}">${s.toUpperCase()}</button>`).join('')}</div>`;
+  if (seg === 'pantry') return h + `<div class="card">${pantryList(false)}</div>`;
+  if (seg === 'shop') return h + shopHtml();
+  const p = nutGetPlan(date);
+  h += nutBarsHtml(p);
+  if (p.fastLine && p.fastLine.e > p.fastLine.s + 15) h += `<div class="ev"><span class="mono small dim" style="width:44px">${m2hm(p.fastLine.s)}</span><div class="grow"><div class="sub">${m2hm(p.fastLine.s)}–${m2hm(p.fastLine.e)} FASTING${p.fastLine.allow.length ? ' · ' + esc(p.fastLine.allow.join(', ')) : ''}</div></div></div>`;
+  if (p.fastDay) h += `<div class="card"><h2>FAST DAY</h2><div class="small muted">No eating window today.</div></div>`;
+  h += `<div class="card"><div class="row between"><h2 style="margin:0">TODAY'S MEALS</h2>${EXB()}</div>${p.slots.map(s => mealRowHtml(date, s)).join('') || '<div class="muted small">No slots.</div>'}
+    ${(p.notes || []).map(n => `<div class="dim tiny mono">${esc(n)}</div>`).join('')}
+    <div class="row" style="margin-top:8px"><button class="btn grow" data-a="nutBuild">BUILD FROM WHAT I HAVE</button><button class="btn grow ghost" data-a="nutExtra">+ ATE SOMETHING ELSE</button></div></div>`;
+  const extras = (S.nutrition.log[date] || []).filter(e => e.status === 'extra');
+  if (extras.length) h += `<div class="card flat"><div class="lbl">EXTRAS</div>${extras.map(e => `<div class="small">${D.hmOfIso(e.at)} · ${esc(e.recipeId ? recipeName(e.recipeId) : (e.note || 'item'))} <span class="dim mono">${macroLine(e.macros)}</span></div>`).join('')}</div>`;
+  const w = S.nutrition.hubCache.warnings || [];
+  h += `<div class="card flat"><button class="blk-h" data-a="exp" data-v="nutabout"><span class="n">ABOUT THIS PLAN</span><span class="f">${w.length ? w.length + ' WARN' : ''} ${UI.open.nutabout ? '−' : '+'}</span></button>${UI.open.nutabout ? `
+    ${(doc.notes || []).map(n => `<div class="small" style="margin:4px 0">${esc(n)}</div>`).join('')}
+    ${(doc.sources || []).map(s => `<div class="small dim">${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>` : esc(s.title)}${s.author ? ' · ' + esc(s.author) : ''}</div>`).join('')}
+    ${w.length ? `<div class="lbl" style="margin-top:8px">WARNINGS</div>${w.map(x => `<div class="mono tiny dim">${esc(x)}</div>`).join('')}` : ''}` : ''}</div>`;
+  return h;
+}
+function pantryList(customOnly) {
+  const ctx = nutCtx(), q = (UI.pantryQ || '').toLowerCase(), used = new Set(); ctx.recipes.forEach(r => r.ingredients.forEach(l => used.add(l.id)));
+  let items = Object.values(ctx.ing); if (customOnly) items = S.nutrition.customIngredients.slice();
+  if (UI.pantryUsed && !customOnly) items = items.filter(i => used.has(i.id));
+  if (q) items = items.filter(i => i.name.toLowerCase().includes(q));
+  let h = customOnly ? '' : `<div class="row" style="gap:6px"><input class="inp grow" data-in="pantryQ" value="${esc(UI.pantryQ || '')}" placeholder="search"><button class="chip ${UI.pantryUsed ? 'on' : ''}" data-a="pantryUsed">USED IN RECIPES</button></div>`;
+  const by = {}; items.forEach(i => { (by[i.category || 'other'] = by[i.category || 'other'] || []).push(i); });
+  CATS.forEach(cat => { if (!by[cat]) return; h += `<h3>${cat.toUpperCase()}</h3>`;
+    by[cat].sort((a, b) => a.name.localeCompare(b.name)).forEach(i => { const st = ctx.pantry[i.id] || { inStock: true, qty: null };
+      h += `<div class="set-row"><span class="k">${esc(i.name)}${/^u_/.test(i.id) ? ' <span class="badge">YOURS</span>' : ''}<small>${i.unit || 'g'}${st.qty != null ? '' : ' · amount unknown'}</small></span>
+      ${st.qty != null ? `<div class="stepper"><button data-a="pQty" data-v="${i.id}" data-d="-1">−</button><span class="val" style="display:grid;place-items:center;width:64px;font-size:16px">${U.n(st.qty)}</span><button data-a="pQty" data-v="${i.id}" data-d="1">+</button></div>` : ''}${sw(st.inStock, 'pStock', i.id)}</div>`; }); });
+  if (!items.length) h += `<div class="small muted" style="margin:8px 0">${customOnly ? 'Nothing yet.' : 'No matches.'}</div>`;
+  h += `<div class="card flat" style="margin-top:10px"><div class="lbl">+ ADD ITEM · THE NUTRITION CHAT WILL SEE THIS</div><div class="row" style="margin-top:6px;gap:6px"><input class="inp grow" id="pNewN" placeholder="name"><select class="inp" id="pNewC">${CATS.map(c => `<option>${c}</option>`).join('')}</select><select class="inp" id="pNewU"><option>g</option><option>ml</option><option>unit</option></select></div><button class="btn" style="width:100%;margin-top:8px" data-a="pAdd">ADD</button></div>`;
+  return h;
+}
+function shopHtml() {
+  const rows = nutShopping(D.today()), sh = S.nutrition.shopping, doc = nutDoc();
+  let h = `<div class="card"><div class="row between"><h2 style="margin:0">SHOP</h2>${EXB()}</div>${doc.shoppingNotes ? `<div class="small muted" style="margin:4px 0">${esc(doc.shoppingNotes)}</div>` : ''}`;
+  rows.forEach(r => { const k = 'a:' + r.id; h += `<div class="it ${sh.checked[k] ? 'on' : ''}" data-a="shopTick" data-id="${k}"><span class="box"></span><div class="tx"><div class="a">${esc(r.name)}</div><div class="m">${esc(r.why.slice(0, 2).join(' · '))}${r.why.length > 2 ? ' · +' + (r.why.length - 2) + ' more' : ''}${r.shop && r.shop.pack ? ' · ' + esc(r.shop.pack) : ''}</div></div></div>`; });
+  sh.manual.forEach(m => { const k = 'm:' + m.id; h += `<div class="it ${sh.checked[k] ? 'on' : ''}" data-a="shopTick" data-id="${k}"><span class="box"></span><div class="tx"><div class="a">${esc(m.name)}</div><div class="m">manual</div></div><button class="btn sm ghost" data-a="shopDel" data-v="${m.id}">✕</button></div>`; });
+  if (!rows.length && !sh.manual.length) h += '<div class="muted small">Nothing to buy for the next 7 days.</div>';
+  h += `<div class="row" style="margin-top:8px;gap:6px"><input class="inp grow" id="shopNew" placeholder="add item"><button class="btn" data-a="shopAdd">ADD</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn primary grow" data-a="shopDone">DONE SHOPPING</button><button class="btn grow" data-a="shopCopy">COPY LIST</button></div></div>`;
+  return h;
+}
+function recipeSheet(id) {
+  const ctx = nutCtx(), r = ctx.recipe[id]; if (!r) return '';
+  const mm = recipeMacros(r, ctx);
+  return `<div class="grab"></div><h2>${esc(r.name)}</h2>${isExample() ? '<div class="banner" style="border-color:var(--accent);color:var(--accent)">EXAMPLE DATA — test fixture, not your plan.</div>' : ''}
+    <div class="mono small muted">${r.prepMin != null ? r.prepMin : 15} MIN · ${(r.tags || []).join(' · ')}${r.servings > 1 ? ' · makes ' + r.servings : ''}</div><div class="mono small" style="margin:6px 0">${macroLine(mm.m, mm.partial)} / serving</div>
+    <table class="t">${r.ingredients.map(l => `<tr><td>${esc((ctx.ing[l.id] || {}).name || l.id)}${l.optional ? ' <span class="dim">(optional)</span>' : ''}</td><td>${l.g != null ? l.g + ' g' : l.ml != null ? l.ml + ' ml' : l.units + ' ×'}</td></tr>`).join('')}</table>
+    ${(r.steps || []).length ? `<ol class="small" style="padding-left:18px">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}${r.batch ? `<div class="small dim">Batch: ${esc(r.batch.note || '')} (${r.batch.makesDays || '?'} days)</div>` : ''}
+    <button class="btn big" style="margin-top:12px" data-a="closeSheet">CLOSE</button>`;
+}
+function findSlot(date, id) { const p = nutGetPlan(date); return p.slots ? p.slots.find(s => s.id === id) : null; }
+function swapSheet(date, id) {
+  const s = findSlot(date, id), ctx = nutCtx(); if (!s) return '';
+  const c = nutCandidates(s, ctx, date);
+  return `<div class="grab"></div><h2>${esc(s.kind.toUpperCase())} · ${s.time}</h2>${EXB()}${c.map(x => `<button class="alt" data-a="nutPick" data-v="${esc(x.r.id)}" data-s="${esc(id)}" data-d="${date}"><div class="t">${esc(x.r.name)}</div><div class="w">${esc((x.r.tags || []).join(' · '))} · ${x.r.prepMin != null ? x.r.prepMin : 15} min</div>${x.miss.length ? `<div class="g">missing: ${esc(x.miss.map(l => (ctx.ing[l.id] || {}).name).join(', '))}</div>` : ''}</button>`).join('') || '<div class="muted small">No other recipe fits this slot.</div>'}
+    <div class="row" style="margin-top:8px"><button class="btn grow" data-a="nutBuild">BUILD FROM WHAT I HAVE</button><button class="btn grow ghost" data-a="nutSkip" data-v="${esc(id)}" data-d="${date}">SKIP</button></div><button class="link" data-a="closeSheet">Cancel</button>`;
+}
+function buildSheet() {
+  const b = buildFromHave(), ctx = nutCtx();
+  const row = x => `<button class="alt" data-a="nutEatNow" data-v="${esc(x.r.id)}"><div class="t">${esc(x.r.name)}</div><div class="w">${x.r.prepMin != null ? x.r.prepMin : 15} min${x.miss.length ? ' · missing ' + esc(x.miss.map(l => (ctx.ing[l.id] || {}).name).join(', ')) : ''}</div></button>`;
+  return `<div class="grab"></div><h2>BUILD FROM WHAT I HAVE</h2>${EXB()}<h3>READY NOW</h3>${b.ready.map(row).join('') || '<div class="muted small">None.</div>'}
+    <h3>MISSING 1–2</h3>${b.almost.map(row).join('') || '<div class="muted small">None.</div>'}
+    ${b.combos.length ? `<h3>COMBOS</h3>${b.combos.map(cb => `<div class="alt"><div class="t">${esc(cb.name)}</div><div class="w">${cb.plate.map(p => esc(p.name) + (p.g ? ' ' + p.g + ' g' : p.n ? ' ×' + p.n : '')).join(' + ')}</div></div>`).join('')}` : ''}
+    <div class="dim tiny">Tap a recipe = "eat now" (logged into the next open slot).</div><button class="btn big" style="margin-top:10px" data-a="closeSheet">CLOSE</button>`;
+}
+function snapMacros(rid, x) { const ctx = nutCtx(), r = ctx.recipe[rid]; if (!r) return null; const mm = recipeMacros(r, ctx); return mm.unknown ? null : scaleM(mm.m, x || 1); }
+const FUEL_ACT = {
+  fuelSeg(t) { UI.fuelSeg = t.dataset.v; render(); },
+  nutRefresh() { if (typeof SyncMgr !== 'undefined') SyncMgr.refreshHub(true).then(() => render()); toast('REFRESHING…'); },
+  nutStarter() { try { navigator.clipboard.writeText(STARTER).then(() => toast('COPIED. PASTE IT INTO THE NUTRITION CHAT.'), () => toast('COPY FAILED — SELECT THE TEXT')); } catch (e) { toast('COPY FAILED — SELECT THE TEXT'); } },
+  nutExample() { nutLoadExample(); render(); toast('EXAMPLE LOADED (TEST FIXTURE)'); },
+  nutClearExample() { nutClearExample(); render(); toast('EXAMPLE CLEARED'); },
+  nutLib() { const d = D.today(), day = getDay(d), lt = S.nutrition.prefs.libraryToday; lt[d] = !nutIsLibrary(d, day, S.nutrition.prefs); nutChanged(); render(); },
+  nutEat(t) { const d = t.dataset.d, s = findSlot(d, t.dataset.v); if (!s || !s.fill) return; nutLog(d, { slotId: s.id, time: s.time, kind: s.kind, status: 'eaten', recipeId: s.fill.recipeId, servings: s.fill.servings, macros: s.fill.macros }); haptic(); closeSheet(); render(); },
+  nutSkip(t) { const d = t.dataset.d, s = findSlot(d, t.dataset.v); if (!s) return; nutLog(d, { slotId: s.id, time: s.time, kind: s.kind, status: 'skipped' }); closeSheet(); render(); },
+  nutSwap(t) { UI.sheet = 'nutSwap'; openSheet(swapSheet(t.dataset.d, t.dataset.v)); },
+  nutPick(t) { const d = t.dataset.d, sid = t.dataset.s, P = S.nutrition.plans[d]; if (P) { P.locks = P.locks || {}; P.locks[sid] = { recipeId: t.dataset.v, servings: 1 }; P.inputsHash = null; } nutChanged(); closeSheet(); render(); },
+  nutRecipe(t) { openSheet(recipeSheet(t.dataset.v)); },
+  nutBuild() { openSheet(buildSheet()); },
+  nutExtra() { const ctx = nutCtx(); openSheet(`<div class="grab"></div><h2>ATE SOMETHING ELSE</h2>${ctx.recipes.map(r => `<button class="alt" data-a="nutExtraPick" data-v="${esc(r.id)}"><div class="t">${esc(r.name)}</div></button>`).join('')}<div class="field"><span class="lbl">OR A NOTE</span><input class="inp" id="nutExtraNote" placeholder="e.g. 2 bananas"></div><button class="btn big" data-a="nutExtraPick" data-v="">LOG NOTE</button>`); },
+  nutExtraPick(t) { const rid = t.dataset.v, note = rid ? '' : (($('#nutExtraNote') || {}).value || '').trim(); if (!rid && !note) { toast('PICK OR TYPE'); return; }
+    nutLog(D.today(), { status: 'extra', kind: todLabel(D.nowMin()), time: m2hm(D.nowMin()), recipeId: rid || undefined, servings: 1, macros: rid ? snapMacros(rid) : undefined, note: note || undefined }); closeSheet(); render(); },
+  nutEatNow(t) { const d = D.today(), p = nutGetPlan(d), s = (p.slots || []).filter(x => !x.logged && x.t >= D.nowMin() - 90)[0];
+    const rid = t.dataset.v; nutLog(d, s ? { slotId: s.id, time: s.time, kind: s.kind, status: 'swapped', recipeId: rid, servings: 1, macros: snapMacros(rid) } : { status: 'extra', kind: todLabel(D.nowMin()), time: m2hm(D.nowMin()), recipeId: rid, servings: 1, macros: snapMacros(rid) });
+    closeSheet(); render(); toast('LOGGED.'); },
+  nutWater() { const d = D.today(), w = S.nutrition.water; w[d] = Math.round(((w[d] || 0) + 0.25) * 100) / 100; nutChanged(); render(); },
+  nutShopAdd(t) { t.dataset.v.split(',').forEach(id => { const ing = nutCtx().ing[id]; if (ing && !S.nutrition.shopping.manual.some(m => m.id === id)) S.nutrition.shopping.manual.push({ id, name: ing.name, addedAt: iso() }); }); nutChanged(); toast('ON THE LIST'); render(); },
+  pantryUsed() { UI.pantryUsed = !UI.pantryUsed; render(); },
+  pStock(t) { const id = t.dataset.v, st = nutCtx().pantry[id] || {}; S.nutrition.pantry[id] = { inStock: !st.inStock, qty: st.qty, updatedAt: iso() }; nutChanged(); render(); },
+  pQty(t) { const id = t.dataset.v, ctx = nutCtx(), ing = ctx.ing[id], st = ctx.pantry[id] || {}; const stp = (ing.unit === 'unit') ? 1 : 50;
+    const q = Math.max(0, (st.qty || 0) + stp * (+t.dataset.d)); S.nutrition.pantry[id] = { inStock: q > 0 ? true : st.inStock, qty: q, updatedAt: iso() }; nutChanged(); render(); },
+  pAdd() { const n = ($('#pNewN').value || '').trim(); if (!n) { toast('NAME?'); return; } const id = 'u_' + n.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 30) + '_' + uid().slice(0, 3);
+    S.nutrition.customIngredients.push({ id, name: n, category: $('#pNewC').value, unit: $('#pNewU').value, inStock: true, addedAt: iso() }); nutChanged(); render(); toast('ADDED.'); },
+  shopTick(t) { const k = t.dataset.id, c = S.nutrition.shopping.checked; if (c[k]) delete c[k]; else c[k] = iso(); nutChanged(); render(); },
+  shopAdd() { const n = ($('#shopNew').value || '').trim(); if (!n) return; S.nutrition.shopping.manual.push({ id: 'm' + uid(), name: n, addedAt: iso() }); nutChanged(); render(); },
+  shopDel(t) { S.nutrition.shopping.manual = S.nutrition.shopping.manual.filter(m => m.id !== t.dataset.v); nutChanged(); render(); },
+  shopDone() { const sh = S.nutrition.shopping, ctx = nutCtx();
+    Object.keys(sh.checked).forEach(k => { const id = k.slice(2), mid = k[0] === 'm' ? (sh.manual.find(m => m.id === id) || {}).id : id;
+      if (mid && ctx.ing[mid]) S.nutrition.pantry[mid] = { inStock: true, qty: (ctx.pantry[mid] || {}).qty, updatedAt: iso() }; });
+    sh.manual = sh.manual.filter(m => !sh.checked['m:' + m.id]); sh.checked = {}; nutChanged(); render(); toast('STOCKED. RE-PLANNED.'); },
+  shopCopy() { const rows = nutShopping(D.today()).map(r => '- ' + r.name).concat(S.nutrition.shopping.manual.map(m => '- ' + m.name)).join('\n'); try { navigator.clipboard.writeText(rows).then(() => toast('LIST COPIED'), () => toast('COPY FAILED')); } catch (e) { toast('COPY FAILED'); } }
+};

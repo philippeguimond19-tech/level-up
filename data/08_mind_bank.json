@@ -1,0 +1,4821 @@
+{
+ "version": 1,
+ "generated": "2026-11-26",
+ "notes": "MIND content bank for LEVEL UP. Offline, no AI. Schedule = 40 non-repeating days; day 41+ uses the 'after_day_40' rule.",
+ "games": {
+  "rat": {
+   "name": "LINK",
+   "subtitle": "Remote Associates: 3 words, 1 link",
+   "per_session": 3,
+   "sec_per_item": 45
+  },
+  "case": {
+   "name": "CASE FILE",
+   "subtitle": "Lateral-thinking case",
+   "per_session": 2,
+   "sec_per_item": 150
+  },
+  "seq": {
+   "name": "PATTERN",
+   "subtitle": "Extrapolate the sequence",
+   "per_session": 2,
+   "sec_per_item": 75
+  },
+  "fermi": {
+   "name": "ESTIMATE",
+   "subtitle": "Fermi estimation",
+   "per_session": 1,
+   "sec_per_item": 150
+  },
+  "aut": {
+   "name": "ARSENAL",
+   "subtitle": "Alternate Uses sprint",
+   "per_session": 1,
+   "sec_per_item": 120
+  },
+  "scamper": {
+   "name": "BOARDROOM",
+   "subtitle": "SCAMPER / constraint challenge",
+   "per_session": 1,
+   "sec_per_item": 240
+  }
+ },
+ "scamper_lenses": {
+  "S": "Substitute: what can you swap (material, person, channel, price)?",
+  "C": "Combine: what can you merge it with?",
+  "A": "Adapt: what idea from another industry can you borrow?",
+  "M": "Modify / Magnify / Minify: change size, frequency or intensity?",
+  "P": "Put to other use: new users, new contexts?",
+  "E": "Eliminate: what can you remove or simplify?",
+  "R": "Reverse / Rearrange: flip the order, roles or model?"
+ },
+ "rotation_cycle": [
+  [
+   "rat",
+   "case",
+   "aut"
+  ],
+  [
+   "seq",
+   "fermi",
+   "scamper"
+  ],
+  [
+   "rat",
+   "seq",
+   "aut"
+  ],
+  [
+   "case",
+   "fermi",
+   "scamper"
+  ],
+  [
+   "rat",
+   "seq",
+   "scamper"
+  ],
+  [
+   "case",
+   "fermi",
+   "aut"
+  ]
+ ],
+ "schedule": [
+  {
+   "day": 1,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat001",
+      "rat002",
+      "rat003"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "case",
+     "items": [
+      "case001",
+      "case002"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut001"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 2,
+   "games": [
+    {
+     "game": "seq",
+     "items": [
+      "seq001",
+      "seq002"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi001"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper001"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 3,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat004",
+      "rat005",
+      "rat006"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq003",
+      "seq004"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut002"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 4,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case008",
+      "case009"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi002"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper002"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 5,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat007",
+      "rat008",
+      "rat009"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq005",
+      "seq006"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper003"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 6,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case010",
+      "case011"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi004"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut003"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 7,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat010",
+      "rat011",
+      "rat012"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "case",
+     "items": [
+      "case017",
+      "case019"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut004"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 8,
+   "games": [
+    {
+     "game": "seq",
+     "items": [
+      "seq007",
+      "seq008"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi005"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper004"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 9,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat013",
+      "rat014",
+      "rat015"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq009",
+      "seq010"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut005"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 10,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case020",
+      "case021"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi006"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper005"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 11,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat016",
+      "rat017",
+      "rat018"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq011",
+      "seq012"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper006"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 12,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case023",
+      "case026"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi007"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut006"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 13,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat022",
+      "rat025",
+      "rat027"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "case",
+     "items": [
+      "case028",
+      "case029"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut007"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 14,
+   "games": [
+    {
+     "game": "seq",
+     "items": [
+      "seq013",
+      "seq014"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi011"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper007"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 15,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat030",
+      "rat032",
+      "rat040"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq015",
+      "seq037"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut008"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 16,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case042",
+      "case003"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi012"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper008"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 17,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat052",
+      "rat019",
+      "rat020"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq038",
+      "seq016"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper009"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 18,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case004",
+      "case005"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi014"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut009"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 19,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat021",
+      "rat023",
+      "rat024"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "case",
+     "items": [
+      "case006",
+      "case007"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut010"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 20,
+   "games": [
+    {
+     "game": "seq",
+     "items": [
+      "seq017",
+      "seq018"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi018"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper010"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 21,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat026",
+      "rat028",
+      "rat029"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq019",
+      "seq020"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut011"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 22,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case012",
+      "case013"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi019"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper011"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 23,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat031",
+      "rat033",
+      "rat034"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq021",
+      "seq022"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper012"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 24,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case014",
+      "case015"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi021"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut012"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 25,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat035",
+      "rat036",
+      "rat037"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "case",
+     "items": [
+      "case016",
+      "case018"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut013"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 26,
+   "games": [
+    {
+     "game": "seq",
+     "items": [
+      "seq023",
+      "seq024"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi023"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper013"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 27,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat038",
+      "rat041",
+      "rat042"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq025",
+      "seq026"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut014"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 28,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case022",
+      "case025"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi026"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper014"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 29,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat043",
+      "rat044",
+      "rat045"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq027",
+      "seq028"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper015"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 30,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case027",
+      "case030"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi029"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut015"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 31,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat046",
+      "rat047",
+      "rat048"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "case",
+     "items": [
+      "case032",
+      "case033"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut016"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 32,
+   "games": [
+    {
+     "game": "seq",
+     "items": [
+      "seq029",
+      "seq030"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi033"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper016"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 33,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat049",
+      "rat050",
+      "rat051"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq031",
+      "seq032"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut017"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 34,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case037",
+      "case038"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi034"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper017"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 35,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat053",
+      "rat055",
+      "rat056"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq033",
+      "seq034"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper018"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 36,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case043",
+      "case044"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi035"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut018"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 37,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat058",
+      "rat059",
+      "rat062"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "case",
+     "items": [
+      "case045",
+      "case024"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut019"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  },
+  {
+   "day": 38,
+   "games": [
+    {
+     "game": "seq",
+     "items": [
+      "seq035",
+      "seq036"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi003"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper019"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 39,
+   "games": [
+    {
+     "game": "rat",
+     "items": [
+      "rat066",
+      "rat067",
+      "rat069"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "seq",
+     "items": [
+      "seq039",
+      "seq049"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "aut",
+     "items": [
+      "aut020"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 10
+  },
+  {
+   "day": 40,
+   "games": [
+    {
+     "game": "case",
+     "items": [
+      "case031",
+      "case034"
+     ],
+     "est_min": 5
+    },
+    {
+     "game": "fermi",
+     "items": [
+      "fermi008"
+     ],
+     "est_min": 3
+    },
+    {
+     "game": "scamper",
+     "items": [
+      "scamper020"
+     ],
+     "est_min": 4
+    }
+   ],
+   "est_min": 12
+  }
+ ],
+ "after_day_40": "Cycle continues. Each game draws first from its missed/low-score queue (items scored < 50, re-shown no sooner than 14 days later), then from the pool in seeded shuffle order, skipping items seen in the last 30 days.",
+ "rat": [
+  {
+   "id": "rat001",
+   "cues": [
+    "COTTAGE",
+    "SWISS",
+    "CAKE"
+   ],
+   "answer": "cheese",
+   "accept": [
+    "cheese",
+    "cheeses"
+   ],
+   "difficulty": 1,
+   "links": [
+    "cottage cheese",
+    "swiss cheese",
+    "cheesecake"
+   ]
+  },
+  {
+   "id": "rat002",
+   "cues": [
+    "FOX",
+    "MAN",
+    "PEEP"
+   ],
+   "answer": "hole",
+   "accept": [
+    "hole",
+    "holes"
+   ],
+   "difficulty": 1,
+   "links": [
+    "foxhole",
+    "manhole",
+    "peephole"
+   ]
+  },
+  {
+   "id": "rat003",
+   "cues": [
+    "SLEEPING",
+    "BEAN",
+    "TRASH"
+   ],
+   "answer": "bag",
+   "accept": [
+    "bag",
+    "bags"
+   ],
+   "difficulty": 1,
+   "links": [
+    "sleeping bag",
+    "beanbag",
+    "trash bag"
+   ]
+  },
+  {
+   "id": "rat004",
+   "cues": [
+    "DUST",
+    "CEREAL",
+    "FISH"
+   ],
+   "answer": "bowl",
+   "accept": [
+    "bowl",
+    "bowls"
+   ],
+   "difficulty": 1,
+   "links": [
+    "dust bowl",
+    "cereal bowl",
+    "fishbowl"
+   ]
+  },
+  {
+   "id": "rat005",
+   "cues": [
+    "FLAKE",
+    "MOBILE",
+    "CONE"
+   ],
+   "answer": "snow",
+   "accept": [
+    "snow",
+    "snows"
+   ],
+   "difficulty": 1,
+   "links": [
+    "snowflake",
+    "snowmobile",
+    "snow cone"
+   ]
+  },
+  {
+   "id": "rat006",
+   "cues": [
+    "RIVER",
+    "NOTE",
+    "ACCOUNT"
+   ],
+   "answer": "bank",
+   "accept": [
+    "bank",
+    "banks"
+   ],
+   "difficulty": 1,
+   "links": [
+    "riverbank",
+    "banknote",
+    "bank account"
+   ]
+  },
+  {
+   "id": "rat007",
+   "cues": [
+    "LIGHT",
+    "BIRTHDAY",
+    "STICK"
+   ],
+   "answer": "candle",
+   "accept": [
+    "candle",
+    "candles"
+   ],
+   "difficulty": 1,
+   "links": [
+    "candlelight",
+    "birthday candle",
+    "candlestick"
+   ]
+  },
+  {
+   "id": "rat008",
+   "cues": [
+    "FISH",
+    "MINE",
+    "RUSH"
+   ],
+   "answer": "gold",
+   "accept": [
+    "gold",
+    "golds"
+   ],
+   "difficulty": 1,
+   "links": [
+    "goldfish",
+    "gold mine",
+    "gold rush"
+   ]
+  },
+  {
+   "id": "rat009",
+   "cues": [
+    "CREAM",
+    "SKATE",
+    "WATER"
+   ],
+   "answer": "ice",
+   "accept": [
+    "ice",
+    "ices"
+   ],
+   "difficulty": 1,
+   "links": [
+    "ice cream",
+    "ice skate",
+    "ice water"
+   ]
+  },
+  {
+   "id": "rat010",
+   "cues": [
+    "WORM",
+    "SHELF",
+    "END"
+   ],
+   "answer": "book",
+   "accept": [
+    "book",
+    "books"
+   ],
+   "difficulty": 1,
+   "links": [
+    "bookworm",
+    "bookshelf",
+    "bookend"
+   ]
+  },
+  {
+   "id": "rat011",
+   "cues": [
+    "DREAM",
+    "BREAK",
+    "LIGHT"
+   ],
+   "answer": "day",
+   "accept": [
+    "day",
+    "days"
+   ],
+   "difficulty": 1,
+   "links": [
+    "daydream",
+    "daybreak",
+    "daylight"
+   ]
+  },
+  {
+   "id": "rat012",
+   "cues": [
+    "FOOT",
+    "BASKET",
+    "SNOW"
+   ],
+   "answer": "ball",
+   "accept": [
+    "ball",
+    "balls"
+   ],
+   "difficulty": 1,
+   "links": [
+    "football",
+    "basketball",
+    "snowball"
+   ]
+  },
+  {
+   "id": "rat013",
+   "cues": [
+    "NEWS",
+    "TISSUE",
+    "WALL"
+   ],
+   "answer": "paper",
+   "accept": [
+    "paper",
+    "papers"
+   ],
+   "difficulty": 1,
+   "links": [
+    "newspaper",
+    "tissue paper",
+    "wallpaper"
+   ]
+  },
+  {
+   "id": "rat014",
+   "cues": [
+    "LUNCH",
+    "MAIL",
+    "MATCH"
+   ],
+   "answer": "box",
+   "accept": [
+    "box",
+    "boxs"
+   ],
+   "difficulty": 1,
+   "links": [
+    "lunchbox",
+    "mailbox",
+    "matchbox"
+   ]
+  },
+  {
+   "id": "rat015",
+   "cues": [
+    "SKATE",
+    "SNOW",
+    "CHALK"
+   ],
+   "answer": "board",
+   "accept": [
+    "board",
+    "boards"
+   ],
+   "difficulty": 1,
+   "links": [
+    "skateboard",
+    "snowboard",
+    "chalkboard"
+   ]
+  },
+  {
+   "id": "rat016",
+   "cues": [
+    "DRESS",
+    "DIAL",
+    "FLOWER"
+   ],
+   "answer": "sun",
+   "accept": [
+    "sun",
+    "suns"
+   ],
+   "difficulty": 1,
+   "links": [
+    "sundress",
+    "sundial",
+    "sunflower"
+   ]
+  },
+  {
+   "id": "rat017",
+   "cues": [
+    "CHEESE",
+    "CUP",
+    "PAN"
+   ],
+   "answer": "cake",
+   "accept": [
+    "cake",
+    "cakes"
+   ],
+   "difficulty": 1,
+   "links": [
+    "cheesecake",
+    "cupcake",
+    "pancake"
+   ]
+  },
+  {
+   "id": "rat018",
+   "cues": [
+    "ROOM",
+    "BLOOD",
+    "SALTS"
+   ],
+   "answer": "bath",
+   "accept": [
+    "bath",
+    "baths"
+   ],
+   "difficulty": 1,
+   "links": [
+    "bathroom",
+    "bloodbath",
+    "bath salts"
+   ]
+  },
+  {
+   "id": "rat019",
+   "cues": [
+    "BALD",
+    "GOLDEN",
+    "EYE"
+   ],
+   "answer": "eagle",
+   "accept": [
+    "eagle",
+    "eagles"
+   ],
+   "difficulty": 2,
+   "links": [
+    "bald eagle",
+    "golden eagle",
+    "eagle eye"
+   ]
+  },
+  {
+   "id": "rat020",
+   "cues": [
+    "WIDOW",
+    "BITE",
+    "MONKEY"
+   ],
+   "answer": "spider",
+   "accept": [
+    "spider",
+    "spiders"
+   ],
+   "difficulty": 2,
+   "links": [
+    "widow spider",
+    "spider bite",
+    "spider monkey"
+   ]
+  },
+  {
+   "id": "rat021",
+   "cues": [
+    "SEA",
+    "FREEZE",
+    "END"
+   ],
+   "answer": "deep",
+   "accept": [
+    "deep",
+    "deeps"
+   ],
+   "difficulty": 2,
+   "links": [
+    "deep sea",
+    "deep freeze",
+    "deep end"
+   ]
+  },
+  {
+   "id": "rat022",
+   "cues": [
+    "SHOOTING",
+    "ROCK",
+    "DUST"
+   ],
+   "answer": "star",
+   "accept": [
+    "star",
+    "stars"
+   ],
+   "difficulty": 1,
+   "links": [
+    "shooting star",
+    "rock star",
+    "stardust"
+   ]
+  },
+  {
+   "id": "rat023",
+   "cues": [
+    "PINE",
+    "CRAB",
+    "SAUCE"
+   ],
+   "answer": "apple",
+   "accept": [
+    "apple",
+    "apples"
+   ],
+   "difficulty": 2,
+   "links": [
+    "pineapple",
+    "crab apple",
+    "applesauce"
+   ]
+  },
+  {
+   "id": "rat024",
+   "cues": [
+    "SENSE",
+    "COURTESY",
+    "PLACE"
+   ],
+   "answer": "common",
+   "accept": [
+    "common",
+    "commons"
+   ],
+   "difficulty": 2,
+   "links": [
+    "common sense",
+    "common courtesy",
+    "commonplace"
+   ]
+  },
+  {
+   "id": "rat025",
+   "cues": [
+    "TOOTH",
+    "POTATO",
+    "HEART"
+   ],
+   "answer": "sweet",
+   "accept": [
+    "sweet",
+    "sweets"
+   ],
+   "difficulty": 1,
+   "links": [
+    "sweet tooth",
+    "sweet potato",
+    "sweetheart"
+   ]
+  },
+  {
+   "id": "rat026",
+   "cues": [
+    "AID",
+    "RUBBER",
+    "WAGON"
+   ],
+   "answer": "band",
+   "accept": [
+    "band",
+    "bands"
+   ],
+   "difficulty": 2,
+   "links": [
+    "band-aid",
+    "rubber band",
+    "bandwagon"
+   ]
+  },
+  {
+   "id": "rat027",
+   "cues": [
+    "PRINT",
+    "BERRY",
+    "BIRD"
+   ],
+   "answer": "blue",
+   "accept": [
+    "blue",
+    "blues"
+   ],
+   "difficulty": 1,
+   "links": [
+    "blueprint",
+    "blueberry",
+    "bluebird"
+   ]
+  },
+  {
+   "id": "rat028",
+   "cues": [
+    "AGE",
+    "MILE",
+    "SAND"
+   ],
+   "answer": "stone",
+   "accept": [
+    "stone",
+    "stones"
+   ],
+   "difficulty": 2,
+   "links": [
+    "stone age",
+    "milestone",
+    "sandstone"
+   ]
+  },
+  {
+   "id": "rat029",
+   "cues": [
+    "BOARD",
+    "MAGIC",
+    "DEATH"
+   ],
+   "answer": "black",
+   "accept": [
+    "black",
+    "blacks"
+   ],
+   "difficulty": 2,
+   "links": [
+    "blackboard",
+    "black magic",
+    "black death"
+   ]
+  },
+  {
+   "id": "rat030",
+   "cues": [
+    "CRACKER",
+    "FLY",
+    "FIGHTER"
+   ],
+   "answer": "fire",
+   "accept": [
+    "fire",
+    "fires"
+   ],
+   "difficulty": 1,
+   "links": [
+    "firecracker",
+    "firefly",
+    "firefighter"
+   ]
+  },
+  {
+   "id": "rat031",
+   "cues": [
+    "SAFETY",
+    "CUSHION",
+    "POINT"
+   ],
+   "answer": "pin",
+   "accept": [
+    "pin",
+    "pins"
+   ],
+   "difficulty": 2,
+   "links": [
+    "safety pin",
+    "pincushion",
+    "pinpoint"
+   ]
+  },
+  {
+   "id": "rat032",
+   "cues": [
+    "DEW",
+    "COMB",
+    "BEE"
+   ],
+   "answer": "honey",
+   "accept": [
+    "honey",
+    "honeys"
+   ],
+   "difficulty": 1,
+   "links": [
+    "honeydew",
+    "honeycomb",
+    "honeybee"
+   ]
+  },
+  {
+   "id": "rat033",
+   "cues": [
+    "CADET",
+    "CAPSULE",
+    "SHIP"
+   ],
+   "answer": "space",
+   "accept": [
+    "space",
+    "spaces"
+   ],
+   "difficulty": 2,
+   "links": [
+    "space cadet",
+    "space capsule",
+    "spaceship"
+   ]
+  },
+  {
+   "id": "rat034",
+   "cues": [
+    "HIGH",
+    "DISTRICT",
+    "HOUSE"
+   ],
+   "answer": "school",
+   "accept": [
+    "school",
+    "schools"
+   ],
+   "difficulty": 2,
+   "links": [
+    "high school",
+    "school district",
+    "schoolhouse"
+   ]
+  },
+  {
+   "id": "rat035",
+   "cues": [
+    "MEASURE",
+    "WORM",
+    "VIDEO"
+   ],
+   "answer": "tape",
+   "accept": [
+    "tape",
+    "tapes"
+   ],
+   "difficulty": 2,
+   "links": [
+    "tape measure",
+    "tapeworm",
+    "videotape"
+   ]
+  },
+  {
+   "id": "rat036",
+   "cues": [
+    "POLITICAL",
+    "SURPRISE",
+    "LINE"
+   ],
+   "answer": "party",
+   "accept": [
+    "party",
+    "partys"
+   ],
+   "difficulty": 2,
+   "links": [
+    "political party",
+    "surprise party",
+    "party line"
+   ]
+  },
+  {
+   "id": "rat037",
+   "cues": [
+    "STICK",
+    "MAKER",
+    "POINT"
+   ],
+   "answer": "match",
+   "accept": [
+    "match",
+    "matchs"
+   ],
+   "difficulty": 2,
+   "links": [
+    "matchstick",
+    "matchmaker",
+    "match point"
+   ]
+  },
+  {
+   "id": "rat038",
+   "cues": [
+    "SHOW",
+    "LIFE",
+    "ROW"
+   ],
+   "answer": "boat",
+   "accept": [
+    "boat",
+    "boats"
+   ],
+   "difficulty": 2,
+   "links": [
+    "showboat",
+    "lifeboat",
+    "rowboat"
+   ]
+  },
+  {
+   "id": "rat039",
+   "cues": [
+    "DUCK",
+    "FOLD",
+    "DOLLAR"
+   ],
+   "answer": "bill",
+   "accept": [
+    "bill",
+    "bills"
+   ],
+   "difficulty": 3,
+   "links": [
+    "duckbill",
+    "billfold",
+    "dollar bill"
+   ]
+  },
+  {
+   "id": "rat040",
+   "cues": [
+    "OFFICE",
+    "BOX",
+    "CARD"
+   ],
+   "answer": "post",
+   "accept": [
+    "post",
+    "posts"
+   ],
+   "difficulty": 1,
+   "links": [
+    "post office",
+    "postbox",
+    "postcard"
+   ]
+  },
+  {
+   "id": "rat041",
+   "cues": [
+    "HOUND",
+    "PRESSURE",
+    "SHOT"
+   ],
+   "answer": "blood",
+   "accept": [
+    "blood",
+    "bloods"
+   ],
+   "difficulty": 2,
+   "links": [
+    "bloodhound",
+    "blood pressure",
+    "bloodshot"
+   ]
+  },
+  {
+   "id": "rat042",
+   "cues": [
+    "HOUSE",
+    "THUMB",
+    "PEPPER"
+   ],
+   "answer": "green",
+   "accept": [
+    "green",
+    "greens"
+   ],
+   "difficulty": 2,
+   "links": [
+    "greenhouse",
+    "green thumb",
+    "green pepper"
+   ]
+  },
+  {
+   "id": "rat043",
+   "cues": [
+    "SALT",
+    "DEEP",
+    "FOAM"
+   ],
+   "answer": "sea",
+   "accept": [
+    "sea",
+    "seas"
+   ],
+   "difficulty": 2,
+   "links": [
+    "sea salt",
+    "deep sea",
+    "sea foam"
+   ]
+  },
+  {
+   "id": "rat044",
+   "cues": [
+    "FRENCH",
+    "CAR",
+    "SHOE"
+   ],
+   "answer": "horn",
+   "accept": [
+    "horn",
+    "horns"
+   ],
+   "difficulty": 2,
+   "links": [
+    "french horn",
+    "car horn",
+    "shoehorn"
+   ]
+  },
+  {
+   "id": "rat045",
+   "cues": [
+    "WHEEL",
+    "HAND",
+    "SHOPPING"
+   ],
+   "answer": "cart",
+   "accept": [
+    "cart",
+    "carts"
+   ],
+   "difficulty": 2,
+   "links": [
+    "cartwheel",
+    "handcart",
+    "shopping cart"
+   ]
+  },
+  {
+   "id": "rat046",
+   "cues": [
+    "ACHE",
+    "HUNTER",
+    "BAND"
+   ],
+   "answer": "head",
+   "accept": [
+    "head",
+    "heads"
+   ],
+   "difficulty": 2,
+   "links": [
+    "headache",
+    "headhunter",
+    "headband"
+   ]
+  },
+  {
+   "id": "rat047",
+   "cues": [
+    "TANK",
+    "HILL",
+    "SECRET"
+   ],
+   "answer": "top",
+   "accept": [
+    "top",
+    "tops"
+   ],
+   "difficulty": 2,
+   "links": [
+    "tank top",
+    "hilltop",
+    "top secret"
+   ]
+  },
+  {
+   "id": "rat048",
+   "cues": [
+    "TYPE",
+    "GHOST",
+    "SCREEN"
+   ],
+   "answer": "writer",
+   "accept": [
+    "writer",
+    "writers"
+   ],
+   "difficulty": 2,
+   "links": [
+    "typewriter",
+    "ghostwriter",
+    "screenwriter"
+   ]
+  },
+  {
+   "id": "rat049",
+   "cues": [
+    "ROCKING",
+    "WHEEL",
+    "HIGH"
+   ],
+   "answer": "chair",
+   "accept": [
+    "chair",
+    "chairs"
+   ],
+   "difficulty": 2,
+   "links": [
+    "rocking chair",
+    "wheelchair",
+    "high chair"
+   ]
+  },
+  {
+   "id": "rat050",
+   "cues": [
+    "ROCK",
+    "SEA",
+    "SHAKER"
+   ],
+   "answer": "salt",
+   "accept": [
+    "salt",
+    "salts"
+   ],
+   "difficulty": 2,
+   "links": [
+    "rock salt",
+    "sea salt",
+    "salt shaker"
+   ]
+  },
+  {
+   "id": "rat051",
+   "cues": [
+    "SORE",
+    "SHOULDER",
+    "SWEAT"
+   ],
+   "answer": "cold",
+   "accept": [
+    "cold",
+    "colds"
+   ],
+   "difficulty": 2,
+   "links": [
+    "cold sore",
+    "cold shoulder",
+    "cold sweat"
+   ]
+  },
+  {
+   "id": "rat052",
+   "cues": [
+    "PIANO",
+    "CHAIN",
+    "BOARD"
+   ],
+   "answer": "key",
+   "accept": [
+    "key",
+    "keys"
+   ],
+   "difficulty": 1,
+   "links": [
+    "piano key",
+    "key chain",
+    "keyboard"
+   ]
+  },
+  {
+   "id": "rat053",
+   "cues": [
+    "MOTION",
+    "POKE",
+    "DOWN"
+   ],
+   "answer": "slow",
+   "accept": [
+    "slow",
+    "slows"
+   ],
+   "difficulty": 2,
+   "links": [
+    "slow motion",
+    "slowpoke",
+    "slow down"
+   ]
+  },
+  {
+   "id": "rat054",
+   "cues": [
+    "PIE",
+    "LUCK",
+    "BELLY"
+   ],
+   "answer": "pot",
+   "accept": [
+    "pot",
+    "pots"
+   ],
+   "difficulty": 3,
+   "links": [
+    "potpie",
+    "potluck",
+    "potbelly"
+   ]
+  },
+  {
+   "id": "rat055",
+   "cues": [
+    "FUR",
+    "RACK",
+    "TAIL"
+   ],
+   "answer": "coat",
+   "accept": [
+    "coat",
+    "coats"
+   ],
+   "difficulty": 2,
+   "links": [
+    "fur coat",
+    "coat rack",
+    "coattail"
+   ]
+  },
+  {
+   "id": "rat056",
+   "cues": [
+    "RIGHT",
+    "CAT",
+    "CARBON"
+   ],
+   "answer": "copy",
+   "accept": [
+    "copy",
+    "copys"
+   ],
+   "difficulty": 2,
+   "links": [
+    "copyright",
+    "copycat",
+    "carbon copy"
+   ]
+  },
+  {
+   "id": "rat057",
+   "cues": [
+    "NUCLEAR",
+    "FEUD",
+    "ALBUM"
+   ],
+   "answer": "family",
+   "accept": [
+    "family",
+    "familys"
+   ],
+   "difficulty": 3,
+   "links": [
+    "nuclear family",
+    "family feud",
+    "family album"
+   ]
+  },
+  {
+   "id": "rat058",
+   "cues": [
+    "DIVE",
+    "LIGHT",
+    "ROCKET"
+   ],
+   "answer": "sky",
+   "accept": [
+    "sky",
+    "skys"
+   ],
+   "difficulty": 2,
+   "links": [
+    "skydive",
+    "skylight",
+    "skyrocket"
+   ]
+  },
+  {
+   "id": "rat059",
+   "cues": [
+    "MOUSE",
+    "BEAR",
+    "SAND"
+   ],
+   "answer": "trap",
+   "accept": [
+    "trap",
+    "traps"
+   ],
+   "difficulty": 2,
+   "links": [
+    "mousetrap",
+    "bear trap",
+    "sand trap"
+   ]
+  },
+  {
+   "id": "rat060",
+   "cues": [
+    "WATER",
+    "TOBACCO",
+    "STOVE"
+   ],
+   "answer": "pipe",
+   "accept": [
+    "pipe",
+    "pipes"
+   ],
+   "difficulty": 3,
+   "links": [
+    "water pipe",
+    "tobacco pipe",
+    "stovepipe"
+   ]
+  },
+  {
+   "id": "rat061",
+   "cues": [
+    "PRESERVE",
+    "RANGER",
+    "TROPICAL"
+   ],
+   "answer": "forest",
+   "accept": [
+    "forest",
+    "forests"
+   ],
+   "difficulty": 3,
+   "links": [
+    "forest preserve",
+    "forest ranger",
+    "tropical forest"
+   ]
+  },
+  {
+   "id": "rat062",
+   "cues": [
+    "TAIL",
+    "FLOOD",
+    "GARDEN"
+   ],
+   "answer": "gate",
+   "accept": [
+    "gate",
+    "gates"
+   ],
+   "difficulty": 2,
+   "links": [
+    "tailgate",
+    "floodgate",
+    "garden gate"
+   ]
+  },
+  {
+   "id": "rat063",
+   "cues": [
+    "LOUNGE",
+    "HOUR",
+    "NAPKIN"
+   ],
+   "answer": "cocktail",
+   "accept": [
+    "cocktail",
+    "cocktails"
+   ],
+   "difficulty": 3,
+   "links": [
+    "cocktail lounge",
+    "cocktail hour",
+    "cocktail napkin"
+   ]
+  },
+  {
+   "id": "rat064",
+   "cues": [
+    "STOP",
+    "PETTY",
+    "SNEAK"
+   ],
+   "answer": "thief",
+   "accept": [
+    "thief",
+    "thiefs"
+   ],
+   "difficulty": 3,
+   "links": [
+    "stop thief!",
+    "petty thief",
+    "sneak thief"
+   ]
+  },
+  {
+   "id": "rat065",
+   "cues": [
+    "CHAMBER",
+    "MASK",
+    "NATURAL"
+   ],
+   "answer": "gas",
+   "accept": [
+    "gas",
+    "gass"
+   ],
+   "difficulty": 3,
+   "links": [
+    "gas chamber",
+    "gas mask",
+    "natural gas"
+   ]
+  },
+  {
+   "id": "rat066",
+   "cues": [
+    "COIN",
+    "QUICK",
+    "SPOON"
+   ],
+   "answer": "silver",
+   "accept": [
+    "silver",
+    "silvers"
+   ],
+   "difficulty": 2,
+   "links": [
+    "silver coin",
+    "quicksilver",
+    "silver spoon"
+   ]
+  },
+  {
+   "id": "rat067",
+   "cues": [
+    "HORSE",
+    "HUMAN",
+    "DRAG"
+   ],
+   "answer": "race",
+   "accept": [
+    "race",
+    "races"
+   ],
+   "difficulty": 2,
+   "links": [
+    "horse race",
+    "human race",
+    "drag race"
+   ]
+  },
+  {
+   "id": "rat068",
+   "cues": [
+    "LINE",
+    "FRUIT",
+    "DRUNK"
+   ],
+   "answer": "punch",
+   "accept": [
+    "punch",
+    "punchs"
+   ],
+   "difficulty": 3,
+   "links": [
+    "punchline",
+    "fruit punch",
+    "punch-drunk"
+   ]
+  },
+  {
+   "id": "rat069",
+   "cues": [
+    "FOUNTAIN",
+    "BAKING",
+    "POP"
+   ],
+   "answer": "soda",
+   "accept": [
+    "soda",
+    "sodas"
+   ],
+   "difficulty": 2,
+   "links": [
+    "soda fountain",
+    "baking soda",
+    "soda pop"
+   ]
+  },
+  {
+   "id": "rat070",
+   "cues": [
+    "BOOT",
+    "SUMMER",
+    "GROUND"
+   ],
+   "answer": "camp",
+   "accept": [
+    "camp",
+    "camps"
+   ],
+   "difficulty": 2,
+   "links": [
+    "boot camp",
+    "summer camp",
+    "campground"
+   ]
+  },
+  {
+   "id": "rat071",
+   "cues": [
+    "BREAK",
+    "BEAN",
+    "CAKE"
+   ],
+   "answer": "coffee",
+   "accept": [
+    "coffee",
+    "coffees"
+   ],
+   "difficulty": 2,
+   "links": [
+    "coffee break",
+    "coffee bean",
+    "coffee cake"
+   ]
+  },
+  {
+   "id": "rat072",
+   "cues": [
+    "CAR",
+    "SWIMMING",
+    "CUE"
+   ],
+   "answer": "pool",
+   "accept": [
+    "pool",
+    "pools"
+   ],
+   "difficulty": 2,
+   "links": [
+    "carpool",
+    "swimming pool",
+    "pool cue"
+   ]
+  },
+  {
+   "id": "rat073",
+   "cues": [
+    "IRON",
+    "SHOVEL",
+    "ENGINE"
+   ],
+   "answer": "steam",
+   "accept": [
+    "steam",
+    "steams"
+   ],
+   "difficulty": 3,
+   "links": [
+    "steam iron",
+    "steam shovel",
+    "steam engine"
+   ]
+  },
+  {
+   "id": "rat074",
+   "cues": [
+    "HOME",
+    "SEA",
+    "BED"
+   ],
+   "answer": "sick",
+   "accept": [
+    "sick",
+    "sicks"
+   ],
+   "difficulty": 2,
+   "links": [
+    "homesick",
+    "seasick",
+    "sickbed"
+   ]
+  },
+  {
+   "id": "rat075",
+   "cues": [
+    "MARKET",
+    "LIGHT",
+    "JACK"
+   ],
+   "answer": "black",
+   "accept": [
+    "black",
+    "blacks"
+   ],
+   "difficulty": 2,
+   "links": [
+    "black market",
+    "black light",
+    "blackjack"
+   ]
+  }
+ ],
+ "case": [
+  {
+   "id": "case001",
+   "title": "The Tenth Floor",
+   "difficulty": 1,
+   "prompt": "A man lives on the 10th floor. Every morning he takes the elevator down to the lobby. Coming home, he rides only to the 7th floor and climbs the stairs the rest of the way, unless it is raining or other people are in the elevator. Why?",
+   "hints": [
+    "The reason is about his body, not the building.",
+    "What does an umbrella let you do that you otherwise can't?"
+   ],
+   "solution": "He is too short to reach the button for 10. He can reach 7. On rainy days he presses 10 with his umbrella, and when others ride with him he asks them to press it."
+  },
+  {
+   "id": "case002",
+   "title": "The Glass of Water",
+   "difficulty": 1,
+   "prompt": "A man walks into a bar and asks for a glass of water. The bartender pulls a gun from under the counter and points it at him. The man says 'thank you' and walks out happy. What happened?",
+   "hints": [
+    "The man had a minor physical problem when he walked in.",
+    "Fright is a traditional cure for it."
+   ],
+   "solution": "He had hiccups. The bartender saw that and cured them with a scare, so the man no longer needed the water."
+  },
+  {
+   "id": "case003",
+   "title": "The Bankrupt Driver",
+   "difficulty": 2,
+   "prompt": "A man pushes his car up to a hotel and immediately tells the owner he is bankrupt. Why?",
+   "hints": [
+    "No real car, hotel or money is involved.",
+    "Think of a board game."
+   ],
+   "solution": "He is playing Monopoly. His token (the car) landed on a property with a hotel he can't afford."
+  },
+  {
+   "id": "case004",
+   "title": "Shot, Drowned, Hanged",
+   "difficulty": 2,
+   "prompt": "A woman shoots her husband, holds him under water for five minutes, then hangs him. An hour later they go out to dinner together. How?",
+   "hints": [
+    "'Shoot' has more than one meaning.",
+    "Think darkroom."
+   ],
+   "solution": "She is a photographer. She took his picture, developed it in a bath of chemicals and hung the print to dry."
+  },
+  {
+   "id": "case005",
+   "title": "The Unopened Pack",
+   "difficulty": 2,
+   "prompt": "A man lies dead in an open field. Next to him is an unopened package. There are no tracks and nobody else around. How did he die?",
+   "hints": [
+    "He arrived from above.",
+    "The package was supposed to open."
+   ],
+   "solution": "He jumped from a plane and his parachute (the package) failed to open."
+  },
+  {
+   "id": "case006",
+   "title": "Romeo and Juliet",
+   "difficulty": 2,
+   "prompt": "Romeo and Juliet are found dead on the floor of a room. There is broken glass and a puddle of water nearby. The window is open and the curtains are moving. Nobody else was in the room. What happened?",
+   "hints": [
+    "Romeo and Juliet aren't people.",
+    "The wind knocked something off a table."
+   ],
+   "solution": "They are goldfish. The wind blew the curtain, which knocked their bowl to the floor. It broke and they suffocated."
+  },
+  {
+   "id": "case007",
+   "title": "The Puddle Under the Rope",
+   "difficulty": 2,
+   "prompt": "A man is found hanged in a locked, empty room. His feet are a metre off the ground. There is no furniture, only a puddle of water under him. How did he reach the rope?",
+   "hints": [
+    "Whatever he stood on is still in the room, in a different form.",
+    "It was cold when he started."
+   ],
+   "solution": "He stood on a block of ice, which melted and left the puddle."
+  },
+  {
+   "id": "case008",
+   "title": "The Surgeon",
+   "difficulty": 1,
+   "prompt": "A father and son are in a car accident. The father dies and the son is rushed to hospital. The surgeon looks at him and says, 'I can't operate on this boy. He's my son.' How?",
+   "hints": [
+    "The surgeon is telling the truth.",
+    "Check the assumption you made about the surgeon."
+   ],
+   "solution": "The surgeon is the boy's mother."
+  },
+  {
+   "id": "case009",
+   "title": "The Lawn Evidence",
+   "difficulty": 1,
+   "prompt": "Two pieces of coal, a carrot and a scarf are lying on a lawn. Nobody put them there. Why are they there?",
+   "hints": [
+    "Someone did put them there, but not on the grass.",
+    "The weather changed."
+   ],
+   "solution": "They were part of a snowman that melted."
+  },
+  {
+   "id": "case010",
+   "title": "Not Twins",
+   "difficulty": 1,
+   "prompt": "Two boys were born to the same mother on the same day of the same year, but they aren't twins. How?",
+   "hints": [
+    "The mother had more than two babies that day.",
+    "Twins means exactly two."
+   ],
+   "solution": "They are two of a set of triplets (or more)."
+  },
+  {
+   "id": "case011",
+   "title": "Arrived Friday, Left Friday",
+   "difficulty": 1,
+   "prompt": "A cowboy rode into town on Friday, stayed three days, and left on Friday. How?",
+   "hints": [
+    "'Friday' isn't a day here.",
+    "What did he ride?"
+   ],
+   "solution": "His horse is named Friday."
+  },
+  {
+   "id": "case012",
+   "title": "The Portrait",
+   "difficulty": 2,
+   "prompt": "A man looks at a portrait and says: 'Brothers and sisters I have none, but that man's father is my father's son.' Who is in the portrait?",
+   "hints": [
+    "'My father's son', when he has no brothers, is him.",
+    "So 'that man's father is me'."
+   ],
+   "solution": "His son."
+  },
+  {
+   "id": "case013",
+   "title": "The Low Bridge",
+   "difficulty": 2,
+   "prompt": "A truck is stuck under a low bridge. It is only a few centimetres too tall. Tow trucks can't pull it free without wrecking the bridge. A kid walking by solves it in two minutes. How?",
+   "hints": [
+    "Don't change the bridge. Change the truck's height.",
+    "What part of the truck can get lower without damage?"
+   ],
+   "solution": "Let some air out of the tires, which lowers the truck enough to drive out."
+  },
+  {
+   "id": "case014",
+   "title": "The Cabin",
+   "difficulty": 2,
+   "prompt": "Two men are found dead in a cabin in the mountains. The cabin is damaged, but there was no fire and no attack. How did they die?",
+   "hints": [
+    "It's not a log cabin.",
+    "It was flying."
+   ],
+   "solution": "The cabin is an aircraft cabin. Their plane crashed into the mountain."
+  },
+  {
+   "id": "case015",
+   "title": "Five Wins Each",
+   "difficulty": 2,
+   "prompt": "Two men play five games of checkers. Each man wins the same number of games, and there are no draws. How?",
+   "hints": [
+    "Who says they played each other?",
+    "Each had a different opponent."
+   ],
+   "solution": "They weren't playing each other."
+  },
+  {
+   "id": "case016",
+   "title": "The South-Facing House",
+   "difficulty": 2,
+   "prompt": "A man builds a house with all four walls facing south. A bear walks past. What colour is the bear?",
+   "hints": [
+    "Where on Earth does every direction point south?",
+    "What bears live there?"
+   ],
+   "solution": "White. The house is at the North Pole, so the bear is a polar bear."
+  },
+  {
+   "id": "case017",
+   "title": "Eight Days Awake",
+   "difficulty": 1,
+   "prompt": "A man went eight days without sleep and wasn't tired. How?",
+   "hints": [
+    "The wording is the trick.",
+    "When do people normally sleep?"
+   ],
+   "solution": "He slept at night."
+  },
+  {
+   "id": "case018",
+   "title": "The 50 BC Coin",
+   "difficulty": 2,
+   "prompt": "A dealer offers you a bronze coin stamped '50 BC'. You call him a fraud immediately. Why?",
+   "hints": [
+    "Look at the date.",
+    "How would someone in 50 BC know what 'BC' means?"
+   ],
+   "solution": "'BC' means before Christ, a label applied centuries later. No one in 50 BC could stamp it."
+  },
+  {
+   "id": "case019",
+   "title": "The 30-Storey Leap",
+   "difficulty": 1,
+   "prompt": "A man jumps out of a window of a 30-storey office tower and lands unhurt, with no net or parachute. How?",
+   "hints": [
+    "Which window?",
+    "Not every window in a tower is high up."
+   ],
+   "solution": "He jumped from a ground-floor window."
+  },
+  {
+   "id": "case020",
+   "title": "The Border Crash",
+   "difficulty": 1,
+   "prompt": "A plane crashes exactly on the border between Canada and the USA. Where do they bury the survivors?",
+   "hints": [
+    "Read the question again.",
+    "Survivors are alive."
+   ],
+   "solution": "You don't bury survivors."
+  },
+  {
+   "id": "case021",
+   "title": "The Rooftop Egg",
+   "difficulty": 1,
+   "prompt": "A rooster lays an egg on the peak of a barn roof. Which side does it roll down?",
+   "hints": [
+    "Check the facts before the physics.",
+    "Who lays eggs?"
+   ],
+   "solution": "Neither. Roosters don't lay eggs."
+  },
+  {
+   "id": "case022",
+   "title": "Black on Black",
+   "difficulty": 2,
+   "prompt": "A man dressed all in black walks down an unlit country road. A car with no headlights on comes toward him and swerves in time. How did the driver see him?",
+   "hints": [
+    "No light source was mentioned, but it wasn't needed.",
+    "When was this?"
+   ],
+   "solution": "It was daytime."
+  },
+  {
+   "id": "case023",
+   "title": "Mother of Three",
+   "difficulty": 1,
+   "prompt": "Mike's mother has three children. Two are called April and May. What is the third child's name?",
+   "hints": [
+    "Don't continue the pattern.",
+    "Re-read the first two words."
+   ],
+   "solution": "Mike."
+  },
+  {
+   "id": "case024",
+   "title": "The Poisoned Punch",
+   "difficulty": 3,
+   "prompt": "At a party, a guest drinks a glass of punch and leaves early. Later everyone else who drank the punch is poisoned. She is fine. Why?",
+   "hints": [
+    "The poison wasn't in the punch at first.",
+    "Something in the bowl changed over time."
+   ],
+   "solution": "The poison was frozen in the ice cubes. She drank early, before the ice had melted and released it."
+  },
+  {
+   "id": "case025",
+   "title": "The Dry Dog",
+   "difficulty": 2,
+   "prompt": "A man stands on one bank of a river and his dog on the other. He calls the dog, which crosses without a bridge or boat and without getting wet. How?",
+   "hints": [
+    "No trick with the dog.",
+    "Think about the season."
+   ],
+   "solution": "The river was frozen."
+  },
+  {
+   "id": "case026",
+   "title": "The Butcher's Clerk",
+   "difficulty": 1,
+   "prompt": "A butcher's clerk is 1.88 m tall and wears size-12 shoes. What does he weigh?",
+   "hints": [
+    "Ignore the body stats.",
+    "It's his job."
+   ],
+   "solution": "Meat."
+  },
+  {
+   "id": "case027",
+   "title": "Three Fish",
+   "difficulty": 2,
+   "prompt": "Two fathers and two sons go fishing. They catch three fish and each takes one home. Nobody shares. How?",
+   "hints": [
+    "One person plays two roles.",
+    "Three generations."
+   ],
+   "solution": "They are a grandfather, a father and a son. The father is both a father and a son."
+  },
+  {
+   "id": "case028",
+   "title": "The Bearded Shaver",
+   "difficulty": 1,
+   "prompt": "A man shaves many times a day but still has a full beard. How?",
+   "hints": [
+    "He isn't shaving himself.",
+    "Think of his job."
+   ],
+   "solution": "He's a barber."
+  },
+  {
+   "id": "case029",
+   "title": "The Ladder Fall",
+   "difficulty": 1,
+   "prompt": "A woman falls off a 6-metre ladder onto concrete and isn't hurt. How?",
+   "hints": [
+    "How far did she actually fall?",
+    "Which rung?"
+   ],
+   "solution": "She fell off the bottom rung."
+  },
+  {
+   "id": "case030",
+   "title": "The Dry Ring",
+   "difficulty": 2,
+   "prompt": "Your ring falls into a full cup of coffee, but when you pull it out it is completely dry. How?",
+   "hints": [
+    "Coffee doesn't have to be a liquid.",
+    "Before you brew it..."
+   ],
+   "solution": "The cup was full of coffee beans or dry grounds."
+  },
+  {
+   "id": "case031",
+   "title": "The Rewound Tape",
+   "difficulty": 3,
+   "prompt": "A detective finds a man dead at his desk with a gun in his hand and a tape recorder in front of him. He presses play: 'I can't go on.' Then a gunshot. The detective says it's murder. Why?",
+   "hints": [
+    "Look at the state of the evidence.",
+    "Who pressed rewind?"
+   ],
+   "solution": "The tape had been rewound to the start. A dead man can't rewind a tape, so someone else was there."
+  },
+  {
+   "id": "case032",
+   "title": "The Sunday Mail",
+   "difficulty": 2,
+   "prompt": "A man is found dead on a Sunday morning. The housekeeper says she was out collecting the morning post. The gardener says he was planting bulbs. The detective arrests the housekeeper. Why?",
+   "hints": [
+    "One alibi is impossible.",
+    "What doesn't happen on Sundays?"
+   ],
+   "solution": "There is no mail delivery on Sunday, so her alibi is a lie."
+  },
+  {
+   "id": "case033",
+   "title": "Wrong Room",
+   "difficulty": 2,
+   "prompt": "You're in a hotel room. There's a knock. A man opens the door, says 'Sorry, I thought this was my room,' and walks off. You call security. Why?",
+   "hints": [
+    "What would you do at your own hotel room?",
+    "Would you knock?"
+   ],
+   "solution": "Nobody knocks on their own room door. He was checking whether anyone was inside."
+  },
+  {
+   "id": "case034",
+   "title": "1, 12, 144",
+   "difficulty": 3,
+   "prompt": "In a hardware store, one costs $1, twelve cost $2 and one hundred forty-four cost $3. What are you buying?",
+   "hints": [
+    "The price depends on the number of characters.",
+    "Think of what goes on a front door."
+   ],
+   "solution": "House numbers: $1 per digit."
+  },
+  {
+   "id": "case035",
+   "title": "Three Switches",
+   "difficulty": 3,
+   "prompt": "Three switches outside a closed room control one bulb inside. You may flip them as you like, but you may open the door only once. How do you find the right switch?",
+   "hints": [
+    "A bulb gives off more than light.",
+    "Use time."
+   ],
+   "solution": "Turn switch 1 on for a few minutes, then off. Turn switch 2 on and go in. Lit = 2. Off but warm = 1. Off and cold = 3."
+  },
+  {
+   "id": "case036",
+   "title": "Two Fuses",
+   "difficulty": 3,
+   "prompt": "You have two ropes. Each burns for exactly one hour, but unevenly. How do you measure exactly 45 minutes?",
+   "hints": [
+    "A rope lit at both ends burns out in half the time.",
+    "Start both ropes at the same time, but not the same way."
+   ],
+   "solution": "Light rope A at both ends and rope B at one end. A burns out at 30 min. Then light B's other end, and it burns out 15 min later. That makes 45."
+  },
+  {
+   "id": "case037",
+   "title": "Fox, Hen, Grain",
+   "difficulty": 2,
+   "prompt": "You must carry a fox, a hen and a sack of grain across a river. Your boat holds you and one item. Left alone, the fox eats the hen and the hen eats the grain. How?",
+   "hints": [
+    "You're allowed to bring something back.",
+    "The hen is the problem item."
+   ],
+   "solution": "Take the hen over. Come back and take the fox, then bring the hen back. Take the grain over (the fox is with the grain, which is safe). Come back and take the hen."
+  },
+  {
+   "id": "case038",
+   "title": "The Ball in the Pipe",
+   "difficulty": 2,
+   "prompt": "A ping-pong ball is at the bottom of a narrow, 30 cm steel pipe set in concrete. Your fingers don't fit. You have a water bottle, a pencil and a shoelace. How do you get it out?",
+   "hints": [
+    "Don't reach for it. Make it rise.",
+    "What floats?"
+   ],
+   "solution": "Pour water into the pipe. The ball floats up to the top."
+  },
+  {
+   "id": "case039",
+   "title": "The Candle on the Wall",
+   "difficulty": 3,
+   "prompt": "Fix a candle to a cork wall so that it burns without dripping wax on the table. You have the candle, matches and a box of thumbtacks.",
+   "hints": [
+    "One item is more than a container.",
+    "Empty the box."
+   ],
+   "solution": "Empty the tack box, pin it to the wall as a shelf and stand the candle in it. (This is Duncker's candle problem, about functional fixedness.)"
+  },
+  {
+   "id": "case040",
+   "title": "Two Strings",
+   "difficulty": 3,
+   "prompt": "Two strings hang from a ceiling, too far apart to hold one and reach the other. You must tie them together. You have only a pair of pliers.",
+   "hints": [
+    "Bring the string to you.",
+    "Think pendulum."
+   ],
+   "solution": "Tie the pliers to one string and swing it. Hold the other string and catch the swinging one. (Maier's two-string problem.)"
+  },
+  {
+   "id": "case041",
+   "title": "Two Guards",
+   "difficulty": 3,
+   "prompt": "Two doors: one leads to freedom, one to a cell. One guard always lies and one always tells the truth, but you don't know which is which. You get one question to one guard.",
+   "hints": [
+    "Make both guards give the same answer.",
+    "Ask about the other guard."
+   ],
+   "solution": "Ask either guard: 'Which door would the other guard say leads to freedom?' Then take the other door. Both guards point to the cell."
+  },
+  {
+   "id": "case042",
+   "title": "Overtake",
+   "difficulty": 1,
+   "prompt": "In a race, you overtake the runner in second place. What position are you in now?",
+   "hints": [
+    "You didn't pass the leader.",
+    "You took their spot."
+   ],
+   "solution": "Second, not first."
+  },
+  {
+   "id": "case043",
+   "title": "Lily Pads",
+   "difficulty": 2,
+   "prompt": "A patch of lily pads doubles in size every day. It covers the whole lake on day 48. On what day did it cover half the lake?",
+   "hints": [
+    "Work backward one day.",
+    "Doubling, not adding."
+   ],
+   "solution": "Day 47."
+  },
+  {
+   "id": "case044",
+   "title": "Bat and Ball",
+   "difficulty": 2,
+   "prompt": "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?",
+   "hints": [
+    "10 cents is the intuitive answer. Check it.",
+    "Ball = x, bat = x + 1.00, 2x + 1.00 = 1.10."
+   ],
+   "solution": "5 cents. The bat is $1.05."
+  },
+  {
+   "id": "case045",
+   "title": "Widget Machines",
+   "difficulty": 2,
+   "prompt": "If 5 machines take 5 minutes to make 5 widgets, how long would 100 machines take to make 100 widgets?",
+   "hints": [
+    "What does one machine do in 5 minutes?",
+    "Each machine makes one widget in 5 minutes."
+   ],
+   "solution": "5 minutes."
+  },
+  {
+   "id": "case046",
+   "title": "Half a Match",
+   "difficulty": 3,
+   "prompt": "A man is found dead in the desert, holding half a matchstick. There are no tracks around him. What happened?",
+   "hints": [
+    "He wasn't alone when the trip began.",
+    "Drawing lots. Something was losing altitude."
+   ],
+   "solution": "He was in a hot-air balloon that was sinking. The passengers drew matches to decide who would jump to lighten it, and he drew the short (half) match."
+  },
+  {
+   "id": "case047",
+   "title": "Lights Out",
+   "difficulty": 3,
+   "prompt": "A lighthouse keeper turns the lamp off one night to save power and goes to bed. The next morning he hears the news and is horrified. Why?",
+   "hints": [
+    "His job is about what happens at sea.",
+    "Without the light, ships can't see the rocks."
+   ],
+   "solution": "A ship ran aground on the rocks in the dark."
+  },
+  {
+   "id": "case048",
+   "title": "Nine Dots",
+   "difficulty": 3,
+   "prompt": "Picture nine dots in a 3×3 grid. Connect all nine with four straight lines, without lifting the pen or retracing.",
+   "hints": [
+    "Nothing says the lines must stay inside the square.",
+    "Start at a corner and extend past the grid."
+   ],
+   "solution": "Number columns 1-3 left to right, rows 1-3 top to bottom. (1) From top-left, go straight down through the left column and one step past the grid. (2) From there, go diagonally up-right through bottom-middle and middle-right, out past the top-right corner. (3) Go straight left along the top row back to top-left. (4) Go diagonally down through the centre to bottom-right. The key is leaving the grid, the literal origin of 'think outside the box'."
+  }
+ ],
+ "seq": [
+  {
+   "id": "seq001",
+   "prompt": "2, 4, 8, 16, ?",
+   "answer": "32",
+   "accept": [
+    "32"
+   ],
+   "explanation": "Each term doubles.",
+   "difficulty": 1,
+   "kind": "number"
+  },
+  {
+   "id": "seq002",
+   "prompt": "1, 1, 2, 3, 5, 8, ?",
+   "answer": "13",
+   "accept": [
+    "13"
+   ],
+   "explanation": "Fibonacci: each term is the sum of the previous two.",
+   "difficulty": 1,
+   "kind": "number"
+  },
+  {
+   "id": "seq003",
+   "prompt": "1, 4, 9, 16, 25, ?",
+   "answer": "36",
+   "accept": [
+    "36"
+   ],
+   "explanation": "Squares: 1², 2², 3²... 6² = 36.",
+   "difficulty": 1,
+   "kind": "number"
+  },
+  {
+   "id": "seq004",
+   "prompt": "3, 6, 11, 18, 27, ?",
+   "answer": "38",
+   "accept": [
+    "38"
+   ],
+   "explanation": "Differences +3, +5, +7, +9, then +11.",
+   "difficulty": 1,
+   "kind": "number"
+  },
+  {
+   "id": "seq005",
+   "prompt": "2, 3, 5, 7, 11, 13, ?",
+   "answer": "17",
+   "accept": [
+    "17"
+   ],
+   "explanation": "Prime numbers.",
+   "difficulty": 1,
+   "kind": "number"
+  },
+  {
+   "id": "seq006",
+   "prompt": "1, 8, 27, 64, ?",
+   "answer": "125",
+   "accept": [
+    "125"
+   ],
+   "explanation": "Cubes: 5³ = 125.",
+   "difficulty": 1,
+   "kind": "number"
+  },
+  {
+   "id": "seq007",
+   "prompt": "100, 50, 25, 12.5, ?",
+   "answer": "6.25",
+   "accept": [
+    "6,25",
+    "6.25"
+   ],
+   "explanation": "Each term halves.",
+   "difficulty": 1,
+   "kind": "number"
+  },
+  {
+   "id": "seq008",
+   "prompt": "1, 3, 6, 10, 15, ?",
+   "answer": "21",
+   "accept": [
+    "21"
+   ],
+   "explanation": "Triangular numbers: add 2, 3, 4, 5, 6.",
+   "difficulty": 1,
+   "kind": "number"
+  },
+  {
+   "id": "seq009",
+   "prompt": "81, 27, 9, 3, ?",
+   "answer": "1",
+   "accept": [
+    "1"
+   ],
+   "explanation": "Divide by 3 each time.",
+   "difficulty": 1,
+   "kind": "number"
+  },
+  {
+   "id": "seq010",
+   "prompt": "10, 9, 7, 4, ?",
+   "answer": "0",
+   "accept": [
+    "0"
+   ],
+   "explanation": "Subtract 1, 2, 3, then 4.",
+   "difficulty": 1,
+   "kind": "number"
+  },
+  {
+   "id": "seq011",
+   "prompt": "A, C, E, G, ?",
+   "answer": "I",
+   "accept": [
+    "I"
+   ],
+   "explanation": "Every second letter.",
+   "difficulty": 1,
+   "kind": "letter"
+  },
+  {
+   "id": "seq012",
+   "prompt": "Z, X, V, T, ?",
+   "answer": "R",
+   "accept": [
+    "R"
+   ],
+   "explanation": "Backward, skipping one letter each time.",
+   "difficulty": 1,
+   "kind": "letter"
+  },
+  {
+   "id": "seq013",
+   "prompt": "B, E, H, K, ?",
+   "answer": "N",
+   "accept": [
+    "N"
+   ],
+   "explanation": "+3 letters each step.",
+   "difficulty": 1,
+   "kind": "letter"
+  },
+  {
+   "id": "seq014",
+   "prompt": "AB, DE, GH, ?",
+   "answer": "JK",
+   "accept": [
+    "JK"
+   ],
+   "explanation": "Pairs of letters, skipping one letter between pairs.",
+   "difficulty": 1,
+   "kind": "letter"
+  },
+  {
+   "id": "seq015",
+   "prompt": "triangle, square, pentagon, ?",
+   "answer": "hexagon",
+   "accept": [
+    "hexagon"
+   ],
+   "explanation": "Add one side each time: 3, 4, 5, 6.",
+   "difficulty": 1,
+   "kind": "shape",
+   "choices": [
+    "hexagon",
+    "circle",
+    "octagon",
+    "square"
+   ]
+  },
+  {
+   "id": "seq016",
+   "prompt": "2, 6, 12, 20, 30, ?",
+   "answer": "42",
+   "accept": [
+    "42"
+   ],
+   "explanation": "n × (n+1): 6 × 7 = 42. (Differences 4, 6, 8, 10, 12.)",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq017",
+   "prompt": "1, 2, 6, 24, 120, ?",
+   "answer": "720",
+   "accept": [
+    "720"
+   ],
+   "explanation": "Factorials: multiply by 2, 3, 4, 5, then 6.",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq018",
+   "prompt": "5, 10, 9, 18, 17, 34, ?",
+   "answer": "33",
+   "accept": [
+    "33"
+   ],
+   "explanation": "Alternate ×2 and −1.",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq019",
+   "prompt": "2, 5, 10, 17, 26, ?",
+   "answer": "37",
+   "accept": [
+    "37"
+   ],
+   "explanation": "n² + 1: 6² + 1 = 37.",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq020",
+   "prompt": "7, 10, 8, 11, 9, 12, ?",
+   "answer": "10",
+   "accept": [
+    "10"
+   ],
+   "explanation": "Alternate +3 and −2.",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq021",
+   "prompt": "1, 4, 13, 40, ?",
+   "answer": "121",
+   "accept": [
+    "121"
+   ],
+   "explanation": "×3 then +1.",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq022",
+   "prompt": "1, 3, 7, 15, 31, ?",
+   "answer": "63",
+   "accept": [
+    "63"
+   ],
+   "explanation": "2ⁿ − 1 (or ×2 + 1).",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq023",
+   "prompt": "6, 11, 21, 36, 56, ?",
+   "answer": "81",
+   "accept": [
+    "81"
+   ],
+   "explanation": "Differences +5, +10, +15, +20, then +25.",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq024",
+   "prompt": "1, 2, 4, 7, 11, 16, ?",
+   "answer": "22",
+   "accept": [
+    "22"
+   ],
+   "explanation": "Differences +1, +2, +3, +4, +5, then +6.",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq025",
+   "prompt": "4, 6, 9, 13.5, ?",
+   "answer": "20.25",
+   "accept": [
+    "20,25",
+    "20.25"
+   ],
+   "explanation": "Multiply by 1.5 each time.",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq026",
+   "prompt": "0, 3, 8, 15, 24, ?",
+   "answer": "35",
+   "accept": [
+    "35"
+   ],
+   "explanation": "n² − 1: 36 − 1 = 35.",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq027",
+   "prompt": "3, 4, 6, 10, 18, ?",
+   "answer": "34",
+   "accept": [
+    "34"
+   ],
+   "explanation": "Differences double: +1, +2, +4, +8, then +16.",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq028",
+   "prompt": "1, 10, 11, 100, 101, ?",
+   "answer": "110",
+   "accept": [
+    "110"
+   ],
+   "explanation": "1, 2, 3, 4, 5, 6 written in binary.",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq029",
+   "prompt": "31, 28, 31, 30, 31, ?",
+   "answer": "30",
+   "accept": [
+    "30"
+   ],
+   "explanation": "Days in each month: Jan, Feb, Mar, Apr, May, Jun.",
+   "difficulty": 2,
+   "kind": "number"
+  },
+  {
+   "id": "seq030",
+   "prompt": "A, B, D, G, K, ?",
+   "answer": "P",
+   "accept": [
+    "P"
+   ],
+   "explanation": "Gaps of +1, +2, +3, +4, then +5 letters (K is the 11th letter, P the 16th).",
+   "difficulty": 2,
+   "kind": "letter"
+  },
+  {
+   "id": "seq031",
+   "prompt": "J, F, M, A, M, J, J, ?",
+   "answer": "A",
+   "accept": [
+    "A"
+   ],
+   "explanation": "First letters of the months: August.",
+   "difficulty": 2,
+   "kind": "letter"
+  },
+  {
+   "id": "seq032",
+   "prompt": "M, T, W, T, F, S, ?",
+   "answer": "S",
+   "accept": [
+    "S"
+   ],
+   "explanation": "First letters of the days of the week: Sunday.",
+   "difficulty": 2,
+   "kind": "letter"
+  },
+  {
+   "id": "seq033",
+   "prompt": "A, Z, B, Y, C, ?",
+   "answer": "X",
+   "accept": [
+    "X"
+   ],
+   "explanation": "Two interleaved series: A B C forward, Z Y X backward.",
+   "difficulty": 2,
+   "kind": "letter"
+  },
+  {
+   "id": "seq034",
+   "prompt": "C, F, I, L, ?",
+   "answer": "O",
+   "accept": [
+    "O"
+   ],
+   "explanation": "+3 letters each step (3, 6, 9, 12, then 15).",
+   "difficulty": 2,
+   "kind": "letter"
+  },
+  {
+   "id": "seq035",
+   "prompt": "R, O, Y, G, B, I, ?",
+   "answer": "V",
+   "accept": [
+    "V"
+   ],
+   "explanation": "Rainbow colours: Red, Orange, Yellow, Green, Blue, Indigo, Violet.",
+   "difficulty": 2,
+   "kind": "letter"
+  },
+  {
+   "id": "seq036",
+   "prompt": "A1, C3, E5, ?",
+   "answer": "G7",
+   "accept": [
+    "G7"
+   ],
+   "explanation": "Odd letters paired with their position in the alphabet.",
+   "difficulty": 2,
+   "kind": "letter"
+  },
+  {
+   "id": "seq037",
+   "prompt": "up, right, down, left, up, right, ?",
+   "answer": "down",
+   "accept": [
+    "down"
+   ],
+   "explanation": "The arrow turns 90° clockwise each step.",
+   "difficulty": 1,
+   "kind": "shape",
+   "choices": [
+    "down",
+    "left",
+    "up",
+    "right"
+   ]
+  },
+  {
+   "id": "seq038",
+   "prompt": "■□□  □■□  □□■  ?",
+   "answer": "■□□",
+   "accept": [
+    "■□□"
+   ],
+   "explanation": "The filled square moves one step right and wraps around.",
+   "difficulty": 1,
+   "kind": "shape",
+   "choices": [
+    "■□□",
+    "□■□",
+    "□□■",
+    "■■□"
+   ]
+  },
+  {
+   "id": "seq039",
+   "prompt": "● ○ ● ○○ ● ○○○ ● ?",
+   "answer": "○○○○",
+   "accept": [
+    "○○○○"
+   ],
+   "explanation": "The run of empty circles between filled ones grows by one each time: 1, 2, 3, then 4.",
+   "difficulty": 2,
+   "kind": "shape",
+   "choices": [
+    "○○○○",
+    "●",
+    "○○○",
+    "●●"
+   ]
+  },
+  {
+   "id": "seq040",
+   "prompt": "1, 11, 21, 1211, 111221, ?",
+   "answer": "312211",
+   "accept": [
+    "312211"
+   ],
+   "explanation": "Look-and-say: read the last term aloud. 111221 is 'three 1s, two 2s, one 1', which gives 312211.",
+   "difficulty": 3,
+   "kind": "number"
+  },
+  {
+   "id": "seq041",
+   "prompt": "0, 1, 1, 2, 4, 7, 13, ?",
+   "answer": "24",
+   "accept": [
+    "24"
+   ],
+   "explanation": "Tribonacci: each term is the sum of the previous three (4 + 7 + 13).",
+   "difficulty": 3,
+   "kind": "number"
+  },
+  {
+   "id": "seq042",
+   "prompt": "1, 5, 14, 30, 55, ?",
+   "answer": "91",
+   "accept": [
+    "91"
+   ],
+   "explanation": "Running sum of squares: 55 + 6² = 91.",
+   "difficulty": 3,
+   "kind": "number"
+  },
+  {
+   "id": "seq043",
+   "prompt": "2, 12, 36, 80, 150, ?",
+   "answer": "252",
+   "accept": [
+    "252"
+   ],
+   "explanation": "n³ + n²: 216 + 36 = 252.",
+   "difficulty": 3,
+   "kind": "number"
+  },
+  {
+   "id": "seq044",
+   "prompt": "1, 2, 2, 4, 8, 32, ?",
+   "answer": "256",
+   "accept": [
+    "256"
+   ],
+   "explanation": "Each term is the product of the previous two (8 × 32).",
+   "difficulty": 3,
+   "kind": "number"
+  },
+  {
+   "id": "seq045",
+   "prompt": "O, T, T, F, F, S, S, E, ?",
+   "answer": "N",
+   "accept": [
+    "N"
+   ],
+   "explanation": "First letters of One, Two, Three... Nine.",
+   "difficulty": 3,
+   "kind": "letter"
+  },
+  {
+   "id": "seq046",
+   "prompt": "M, V, E, M, J, S, U, ?",
+   "answer": "N",
+   "accept": [
+    "N"
+   ],
+   "explanation": "Planets in order from the Sun: Neptune.",
+   "difficulty": 3,
+   "kind": "letter"
+  },
+  {
+   "id": "seq047",
+   "prompt": "1A, 2B, 4D, 8H, ?",
+   "answer": "16P",
+   "accept": [
+    "16P"
+   ],
+   "explanation": "Numbers double, and each letter is the one at that position in the alphabet (P = 16).",
+   "difficulty": 3,
+   "kind": "letter"
+  },
+  {
+   "id": "seq048",
+   "prompt": "8, 5, 4, 9, 1, 7, 6, ?",
+   "answer": "3",
+   "accept": [
+    "3"
+   ],
+   "explanation": "The digits sorted alphabetically by English name: eight, five, four, nine, one, seven, six, three, two, zero.",
+   "difficulty": 3,
+   "kind": "number"
+  },
+  {
+   "id": "seq049",
+   "prompt": "AZ, BY, CX, ?",
+   "answer": "DW",
+   "accept": [
+    "DW"
+   ],
+   "explanation": "First letter goes forward, second goes backward.",
+   "difficulty": 2,
+   "kind": "letter"
+  },
+  {
+   "id": "seq050",
+   "prompt": "3, 3, 5, 4, 4, 3, 5, 5, 4, ?",
+   "answer": "3",
+   "accept": [
+    "3"
+   ],
+   "explanation": "Number of letters in one, two, three... nine, ten (TEN = 3).",
+   "difficulty": 3,
+   "kind": "number"
+  }
+ ],
+ "fermi": [
+  {
+   "id": "fermi001",
+   "question": "How many seconds are in one year?",
+   "answer": 31536000,
+   "unit": "seconds",
+   "decompose_hint": "365 days × 24 h × 3,600 s.",
+   "source": "Exact arithmetic (365-day year).",
+   "approximate": false,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi002",
+   "question": "How many days will you have lived on your 20th birthday?",
+   "answer": 7305,
+   "unit": "days",
+   "decompose_hint": "20 × 365 + about 5 leap days.",
+   "source": "Arithmetic: 7,304 or 7,305 depending on leap years. Approximate.",
+   "approximate": true,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi003",
+   "question": "How many times does a human heart beat in an 80-year life?",
+   "answer": 2900000000.0,
+   "unit": "beats",
+   "decompose_hint": "~70 bpm × 60 × 24 × 365 × 80.",
+   "source": "Calculation from ~70 bpm average. Approximate.",
+   "approximate": true,
+   "difficulty": 2
+  },
+  {
+   "id": "fermi004",
+   "question": "How many hours will you sleep in an 80-year life?",
+   "answer": 233600,
+   "unit": "hours",
+   "decompose_hint": "8 h × 365 × 80.",
+   "source": "Calculation at 8 h/night. Approximate.",
+   "approximate": true,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi005",
+   "question": "What is the population of Canada?",
+   "answer": 41000000.0,
+   "unit": "people",
+   "decompose_hint": "Big provinces: ON ~16M, QC ~9M, BC ~5.5M, AB ~5M, plus the rest.",
+   "source": "Statistics Canada estimate, ~41 million (2024–25). Approximate.",
+   "approximate": true,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi006",
+   "question": "What is the world population?",
+   "answer": 8200000000.0,
+   "unit": "people",
+   "decompose_hint": "China and India ~1.4B each, about 35% together.",
+   "source": "UN estimate, ~8.2 billion (2025). Approximate.",
+   "approximate": true,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi007",
+   "question": "What is the population of the United States?",
+   "answer": 340000000.0,
+   "unit": "people",
+   "decompose_hint": "About 8–9× Canada.",
+   "source": "US Census Bureau estimate, ~340 million (2024–25). Approximate.",
+   "approximate": true,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi008",
+   "question": "What is the population of the City of Ottawa?",
+   "answer": 1000000.0,
+   "unit": "people",
+   "decompose_hint": "Compare with Toronto (~2.8M) and Montréal (~1.8M).",
+   "source": "2021 Census: 1.017 million (city). Approximate, growing.",
+   "approximate": true,
+   "difficulty": 2
+  },
+  {
+   "id": "fermi009",
+   "question": "How far is the Moon from Earth, on average?",
+   "answer": 384400,
+   "unit": "km",
+   "decompose_hint": "About 30 Earth diameters (Earth ≈ 12,700 km across).",
+   "source": "Standard astronomical value.",
+   "approximate": false,
+   "difficulty": 2
+  },
+  {
+   "id": "fermi010",
+   "question": "How far is the Sun from Earth, on average?",
+   "answer": 150000000.0,
+   "unit": "km",
+   "decompose_hint": "Light takes ~8.3 min: 300,000 km/s × 500 s.",
+   "source": "1 astronomical unit ≈ 149.6 million km.",
+   "approximate": false,
+   "difficulty": 2
+  },
+  {
+   "id": "fermi011",
+   "question": "What is the circumference of Earth at the equator?",
+   "answer": 40075,
+   "unit": "km",
+   "decompose_hint": "The metre was originally defined so that pole-to-equator = 10,000 km.",
+   "source": "Standard value.",
+   "approximate": false,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi012",
+   "question": "How tall is Mount Everest?",
+   "answer": 8849,
+   "unit": "m",
+   "decompose_hint": "Jets cruise at ~10–11 km.",
+   "source": "2020 China–Nepal survey: 8,848.86 m.",
+   "approximate": false,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi013",
+   "question": "How many litres of water are in an Olympic swimming pool?",
+   "answer": 2500000.0,
+   "unit": "litres",
+   "decompose_hint": "50 m × 25 m × 2 m deep. 1 m³ = 1,000 L.",
+   "source": "Nominal value for the minimum 2 m depth. Approximate.",
+   "approximate": true,
+   "difficulty": 2
+  },
+  {
+   "id": "fermi014",
+   "question": "How many steps does an adult take to walk 1 km?",
+   "answer": 1300,
+   "unit": "steps",
+   "decompose_hint": "Stride ~0.75 m.",
+   "source": "Typical adult stride, 0.7–0.8 m. Approximate (range 1,200–1,450).",
+   "approximate": true,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi015",
+   "question": "How many words are in a typical 300-page novel?",
+   "answer": 90000,
+   "unit": "words",
+   "decompose_hint": "~300 words per page × 300 pages.",
+   "source": "Publishing rule of thumb, 250–350 words/page. Approximate.",
+   "approximate": true,
+   "difficulty": 2
+  },
+  {
+   "id": "fermi016",
+   "question": "How many sheets of standard 80 g/m² A4 paper weigh 1 kg?",
+   "answer": 200,
+   "unit": "sheets",
+   "decompose_hint": "An A4 sheet is 1/16 m², so 80/16 = 5 g per sheet.",
+   "source": "Exact from paper spec (A4 = 1/16 m²).",
+   "approximate": false,
+   "difficulty": 3
+  },
+  {
+   "id": "fermi017",
+   "question": "How many grains of long-grain rice are in 1 kg?",
+   "answer": 50000,
+   "unit": "grains",
+   "decompose_hint": "A grain weighs ~0.02 g.",
+   "source": "Typical grain mass ~0.02–0.025 g. Approximate (40k–50k).",
+   "approximate": true,
+   "difficulty": 3
+  },
+  {
+   "id": "fermi018",
+   "question": "How many litres of blood are in an adult's body?",
+   "answer": 5,
+   "unit": "litres",
+   "decompose_hint": "About 7–8% of body mass.",
+   "source": "Standard physiology, ~4.5–5.5 L. Approximate.",
+   "approximate": true,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi019",
+   "question": "How many bones are in an adult human skeleton?",
+   "answer": 206,
+   "unit": "bones",
+   "decompose_hint": "Hands and feet alone have over 100.",
+   "source": "Standard anatomy.",
+   "approximate": false,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi020",
+   "question": "How many hairs are on a typical human scalp?",
+   "answer": 100000,
+   "unit": "hairs",
+   "decompose_hint": "Scalp ~600 cm² × ~170 hairs/cm².",
+   "source": "Commonly cited ~100,000 (varies 80k–150k). Approximate.",
+   "approximate": true,
+   "difficulty": 2
+  },
+  {
+   "id": "fermi021",
+   "question": "How many member states does the United Nations have?",
+   "answer": 193,
+   "unit": "countries",
+   "decompose_hint": "Count by continent: Africa has ~54.",
+   "source": "UN official count.",
+   "approximate": false,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi022",
+   "question": "How old is the universe?",
+   "answer": 13800000000.0,
+   "unit": "years",
+   "decompose_hint": "Earth is ~4.5 billion years old, about 1/3 of that.",
+   "source": "Planck mission estimate, 13.8 ± 0.02 billion years. Approximate.",
+   "approximate": true,
+   "difficulty": 2
+  },
+  {
+   "id": "fermi023",
+   "question": "What is the speed of sound in air at about 20 °C?",
+   "answer": 343,
+   "unit": "m/s",
+   "decompose_hint": "Count seconds between lightning and thunder: ~3 s per km.",
+   "source": "Standard physics value.",
+   "approximate": false,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi024",
+   "question": "How long does sunlight take to reach Earth?",
+   "answer": 499,
+   "unit": "seconds",
+   "decompose_hint": "150 million km ÷ 300,000 km/s.",
+   "source": "≈ 8 min 19 s.",
+   "approximate": false,
+   "difficulty": 2
+  },
+  {
+   "id": "fermi025",
+   "question": "How long is Canada's coastline?",
+   "answer": 243000,
+   "unit": "km",
+   "decompose_hint": "Arctic archipelago islands add a lot of coast.",
+   "source": "Government of Canada / CIA Factbook: ~243,000 km, the world's longest. Approximate.",
+   "approximate": true,
+   "difficulty": 3
+  },
+  {
+   "id": "fermi026",
+   "question": "How far is it by road from Ottawa to Toronto?",
+   "answer": 450,
+   "unit": "km",
+   "decompose_hint": "~4.5 h at ~100 km/h.",
+   "source": "Typical Hwy 401/416 route, ~450 km. Approximate.",
+   "approximate": true,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi027",
+   "question": "How many McDonald's restaurants are there worldwide?",
+   "answer": 43000,
+   "unit": "restaurants",
+   "decompose_hint": "The US has ~13,500, roughly a third of the total.",
+   "source": "McDonald's annual reports: ~41,800 (2023) to ~43,500 (2024). Approximate.",
+   "approximate": true,
+   "difficulty": 2
+  },
+  {
+   "id": "fermi028",
+   "question": "How many smartphones are shipped worldwide each year?",
+   "answer": 1200000000.0,
+   "unit": "phones",
+   "decompose_hint": "~8B people, ~4.5–5B smartphone users, replaced every ~3–4 years.",
+   "source": "IDC and Counterpoint: ~1.2 billion (2023–24). Approximate.",
+   "approximate": true,
+   "difficulty": 2
+  },
+  {
+   "id": "fermi029",
+   "question": "How much does a typical mid-size car weigh?",
+   "answer": 1500,
+   "unit": "kg",
+   "decompose_hint": "About 20 adults.",
+   "source": "Typical sedan curb weight, 1,300–1,600 kg. Approximate.",
+   "approximate": true,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi030",
+   "question": "How many litres of air does an adult breathe in a day at rest?",
+   "answer": 11000,
+   "unit": "litres",
+   "decompose_hint": "~0.5 L per breath × ~15 breaths/min × 1,440 min.",
+   "source": "Commonly cited 7–11k L/day at rest. Approximate.",
+   "approximate": true,
+   "difficulty": 3
+  },
+  {
+   "id": "fermi031",
+   "question": "How much is Canada's annual GDP, in Canadian dollars?",
+   "answer": 3000000000000.0,
+   "unit": "CAD",
+   "decompose_hint": "~41M people × ~C$73k per person.",
+   "source": "Statistics Canada: nominal GDP ~C$3 trillion (2023–24). Approximate.",
+   "approximate": true,
+   "difficulty": 3
+  },
+  {
+   "id": "fermi032",
+   "question": "How many students are enrolled at the University of Ottawa?",
+   "answer": 49000,
+   "unit": "students",
+   "decompose_hint": "Ottawa metro ~1.5M. Large Canadian universities run 30–70k.",
+   "source": "uOttawa reports ~49,000 students (recent years). Approximate.",
+   "approximate": true,
+   "difficulty": 2
+  },
+  {
+   "id": "fermi033",
+   "question": "How fast does light travel?",
+   "answer": 300000,
+   "unit": "km/s",
+   "decompose_hint": "It goes around Earth ~7.5 times in a second.",
+   "source": "299,792 km/s (exact by definition of the metre).",
+   "approximate": false,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi034",
+   "question": "How many minutes will you spend brushing your teeth in a lifetime (twice a day, 2 min, 80 years)?",
+   "answer": 116800,
+   "unit": "minutes",
+   "decompose_hint": "4 min × 365 × 80.",
+   "source": "Exact arithmetic on the stated assumptions.",
+   "approximate": false,
+   "difficulty": 1
+  },
+  {
+   "id": "fermi035",
+   "question": "How many piano keys are on a standard piano?",
+   "answer": 88,
+   "unit": "keys",
+   "decompose_hint": "7 full octaves plus a few extra keys.",
+   "source": "Standard modern piano.",
+   "approximate": false,
+   "difficulty": 1
+  }
+ ],
+ "aut": [
+  {
+   "id": "aut001",
+   "object": "brick",
+   "rare_examples": [
+    "Doorstop for a dramatic entrance",
+    "Paperweight for an outdoor study session",
+    "Grind it into red pigment for paint",
+    "Heat it and wrap it in a towel as a bed warmer",
+    "Hollow out a hole as a secret stash"
+   ]
+  },
+  {
+   "id": "aut002",
+   "object": "paperclip",
+   "rare_examples": [
+    "SIM-card ejector",
+    "Zipper pull replacement",
+    "Tiny sculpture or chain-mail link",
+    "Bookmark that clips to a single line",
+    "Reset-button presser"
+   ]
+  },
+  {
+   "id": "aut003",
+   "object": "newspaper",
+   "rare_examples": [
+    "Fire starter log (rolled and soaked)",
+    "Shoe dryer (stuffed inside wet boots)",
+    "Papier-mâché mask",
+    "Glass-cleaning cloth (no streaks)",
+    "Seed-starting pots"
+   ]
+  },
+  {
+   "id": "aut004",
+   "object": "shoe",
+   "rare_examples": [
+    "Planter for herbs",
+    "Phone amplifier (put the phone in the toe)",
+    "Hammer for a nail",
+    "Measuring unit for a room",
+    "Wine-bottle cork pusher (tap the bottle in a shoe on a wall)"
+   ]
+  },
+  {
+   "id": "aut005",
+   "object": "car tire",
+   "rare_examples": [
+    "Swing",
+    "Sled-pull training weight",
+    "Raised garden bed",
+    "Sledgehammer training target",
+    "Ottoman with a cushion on top"
+   ]
+  },
+  {
+   "id": "aut006",
+   "object": "spoon",
+   "rare_examples": [
+    "Catapult arm",
+    "Mirror for checking your teeth",
+    "Cooling a bag under the eyes (cold spoon)",
+    "Plant marker",
+    "Garlic peeler (scrape)"
+   ]
+  },
+  {
+   "id": "aut007",
+   "object": "bucket",
+   "rare_examples": [
+    "Drum",
+    "Stool",
+    "Phone speaker amplifier",
+    "Mini ice bath for hands and feet",
+    "Rain gauge"
+   ]
+  },
+  {
+   "id": "aut008",
+   "object": "umbrella",
+   "rare_examples": [
+    "Reaching tool for things under the bed",
+    "Photography light diffuser",
+    "Tent frame",
+    "Drying rack (opened, upside down)",
+    "Pretend sword for drills"
+   ]
+  },
+  {
+   "id": "aut009",
+   "object": "sock",
+   "rare_examples": [
+    "Dust mitt",
+    "Phone sleeve",
+    "Draft stopper (filled with rice)",
+    "Heat pack (rice, microwaved)",
+    "Puppet for a presentation icebreaker"
+   ]
+  },
+  {
+   "id": "aut010",
+   "object": "coffee mug",
+   "rare_examples": [
+    "Pencil holder",
+    "Mini herb pot",
+    "Mould for a mug cake",
+    "Wax mould for a candle",
+    "Dice cup for board games"
+   ]
+  },
+  {
+   "id": "aut011",
+   "object": "tennis ball",
+   "rare_examples": [
+    "Back massage roller",
+    "Chair-leg floor protector",
+    "Door-knob bumper",
+    "Dryer ball to fluff clothes",
+    "Car-parking guide hanging from the garage ceiling"
+   ]
+  },
+  {
+   "id": "aut012",
+   "object": "plastic bottle",
+   "rare_examples": [
+    "Bird feeder",
+    "Funnel (cut the top off)",
+    "Drip irrigation for a plant",
+    "Bottle-rocket body",
+    "Rolling pin in a pinch"
+   ]
+  },
+  {
+   "id": "aut013",
+   "object": "rubber band",
+   "rare_examples": [
+    "Jar-opening grip",
+    "Keep a cutting board from sliding",
+    "Mark the liquid level in a paint can",
+    "Hold a phone to a bike handlebar",
+    "Stop a hanger from slipping clothes"
+   ]
+  },
+  {
+   "id": "aut014",
+   "object": "old CD",
+   "rare_examples": [
+    "Bird deterrent (reflective)",
+    "Coaster",
+    "Rainbow prism on a wall",
+    "Sundial face",
+    "Emergency signal mirror"
+   ]
+  },
+  {
+   "id": "aut015",
+   "object": "belt",
+   "rare_examples": [
+    "Yoga strap for hamstring stretches",
+    "Luggage strap",
+    "Tourniquet-style tie (non-medical)",
+    "Cable organiser",
+    "Pet leash in an emergency"
+   ]
+  },
+  {
+   "id": "aut016",
+   "object": "pencil",
+   "rare_examples": [
+    "Zipper lubricant (graphite)",
+    "Hair stick",
+    "Roll paint tubes with it to squeeze out the rest",
+    "Plant stake",
+    "Rubbing tool for copying textures"
+   ]
+  },
+  {
+   "id": "aut017",
+   "object": "ladder",
+   "rare_examples": [
+    "Bookshelf (leaned on a wall)",
+    "Pot rack hung from the ceiling",
+    "Towel rack",
+    "Agility drill on the ground",
+    "Trellis for climbing plants"
+   ]
+  },
+  {
+   "id": "aut018",
+   "object": "expired credit card",
+   "rare_examples": [
+    "Ice scraper",
+    "Guitar pick",
+    "Spreading putty or glue",
+    "Pull out a splinter or a bee stinger",
+    "Cable winder"
+   ]
+  },
+  {
+   "id": "aut019",
+   "object": "towel",
+   "rare_examples": [
+    "Resistance band for rows",
+    "Sliders on a smooth floor (core work)",
+    "Draft blocker",
+    "Emergency sling",
+    "Knee pad for floor work"
+   ]
+  },
+  {
+   "id": "aut020",
+   "object": "shoelace",
+   "rare_examples": [
+    "Measuring tool (mark lengths)",
+    "Bracelet",
+    "Hang a key around the neck",
+    "Bow drill string for making fire",
+    "Tie a tent fly or tarp"
+   ]
+  },
+  {
+   "id": "aut021",
+   "object": "ice cube tray",
+   "rare_examples": [
+    "Jewellery or screw organiser",
+    "Paint palette",
+    "Freeze herbs in olive oil",
+    "Seed-starting tray",
+    "Portion pesto or coffee cubes"
+   ]
+  },
+  {
+   "id": "aut022",
+   "object": "mirror",
+   "rare_examples": [
+    "Bounce sunlight into a dark room",
+    "Signalling at a distance",
+    "Check your posture during drills",
+    "Periscope part",
+    "Tray for candles"
+   ]
+  },
+  {
+   "id": "aut023",
+   "object": "toothbrush",
+   "rare_examples": [
+    "Grout cleaner",
+    "Clean a keyboard",
+    "Brush eyebrows",
+    "Clean shoe soles",
+    "Paint splatter effect"
+   ]
+  },
+  {
+   "id": "aut024",
+   "object": "cardboard box",
+   "rare_examples": [
+    "Standing-desk riser",
+    "Cat house",
+    "Solar cooker (lined with foil)",
+    "Sledding board",
+    "Prototype of a product idea"
+   ]
+  },
+  {
+   "id": "aut025",
+   "object": "chair",
+   "rare_examples": [
+    "Step platform for step-ups",
+    "Dip station",
+    "Easel",
+    "Drying rack",
+    "Balance aid for single-leg work"
+   ]
+  },
+  {
+   "id": "aut026",
+   "object": "key",
+   "rare_examples": [
+    "Box cutter for tape",
+    "Pendulum (on a string)",
+    "Fishing weight",
+    "Scratch tool for marking metal",
+    "Bottle opener"
+   ]
+  },
+  {
+   "id": "aut027",
+   "object": "balloon",
+   "rare_examples": [
+    "Mould for a papier-mâché bowl",
+    "Static electricity demo",
+    "Protective cover for a phone in rain",
+    "Party ice pack (filled with water and frozen)",
+    "Air-pressure sensor (watch it shrink in the cold)"
+   ]
+  },
+  {
+   "id": "aut028",
+   "object": "deck of cards",
+   "rare_examples": [
+    "Workout dice (suit = exercise, number = reps)",
+    "Shim for a wobbly table",
+    "Bookmarks",
+    "Random decision maker",
+    "Memory palace training"
+   ]
+  },
+  {
+   "id": "aut029",
+   "object": "egg carton",
+   "rare_examples": [
+    "Fire starters (with lint and wax)",
+    "Paint palette",
+    "Seed starter",
+    "Sound damping on a wall",
+    "Small-parts sorter"
+   ]
+  },
+  {
+   "id": "aut030",
+   "object": "rope",
+   "rare_examples": [
+    "Battle-rope conditioning",
+    "Clothesline",
+    "Lasso for a game",
+    "Measuring distance outdoors",
+    "Hammock (knotted)"
+   ]
+  },
+  {
+   "id": "aut031",
+   "object": "frying pan",
+   "rare_examples": [
+    "Gong or alarm",
+    "Mirror (polished stainless)",
+    "Panini press (weight on top)",
+    "Weight for wrist curls",
+    "Clean the bottom to see your reflection"
+   ]
+  },
+  {
+   "id": "aut032",
+   "object": "hardcover book",
+   "rare_examples": [
+    "Laptop riser",
+    "Press flowers",
+    "Hollow it out as a secret safe",
+    "Door wedge",
+    "Platform for calf raises"
+   ]
+  },
+  {
+   "id": "aut033",
+   "object": "binder clip",
+   "rare_examples": [
+    "Cable holder at the desk edge",
+    "Phone stand",
+    "Chip-bag clip",
+    "Razor guard",
+    "Keep toothpaste rolled up"
+   ]
+  }
+ ],
+ "scamper": [
+  {
+   "id": "scamper001",
+   "title": "Campus coffee cart",
+   "mode": "scamper",
+   "lenses": [
+    "S",
+    "C",
+    "E"
+   ],
+   "prompt": "Use the lenses to redesign a coffee cart outside the business school.",
+   "example_ideas": [
+    "Substitute cups with a deposit-mug scheme",
+    "Combine coffee with a 10-minute flashcard quiz",
+    "Eliminate the line: pre-order by text, pick up in 60 s"
+   ]
+  },
+  {
+   "id": "scamper002",
+   "title": "Library study-room booking",
+   "mode": "scamper",
+   "lenses": [
+    "M",
+    "P",
+    "R"
+   ],
+   "prompt": "Improve how students book group study rooms.",
+   "example_ideas": [
+    "Magnify: 15-min micro-bookings during exams",
+    "Put to other use: empty rooms become nap pods",
+    "Reverse: rooms book you, matched by course schedule"
+   ]
+  },
+  {
+   "id": "scamper003",
+   "title": "Gym membership",
+   "mode": "scamper",
+   "lenses": [
+    "A",
+    "E",
+    "R"
+   ],
+   "prompt": "Rethink a student gym membership.",
+   "example_ideas": [
+    "Adapt a ClassPass model to the campus gym",
+    "Eliminate contracts: pay per visit, capped monthly",
+    "Reverse: get paid (credits) for consistent attendance"
+   ]
+  },
+  {
+   "id": "scamper004",
+   "title": "Textbook",
+   "mode": "scamper",
+   "lenses": [
+    "S",
+    "C",
+    "P"
+   ],
+   "prompt": "Rethink the university textbook.",
+   "example_ideas": [
+    "Substitute chapters with 5-min problem videos",
+    "Combine with a peer marketplace for notes",
+    "Put to other use: used books become exam cheat-sheet kits"
+   ]
+  },
+  {
+   "id": "scamper005",
+   "title": "Alarm clock",
+   "mode": "scamper",
+   "lenses": [
+    "C",
+    "M",
+    "E"
+   ],
+   "prompt": "Design an alarm clock for a disciplined student.",
+   "example_ideas": [
+    "Combine with a sunrise lamp and a cold-water reminder",
+    "Magnify the consequence: it donates $1 to a rival's charity if you snooze",
+    "Eliminate the screen entirely"
+   ]
+  },
+  {
+   "id": "scamper006",
+   "title": "Food truck",
+   "mode": "scamper",
+   "lenses": [
+    "A",
+    "P",
+    "R"
+   ],
+   "prompt": "A food truck with low sales at lunch.",
+   "example_ideas": [
+    "Adapt the airline 'dynamic pricing' model",
+    "Put to other use: becomes a late-night study café",
+    "Reverse: customers cook, the truck supplies the grill"
+   ]
+  },
+  {
+   "id": "scamper007",
+   "title": "Backpack",
+   "mode": "scamper",
+   "lenses": [
+    "S",
+    "C",
+    "M"
+   ],
+   "prompt": "Improve the student backpack.",
+   "example_ideas": [
+    "Substitute zips with magnetic closures",
+    "Combine with a portable desk surface",
+    "Magnify the hip belt to carry weight for training walks"
+   ]
+  },
+  {
+   "id": "scamper008",
+   "title": "Exam season",
+   "mode": "constraint",
+   "lenses": [],
+   "prompt": "You have $0 and 7 days. Create a product or service that helps 50 classmates during exams. List 6 ideas, then pick one and write a 1-line pitch.",
+   "example_ideas": [
+    "Group mock-exam nights with past papers",
+    "Accountability buddy matching via a group chat",
+    "Summary-sheet swap market"
+   ]
+  },
+  {
+   "id": "scamper009",
+   "title": "Lemonade stand in Ottawa winter",
+   "mode": "constraint",
+   "lenses": [],
+   "prompt": "Sell a cold-weather drink business in January in Ottawa. Six ideas: product, location, pricing, marketing.",
+   "example_ideas": [
+    "Hot cider at the Rideau Canal skateway entrance",
+    "Pay-what-you-want with a charity tie-in",
+    "Hand-warmer + drink combo"
+   ]
+  },
+  {
+   "id": "scamper010",
+   "title": "No-ads launch",
+   "mode": "constraint",
+   "lenses": [],
+   "prompt": "Launch a new energy bar with zero advertising budget. Six channels or tactics.",
+   "example_ideas": [
+    "Sample at campus intramurals",
+    "Partner with the gym front desk",
+    "Recruit 10 student ambassadors paid in product"
+   ]
+  },
+  {
+   "id": "scamper011",
+   "title": "Half the price",
+   "mode": "constraint",
+   "lenses": [],
+   "prompt": "A bike-share costs $4/ride. Cut the price in half without losing money. Six ideas.",
+   "example_ideas": [
+    "Sponsor-branded bikes",
+    "Off-peak pricing",
+    "Subscription bundles with transit passes"
+   ]
+  },
+  {
+   "id": "scamper012",
+   "title": "One-button app",
+   "mode": "constraint",
+   "lenses": [],
+   "prompt": "Design a productivity app with exactly ONE button. What does it do? Six versions.",
+   "example_ideas": [
+    "Starts a 50-min deep-work block and silences everything",
+    "Logs 'distracted' so you can see patterns",
+    "Sends your study partner a check-in"
+   ]
+  },
+  {
+   "id": "scamper013",
+   "title": "Kill the meeting",
+   "mode": "constraint",
+   "lenses": [],
+   "prompt": "A group project team meets 3 h a week and gets little done. Redesign the process with no meetings allowed.",
+   "example_ideas": [
+    "Async 3-line daily updates",
+    "Shared kanban with owners and deadlines",
+    "One 'decision doc' per issue"
+   ]
+  },
+  {
+   "id": "scamper014",
+   "title": "Reverse brainstorm: lose customers",
+   "mode": "reverse",
+   "lenses": [],
+   "prompt": "How could a café lose ALL its student customers in a month? List 6 ways, then flip each into an improvement.",
+   "example_ideas": [
+    "Slow Wi-Fi → guaranteed fast Wi-Fi",
+    "No outlets → outlet at every seat",
+    "Rude staff → staff who learn names"
+   ]
+  },
+  {
+   "id": "scamper015",
+   "title": "Reverse brainstorm: fail the presentation",
+   "mode": "reverse",
+   "lenses": [],
+   "prompt": "How could you guarantee your final presentation fails? List 6 ways, then flip each into a tactic.",
+   "example_ideas": [
+    "Read slides word for word → speak to 3 keywords per slide",
+    "No rehearsal → 2 timed run-throughs",
+    "No hook → open with a striking number"
+   ]
+  },
+  {
+   "id": "scamper016",
+   "title": "Analogy transfer: Formula 1 pit stop",
+   "mode": "analogy",
+   "lenses": [],
+   "prompt": "Formula 1 crews change four tires in ~2 seconds. Transfer 6 principles to a restaurant, hospital or study routine.",
+   "example_ideas": [
+    "Pre-staged tools → mise en place",
+    "One person, one job → role clarity",
+    "Rehearse the routine → drills"
+   ]
+  },
+  {
+   "id": "scamper017",
+   "title": "Analogy transfer: Batman's utility belt",
+   "mode": "analogy",
+   "lenses": [],
+   "prompt": "Batman carries exactly what each mission needs. Apply this idea to 6 business products or habits.",
+   "example_ideas": [
+    "Modular product bundles",
+    "Exam-day kit checklist",
+    "Context-specific phone home screens"
+   ]
+  },
+  {
+   "id": "scamper018",
+   "title": "Subscription-ify",
+   "mode": "scamper",
+   "lenses": [
+    "A",
+    "M",
+    "R"
+   ],
+   "prompt": "Turn a one-time product (a haircut, a textbook or a running shoe) into a subscription.",
+   "example_ideas": [
+    "Haircut pass: unlimited trims every 3 weeks",
+    "Shoe miles plan: new pair every 600 km",
+    "Textbook rental that upgrades to new editions"
+   ]
+  },
+  {
+   "id": "scamper019",
+   "title": "Waste to product",
+   "mode": "scamper",
+   "lenses": [
+    "P",
+    "E",
+    "C"
+   ],
+   "prompt": "A university cafeteria throws out 200 kg of food daily. Create value from it.",
+   "example_ideas": [
+    "Discount 'rescue boxes' at closing via an app",
+    "Compost sold to local gardeners",
+    "Combine with a culinary-class ingredient supply"
+   ]
+  },
+  {
+   "id": "scamper020",
+   "title": "10× the customers",
+   "mode": "constraint",
+   "lenses": [],
+   "prompt": "A campus tutoring service has 20 clients. Get to 200 by next semester with the same 3 tutors.",
+   "example_ideas": [
+    "Group sessions of 10",
+    "Recorded exam-prep packs",
+    "Peer-tutor certification program"
+   ]
+  },
+  {
+   "id": "scamper021",
+   "title": "Remove the core feature",
+   "mode": "scamper",
+   "lenses": [
+    "E",
+    "S",
+    "R"
+   ],
+   "prompt": "A smartphone with no screen. What could it be, and who would buy it?",
+   "example_ideas": [
+    "Voice-only focus phone for deep work",
+    "Kids' safety tracker",
+    "Running companion with audio coaching"
+   ]
+  },
+  {
+   "id": "scamper022",
+   "title": "Elevator wait complaint",
+   "mode": "constraint",
+   "lenses": [],
+   "prompt": "Tenants complain the elevator is slow. Replacing it costs $500k. Six cheap fixes. (Classic: the problem may be perceived wait, not speed.)",
+   "example_ideas": [
+    "Mirrors in the lobby so waiting feels shorter",
+    "Display the arrival countdown",
+    "Stagger tenant start times"
+   ]
+  },
+  {
+   "id": "scamper023",
+   "title": "Merge two industries",
+   "mode": "scamper",
+   "lenses": [
+    "C",
+    "A",
+    "M"
+   ],
+   "prompt": "Combine a gym and a library into one business. Six concepts.",
+   "example_ideas": [
+    "Treadmill desks with audiobook streaming",
+    "'Earn' study-room time with workouts",
+    "Silent strength sessions between study blocks"
+   ]
+  }
+ ]
+}

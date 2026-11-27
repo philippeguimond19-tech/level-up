@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "example": true,
+  "updatedAt": "2026-11-26T21:30:00-05:00",
+  "updatedBy": "Nutrition Systems Designer (TEST FIXTURE)",
+  "approach": "EXAMPLE DATA: generic test fixture for the meal engine. NOT the user's plan. Real goals and foods come from the Nutrition chat.",
+  "goals": {
+    "calories": 2600,
+    "protein_g": 140,
+    "carbs_g": 330,
+    "fat_g": 75,
+    "fiber_g": 35,
+    "sugar_policy": "EXAMPLE ONLY: placeholder text to exercise the sugar_policy field.",
+    "sugarMode": "none",
+    "hydration_l": 3,
+    "tolerancePct": 10,
+    "overrides": {
+      "rest": { "calories": 2300, "carbs_g": 260 },
+      "work": { "hydration_l": 3.5 }
+    }
+  },
+  "fasting": {
+    "enabled": false,
+    "mode": "window",
+    "eatStart": "12:00",
+    "eatEnd": "20:00",
+    "allowDuringFast": ["water", "black coffee", "plain tea"],
+    "preGymException": false,
+    "overrides": {
+      "rest": { "enabled": true }
+    },
+    "notes": "EXAMPLE ONLY: disabled by default; tests flip enabled=true to check the window clamp."
+  },
+  "timing": {
+    "minGapH": 2,
+    "lastMealBeforeBedH": 3,
+    "firstMealAfterRoutine": true,
+    "preGym": { "enabled": true, "minBeforeMin": 30, "maxBeforeMin": 60, "recipeTags": ["pre-gym"], "note": "Example pre-gym slot." },
+    "postGym": { "enabled": true, "withinH": 2, "targetAfterMin": 30, "recipeTags": ["post-gym"] },
+    "slotShares": { "breakfast": 1, "lunch": 1, "dinner": 1, "post-gym": 1.2, "pre-gym": 0.25, "snack": 0.4 }
+  },
+  "ingredients": [
+    { "id": "oats", "name": "Rolled oats", "category": "grain", "unit": "g", "per100g": { "kcal": 379, "protein": 13.2, "carbs": 67.7, "fat": 6.5, "fiber": 10.1, "sugar": 1 }, "inStock": true, "qty": 800, "lowStockAt": 200, "tags": ["no-cook", "portable"] },
+    { "id": "banana", "name": "Banana", "category": "fruit", "unit": "unit", "gramsPerUnit": 118, "per100g": { "kcal": 89, "protein": 1.1, "carbs": 22.8, "fat": 0.3, "fiber": 2.6, "sugar": 12.2 }, "inStock": true, "qty": 5, "lowStockAt": 1, "tags": ["fruit", "quick", "no-cook", "portable"] },
+    { "id": "orange_juice", "name": "Orange juice", "category": "drink", "unit": "ml", "per100g": { "kcal": 45, "protein": 0.7, "carbs": 10.4, "fat": 0.2, "fiber": 0.2, "sugar": 8.4 }, "inStock": true, "qty": 1500, "lowStockAt": 300, "tags": ["fruit", "quick", "pre-gym"] },
+    { "id": "dark_chocolate", "name": "Dark chocolate 70-85%", "category": "sweet", "unit": "g", "per100g": { "kcal": 598, "protein": 7.8, "carbs": 45.9, "fat": 42.6, "fiber": 10.9, "sugar": 24 }, "inStock": true, "qty": 100, "lowStockAt": 20, "tags": ["quick", "portable", "pre-gym"] },
+    { "id": "greek_yogurt", "name": "Greek yogurt, plain", "category": "dairy", "unit": "g", "per100g": { "kcal": 97, "protein": 9, "carbs": 3.9, "fat": 5, "fiber": 0, "sugar": 3.6 }, "inStock": true, "qty": 750, "lowStockAt": 150, "tags": ["protein", "no-cook"] },
+    { "id": "frozen_berries", "name": "Frozen mixed berries", "category": "fruit", "unit": "g", "per100g": { "kcal": 50, "protein": 0.7, "carbs": 12, "fat": 0.3, "fiber": 3, "sugar": 7 }, "inStock": true, "qty": 600, "tags": ["fruit", "no-cook"] },
+    { "id": "chicken_breast", "name": "Chicken breast, cooked", "category": "protein", "unit": "g", "per100g": { "kcal": 165, "protein": 31, "carbs": 0, "fat": 3.6, "fiber": 0, "sugar": 0 }, "inStock": false, "qty": 0, "tags": ["protein"], "shop": { "pack": "~1 kg pack" } },
+    { "id": "white_rice", "name": "White rice, cooked", "category": "grain", "unit": "g", "per100g": { "kcal": 130, "protein": 2.7, "carbs": 28.2, "fat": 0.3, "fiber": 0.4, "sugar": 0.1 }, "inStock": true, "tags": ["batch"] },
+    { "id": "peanut_butter", "name": "Peanut butter", "category": "fat", "unit": "g", "per100g": { "kcal": 588, "protein": 25, "carbs": 20, "fat": 50, "fiber": 6, "sugar": 9 }, "inStock": true, "qty": 400, "lowStockAt": 80, "tags": ["portable"] },
+    { "id": "milk", "name": "Milk 2%", "category": "dairy", "unit": "ml", "per100g": { "kcal": 50, "protein": 3.4, "carbs": 4.8, "fat": 2, "fiber": 0, "sugar": 5 }, "inStock": true, "qty": 2000, "lowStockAt": 500, "tags": [] },
+    { "id": "whole_wheat_wrap", "name": "Whole-wheat wrap", "category": "grain", "unit": "unit", "gramsPerUnit": 60, "per100g": { "kcal": 300, "protein": 9, "carbs": 50, "fat": 7, "fiber": 6, "sugar": 2 }, "inStock": true, "qty": 6, "lowStockAt": 1, "tags": ["portable", "quick"] },
+    { "id": "spinach", "name": "Baby spinach", "category": "vegetable", "unit": "g", "per100g": { "kcal": 23, "protein": 2.9, "carbs": 3.6, "fat": 0.4, "fiber": 2.2, "sugar": 0.4 }, "inStock": true, "tags": ["no-cook"] }
+  ],
+  "recipes": [
+    {
+      "id": "overnight_oats",
+      "name": "Overnight oats with banana",
+      "slots": ["breakfast", "lunch", "snack"],
+      "tags": ["no-cook", "portable", "library", "fruit", "batch"],
+      "ingredients": [ { "id": "oats", "g": 80 }, { "id": "milk", "ml": 250 }, { "id": "banana", "units": 1 }, { "id": "peanut_butter", "g": 15, "optional": true } ],
+      "servings": 1,
+      "scale": { "min": 0.75, "max": 1.5, "step": 0.25 },
+      "prepMin": 5,
+      "steps": ["Mix oats and milk in a jar the night before.", "Refrigerate.", "Slice banana on top in the morning."]
+    },
+    {
+      "id": "oj_dark_choc",
+      "name": "OJ + dark chocolate",
+      "slots": ["pre-gym", "snack"],
+      "tags": ["pre-gym", "quick", "staple", "fruit"],
+      "ingredients": [ { "id": "orange_juice", "ml": 300 }, { "id": "dark_chocolate", "g": 20 } ],
+      "servings": 1,
+      "scale": { "min": 0.5, "max": 1.5, "step": 0.5 },
+      "prepMin": 1,
+      "steps": ["Pour juice.", "Eat chocolate."]
+    },
+    {
+      "id": "chicken_rice_bowl",
+      "name": "Chicken rice bowl",
+      "slots": ["post-gym", "lunch", "dinner"],
+      "tags": ["protein", "batch", "hot"],
+      "ingredients": [ { "id": "chicken_breast", "g": 150 }, { "id": "white_rice", "g": 250 }, { "id": "spinach", "g": 50, "optional": true } ],
+      "servings": 1,
+      "scale": { "min": 0.75, "max": 1.75, "step": 0.25 },
+      "prepMin": 15,
+      "steps": ["Reheat chicken and rice.", "Add spinach."],
+      "batch": { "makesDays": 3, "note": "Cook rice and chicken in bulk." }
+    },
+    {
+      "id": "yogurt_berry_bowl",
+      "name": "Yogurt berry bowl",
+      "slots": ["breakfast", "snack", "post-gym"],
+      "tags": ["no-cook", "quick", "fruit", "protein"],
+      "ingredients": [ { "id": "greek_yogurt", "g": 250 }, { "id": "frozen_berries", "g": 150 }, { "id": "oats", "g": 30, "optional": true } ],
+      "servings": 1,
+      "scale": { "min": 0.5, "max": 1.5, "step": 0.25 },
+      "prepMin": 3,
+      "steps": ["Spoon yogurt into a bowl.", "Top with berries (thawed or frozen)."]
+    }
+  ],
+  "combos": [
+    { "id": "wrap_combo", "name": "Wrap + spread + fruit", "slots": ["lunch", "snack"], "pick": [ { "category": "grain", "tag": "portable", "n": 1 }, { "category": "fat", "g": 20 }, { "category": "fruit", "n": 1 } ] }
+  ],
+  "rules": {
+    "maxPrepMin": { "default": 30, "work": 10, "beforeShift": 5, "library": 10 },
+    "portableOnLibraryDays": true,
+    "portableDuringShift": true,
+    "maxRepeatsPerWeek": 4,
+    "maxRepeatsPerDay": 1,
+    "avoidTags": [],
+    "preferTags": { "training": ["fruit"] },
+    "lowStockDefault": 0,
+    "planHorizonDays": 7
+  },
+  "shoppingNotes": "EXAMPLE ONLY.",
+  "notes": [
+    "EXAMPLE DATA: test fixture for the LEVEL UP meal engine. Numbers are generic placeholders (USDA-style per-100 g values), not a recommendation.",
+    "chicken_breast is out of stock on purpose: the post-gym slot should prefer yogurt_berry_bowl or show 'missing: Chicken breast' and add it to the shopping list."
+  ],
+  "sources": [
+    { "title": "USDA FoodData Central (approximate per-100 g values for the fixture)", "url": "https://fdc.nal.usda.gov/" }
+  ]
+}
