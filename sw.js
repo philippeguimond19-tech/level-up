@@ -2,7 +2,7 @@
    Shell (index.html): NETWORK-FIRST with a 3 s timeout, cache fallback → a new deploy shows on the next open, and the app still opens offline at the gym.
    Fonts: stale-while-revalidate. api.github.com is never cached (sync must always hit the network).
    VERSION is stamped by tools/build.py from the build hash, so every deploy replaces the old cache. */
-const VERSION = 'levelup-22b4107dab';
+const VERSION = 'levelup-8492dd0bd8';
 const SHELL = ['./', './index.html', './manifest.json', './icon.png'];
 
 self.addEventListener('install', e => {

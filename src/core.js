@@ -1,5 +1,5 @@
 /* ===== CORE: utils, dates, units, store, schedule, morning, engine ===== */
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 const KEY = 'lvlup.v1', KEY_PREV = 'lvlup.v1.prev', KEY_ACTIVE = 'lvlup.v1.activeSession';
 const LBK = 0.45359237;
 const $ = (s, r = document) => r.querySelector(s);
@@ -64,7 +64,8 @@ function defaultSettings() {
     incrementOverrideKg: {}, balancePhase: 1, shortRoutine: false, examWeek: false, examWeekUntil: null, deloadUntil: null, lastDeloadAt: null,
     weekdayDefault: { 0: 'off', 1: 'off', 2: 'off', 3: 'off', 4: 'off', 5: 'off', 6: 'off' },
     themeUrl: '', moveArmsToLower: false, fifthLowerSlot: null, haptic: false, rdlUndulation: false, // master: OFF by default (opt-in in Settings)
-    wake: '07:00', bed: '23:00', windDown: '21:00', defaultGymTime: '16:00', workRoutineTime: '13:00', shiftStart: '09:00', shiftEnd: '17:00', installDismissed: false, planHorizon: 14, persist: null };
+    wake: '07:00', bed: '23:00', windDown: '21:00', defaultGymTime: '16:00', workRoutineTime: '13:00', shiftStart: '09:00', shiftEnd: '17:00', installDismissed: false, planHorizon: 14, persist: null,
+    gymByDow: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, baselineDates: [] };
 }
 function ev(title, start, end, kind, locked, note) { return { id: uid(), title, start, end, kind, locked: !!locked, note: note || '' }; }
 /* Public build: no personal schedule is seeded. A real schedule arrives with the synced state (private data repo) or is built in PLAN. */
@@ -84,10 +85,10 @@ function defaultState() {
     settings: defaultSettings(), slots: buildSlots(t),
     schedule: { days: seedDays(), anchor: { date: t, session: 'upper' } },
     daylog: {}, sessions: [], flags: [], gear: {}, notes: {}, runtime: { run: null },
-    reading: defaultReading(), mind: defaultMind(), nutrition: defaultNutrition(), chats: defaultChats() };
+    reading: defaultReading(), mind: defaultMind(), nutrition: defaultNutrition(), chats: defaultChats(), appliedPatches: {} };
 }
 function defaultReading() { return { book: '', log: {} }; }
-function defaultMind() { return { v: 1, dayIndex: 1, streak: 0, bestStreak: 0, freezes: 0, lastDay: null, frozenDays: [], xp: 0, missedQueue: [], seen: {}, pb: {}, dossier: [], results: [], sleepOn: [], cur: null }; }
+function defaultMind() { return { v: 1, dayIndex: 1, streak: 0, bestStreak: 0, freezes: 0, lastDay: null, frozenDays: [], xp: 0, missedQueue: [], seen: {}, pb: {}, dossier: [], results: [], sleepOn: [], cur: null, swap: {}, boss: null }; }
 function defaultNutrition() { return { hubCache: null, pantry: {}, customIngredients: [], log: {}, plans: {}, shopping: { manual: [], checked: {} }, water: {}, prefs: { showMacros: true, libraryToday: {} } }; }
 function defaultChats() { return { items: CHAT_SEED.map(c => Object.assign({ url: '', lastUsed: null, updatedAt: '2026-11-26T00:00:00.000Z' }, c)), hubSeenAt: null }; }
 /* Seed revisions 1–3 were personal-schedule migrations (already applied to every existing state). New states start at SEED_REV. */
@@ -99,6 +100,7 @@ function migrate(st) {
   st.settings = Object.assign(def, st.settings || {});
   ['daylog', 'gear', 'notes'].forEach(k => { if (!st[k]) st[k] = {}; });
   if (!st.flags) st.flags = [];
+  if (!st.appliedPatches || typeof st.appliedPatches !== 'object') st.appliedPatches = {};
   if (!st.runtime) st.runtime = { run: null };
   if (!st.createdDate) st.createdDate = D.today();
   if (!st.schedule.anchor) st.schedule.anchor = { date: st.createdDate || D.today(), session: 'upper' };
@@ -171,10 +173,11 @@ function altSession(date) {
 }
 function getDay(date) {
   const st = S.schedule.days[date], dow = D.dow(date);
-  const base = st ? Object.assign({}, st) : { date, dayType: S.settings.weekdayDefault[dow] || 'off', session: altSession(date), gymTime: S.settings.defaultGymTime, events: [], generated: true };
+  const gd = (S.settings.gymByDow && S.settings.gymByDow[dow]) || S.settings.defaultGymTime;
+  const base = st ? Object.assign({}, st) : { date, dayType: S.settings.weekdayDefault[dow] || 'off', session: altSession(date), gymTime: gd, events: [], generated: true };
   if (base.flex === undefined) base.flex = dow === 0;
   if (!base.flexTime) base.flexTime = '20:30';
-  if (!base.gymTime) base.gymTime = S.settings.defaultGymTime;
+  if (!base.gymTime) base.gymTime = gd;
   if (!base.events) base.events = [];
   if (base.dayType === 'work' && !base.routineTime) base.routineTime = S.settings.workRoutineTime || '12:15';
   return base;
@@ -187,6 +190,58 @@ function reanchor(date, session) {
   S.schedule.anchor = { date, session };
   Object.keys(S.schedule.days).forEach(k => { const d = S.schedule.days[k]; if (k > date && !d.sessionLocked) d.session = altSession(k); });
   materialize(date).session = session;
+}
+/* Settings → per-weekday gym times: re-time stored FUTURE days that were never hand-edited. Returns the number changed. */
+function applyGymDow() {
+  const t = D.today(), G = S.settings.gymByDow || {}; let n = 0;
+  Object.keys(S.schedule.days).forEach(k => { const d = S.schedule.days[k], g = G[D.dow(k)];
+    if (k > t && !d.gymTimeEdited && g && d.gymTime !== g) { d.gymTime = g; n++; } });
+  return n;
+}
+/* --- Private plan patches (hub/patches, private data repo only): {schemaVersion:1, updatedAt, patches:[{id, ops:[…]}]}.
+   Each patch applies once (S.appliedPatches[id]); guards (ifEquals / hand-edited days) skip an op, never the bookkeeping. --- */
+const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/, PATCH_ID_RE = /^[\w-]{1,40}$/;
+const isYmd = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && D.ymd(D.parse(v)) === v;
+const PATCH_KEYS = {
+  workRoutineTime: v => HHMM_RE.test(v), shiftStart: v => HHMM_RE.test(v), shiftEnd: v => HHMM_RE.test(v), defaultGymTime: v => HHMM_RE.test(v),
+  gymByDow: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every(k => /^[0-6]$/.test(k) && (v[k] === '' || HHMM_RE.test(v[k]))),
+  baselineDates: v => Array.isArray(v) && v.length <= 60 && v.every(isYmd)
+};
+function patchDocOk(doc) { return !!doc && typeof doc === 'object' && doc.schemaVersion === 1 && typeof doc.updatedAt === 'string' && /^\d{4}-\d\d-\d\dT/.test(doc.updatedAt) && !isNaN(Date.parse(doc.updatedAt)) && Array.isArray(doc.patches); }
+function applyPatchOp(op) {
+  if (!op || typeof op !== 'object') return 0;
+  if (op.op === 'setDay') {
+    if (!isYmd(op.date) || !['gymTime', 'routineTime'].includes(op.field) || !HHMM_RE.test(op.value) || !HHMM_RE.test(op.ifEquals)) return 0;
+    const st = S.schedule.days[op.date];
+    if (op.field === 'gymTime' && st && st.gymTimeEdited) return 0;
+    if (getDay(op.date)[op.field] !== op.ifEquals || op.value === op.ifEquals) return 0;
+    materialize(op.date)[op.field] = op.value; return 1;
+  }
+  if (op.op === 'setEvent') {
+    if (!isYmd(op.date) || typeof op.id !== 'string' || !['note', 'title', 'start', 'end'].includes(op.field) || typeof op.value !== 'string' || op.value.length > 120 || typeof op.ifEquals !== 'string') return 0;
+    if ((op.field === 'start' || op.field === 'end') && !HHMM_RE.test(op.value)) return 0;
+    const st = S.schedule.days[op.date], e = st && Array.isArray(st.events) ? st.events.find(x => x && x.id === op.id) : null;
+    if (!e || (e[op.field] == null ? '' : e[op.field]) !== op.ifEquals || op.value === op.ifEquals) return 0;
+    e[op.field] = op.value; if (op.field === 'start') st.events.sort((a, b) => hm2m(a.start) - hm2m(b.start)); return 1;
+  }
+  if (op.op === 'setSetting') {
+    const chk = PATCH_KEYS[op.key]; if (!chk || !chk(op.value)) return 0;
+    if ('ifEquals' in op && JSON.stringify(S.settings[op.key]) !== JSON.stringify(op.ifEquals)) return 0;
+    const v = op.key === 'gymByDow' ? Object.assign({ 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, op.value) : clone(op.value);
+    if (JSON.stringify(S.settings[op.key]) === JSON.stringify(v)) return 0;
+    S.settings[op.key] = v; return 1;
+  }
+  return 0;   // unknown ops are ignored
+}
+function applyPatches(doc) {
+  if (!patchDocOk(doc)) return 0;
+  const AP = S.appliedPatches = S.appliedPatches || {}; let n = 0;
+  doc.patches.forEach(p => {
+    if (!p || typeof p.id !== 'string' || !PATCH_ID_RE.test(p.id) || !Array.isArray(p.ops) || AP[p.id]) return;
+    p.ops.forEach(op => { n += applyPatchOp(op); });
+    AP[p.id] = iso();
+  });
+  return n;
 }
 function fuelRule(day) {
   if (day.session === 'rest') return { k: 'FUEL', v: 'No coffee after 14:00', coffee: false, txt: 'Rest day. Last coffee by 14:00.' };
@@ -201,17 +256,22 @@ function hasPresentation(day) { return day.events.some(e => /PRESENTATION/i.test
 /* --- Morning (full routine every day: 07:15 on off days, AFTER WORK at day.routineTime on work days) --- */
 const HOLD_CAP_S = 30, LIFT_SOON_MIN = 120, CAP_CUE = 'Lifting soon — keep holds short';
 function isWork(day) { return day.dayType === 'work'; }
-function routineMins() { return S.settings.shortRoutine ? 35 : 60; }
+/* trip-home days: Block 0 (3 min, at work) + trip home as Block 1 (20 min) → 56; every other day 60; short version 35 */
+function routineMins(day) { return S.settings.shortRoutine ? 35 : day && tripHome(day) ? 56 : 60; }
 function routineStart(day) { return isWork(day) ? (day.routineTime || S.settings.workRoutineTime || '12:15') : S.settings.wake; }
-function routineEnd(day) { return m2hm(hm2m(routineStart(day)) + routineMins()); }
+function routineEnd(day) { return m2hm(hm2m(routineStart(day)) + routineMins(day)); }
 function shiftEnd() { return S.settings.shiftEnd || '17:00'; }
 function shiftStart() { return S.settings.shiftStart || '09:00'; }
+/* the day's lift comes BEFORE the routine (e.g. gym right after a class, routine later) */
+function gymFirst(day) { return day.session !== 'rest' && !!day.gymTime && !!routineStart(day) && hm2m(day.gymTime) < hm2m(routineStart(day)); }
+/* trip-home variant: the routine starts right after the shift (≤30 min) → Block 0 at work, Block 1 = the trip home */
+function tripHome(day) { return isWork(day) && hm2m(routineStart(day)) - hm2m(shiftEnd()) <= 30; }
 const hh = t => String(t || '').slice(0, 2);
-/* gym starts within 2 h after the routine ends → Block 4 static holds capped (dynamic emphasis) */
+/* gym starts within 2 h AFTER the routine ends → Block 4 static holds capped (dynamic emphasis); a gym before the routine never caps */
 function liftSoon(day) {
   if (day.session === 'rest') return false;
-  const g = hm2m(day.gymTime), s0 = hm2m(routineStart(day)), e = s0 + routineMins();
-  return g >= s0 && g - e <= LIFT_SOON_MIN;
+  const g = hm2m(day.gymTime), e = hm2m(routineStart(day)) + routineMins(day);
+  return g >= hm2m(routineStart(day)) && g - e <= LIFT_SOON_MIN;   // a gym that starts during or ≤2 h after the routine
 }
 function microItems(date) {
   const day = getDay(date);
@@ -222,9 +282,10 @@ function afterWorkText(t) { return typeof t === 'string' ? t.replace(/tonight's/
 function morningItems(date) {
   const day = getDay(date), st = S.settings;
   const sess = day.session === 'lower' ? 'lower' : 'upper';
-  const short = st.shortRoutine, aw = isWork(day), cap = liftSoon(day);
-  const start = hm2m(routineStart(day));
+  const short = st.shortRoutine, aw = isWork(day), trip = tripHome(day), cap = liftSoon(day);
+  const start = hm2m(routineStart(day)), mode = peekLog(date).tripMode === 'bike' ? 'bike' : 'walk';
   return MORNING.filter(i => {
+    if (i.only && i.only !== (trip ? 'trip' : 'notrip')) return false;
     if (i.phase && i.phase !== st.balancePhase) return false;
     if (i.sess && i.sess !== sess) return false;
     if (short && (i.b === 2 || i.b === 4)) return false;
@@ -232,6 +293,7 @@ function morningItems(date) {
   }).map(i => {
     const o = Object.assign({}, i);
     if (i.textBySession && i.textBySession[sess]) o.text = i.textBySession[sess];
+    if (i.textByMode) o.text = i.textByMode[mode];
     if (i.durBySession && i.durBySession[sess]) o.dur = i.durBySession[sess];
     if (i.secsBySession && i.secsBySession[sess] != null) o.secs = i.secsBySession[sess];
     if (i.cuesBySession && i.cuesBySession[sess]) o.cues = i.cuesBySession[sess].concat(i.cues);
@@ -240,6 +302,10 @@ function morningItems(date) {
       Object.keys(i.aw).forEach(k => { if (k !== 'cuesPre' && k !== 'sunsetCue') o[k] = i.aw[k]; });
       if (i.aw.cuesPre) o.cues = i.aw.cuesPre.concat(o.cues || []);
       if (i.aw.sunsetCue && start >= hm2m('14:30')) o.cues = [i.aw.sunsetCue].concat(o.cues || []);
+    }
+    if (trip && i.trip) {
+      Object.keys(i.trip).forEach(k => { if (k !== 'cuesPre') o[k] = i.trip[k]; });
+      if (i.trip.cuesPre) o.cues = i.trip.cuesPre.concat(o.cues || []);
     }
     if (cap && i.cap) { o.text = i.cap.text || o.text; o.dur = i.cap.dur; o.secs = i.cap.secs; o.holdCap = HOLD_CAP_S; o.capCue = CAP_CUE;
       o.cues = [CAP_CUE].concat(i.cap.cues || [], (o.cues || []).filter(c => !/45–60 s|≤30 s/.test(c))); }

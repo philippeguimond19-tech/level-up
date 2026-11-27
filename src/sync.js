@@ -210,7 +210,7 @@ const SyncMgr = {
     } else if (this.remotes().length) this.queue(0);
     this.pendingPush = false;
     await this.refreshHub();
-    ClaudeDb.watchHub('nutrition', r => { if (nutApplyHub(r.data, 'claudeDb')) { Store.save(); render(); } });
+    ClaudeDb.watchHub('nutrition', r => { const rd = this.recDoc, d = rd ? nutMergeRecipes(r.data, rd) : r.data; if (nutApplyHub(d, 'claudeDb', { merged: !!rd })) { Store.save(); render(); } });
     ClaudeDb.watchHub('chats', r => { const m = mergeChats(S.chats.items, r.data); if (JSON.stringify(m) !== JSON.stringify(S.chats.items)) { S.chats.items = m; Store.save(); if (UI.tab === 'chats') render(); } });
   },
   queue(ms) {
@@ -251,11 +251,22 @@ const SyncMgr = {
   },
   async refreshHub0(manual) {
     let changed = false;
-    const nuts = (await this.readHubAll('nutrition')).sort((x, y) => String(y.updatedAt).localeCompare(String(x.updatedAt)));
-    for (const r of nuts) { if (nutValidate(r.data).ok) { changed = nutApplyHub(r.data, r.source) || changed; break; } else nutApplyHub(r.data, r.source); }
+    const newest = a => a.sort((x, y) => String(y.updatedAt).localeCompare(String(x.updatedAt)));
+    const recs = newest((await this.readHubAll('nutrition_recipes')).filter(r => nutValidateRecipes(r.data).ok));
+    const rd = this.recDoc = recs.length ? recs[0].data : null, o = { merged: !!rd };
+    const nuts = newest(await this.readHubAll('nutrition'));
+    for (const r of nuts) { const d = rd ? nutMergeRecipes(r.data, rd) : r.data; if (nutValidate(d, o).ok) { changed = nutApplyHub(d, r.source, o) || changed; break; } else nutApplyHub(d, r.source, o); }
     if (manual && !nuts.length && this.remotes().length) toast('NO hub/nutrition YET');
     const chats = await this.readHubAll('chats');
     chats.forEach(r => { const m = mergeChats(S.chats.items, r.data); if (JSON.stringify(m) !== JSON.stringify(S.chats.items)) { S.chats.items = m; changed = true; } });
+    // private plan patches: only after this session has read the remote state (never on a failed pull)
+    if (this.pulled && GitHub.on && GitHub.pulledOk) {   // the PRIVATE data repo only (never the shared Claude db)
+      let r = null; try { r = await GitHub.readHub('patches'); } catch (e) {}
+      const ps = r && patchDocOk(r.data) ? [r] : [];
+      if (ps.length) { const before = Object.keys(S.appliedPatches || {}).length, n = applyPatches(ps[0].data);
+        if (n > 0) toast('APPLIED ' + n + ' PLAN UPDATES');
+        if (n > 0 || Object.keys(S.appliedPatches).length !== before) changed = true; }
+    }
     S.chats.hubSeenAt = iso(); this.lastHubAt = iso();
     if (changed) { Store.save(); render(); }
     return changed;

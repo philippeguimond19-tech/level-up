@@ -1,42 +1,55 @@
 /* ===== CONTENT DATA (from research 01 §B, 05, 02, 03) ===== */
 const BLOCKS = [
-  {n:0, name:'WAKE & PRIME', mins:5},
-  {n:1, name:'OUTDOOR LIGHT + GOATA GAIT', mins:22, shortMins:15},
+  {n:0, name:'WAKE & PRIME', mins:5, awMins:3},
+  {n:1, name:'OUTDOOR LIGHT + GOATA GAIT', mins:22, shortMins:15, awMins:20, awShortMins:15,
+    note:'Windchill ≥−20 °C: normal · −21 to −27: 10–15 min, skin covered, stands indoors · ≤−28: 10 min max or stay in',
+    awNote:'Trip under 15 min → add a loop to reach 15–20 min · Windchill ≥−20 °C: normal · −21 to −27: 10–15 min, skin covered, stands indoors · ≤−28: 10 min max or stay in · Bike: winter tires, front + rear lights, reflective layer, brake early, watch snowbanks'},
   {n:2, name:'FEET & FLOOR', mins:10, note:'Barefoot on the mat. GOATA-inspired groundwork.'},
   {n:3, name:'BALANCE', mins:12},
   {n:4, name:'MOBILITY', mins:6},
   {n:5, name:'MIND & INTENT', mins:5}
 ];
 
-/* show: phase (1|2), sess ('upper'|'lower') ; secs = guided timer; shortSecs used in 35-min version */
+/* show: phase (1|2), sess ('upper'|'lower'), only ('trip' = trip-home days only | 'notrip' = every other day) ; secs = guided timer; shortSecs used in 35-min version
+   aw = overrides on every work day (routine after the shift). trip = overrides on trip-home days (tripHome(day): routine starts ≤30 min after the shift):
+   Block 0 runs at work, Block 1 IS the trip home (textByMode walk|bike, from the day log), Blocks 2–5 at home. */
 const MORNING = [
   // Block 0
-  {id:'b0_up', b:0, text:'Get up at the alarm; lights on full brightness', dur:'1 min', secs:60,
+  {id:'b0_up', b:0, only:'notrip', text:'Get up at the alarm; lights on full brightness', dur:'1 min', secs:60,
     cues:['Alarm across the room','Feet on the floor within 60 s','Every overhead light on'],
     why:'Bright light speeds the shift out of sleep mode while it is still dim outside.',
     aw:{text:'Home from the shift: lights on full, phone on DND', cues:['Shoes off, bottle refilled','Phone on DND until the end (music/timer app allowed)'], why:'A clean switch from work mode into training mode.'}},
   {id:'b0_water', b:0, text:'Drink 400–500 mL of water (+ a pinch of salt, optional)', dur:'2 min', secs:120,
     cues:['Bottle filled the night before','Finish it before leaving the kitchen'],
-    why:'Replaces water lost overnight; mild dehydration raises fatigue.'},
-  {id:'b0_caff', b:0, text:'Caffeine decision: now, or after the walk (T+40)', dur:'0 min', secs:0,
+    why:'Replaces water lost overnight; mild dehydration raises fatigue.',
+    trip:{text:'400–500 mL water + change clothes', dur:'2–3 min', secs:150, cues:['Bottle at your locker / bag, finish it before you leave','Work clothes off, outdoor layers on: toque, gloves, no sunglasses','Phone on DND until the end (music/timer app allowed)'], why:'A clean switch from work mode into training mode, and out the door ready for the light.'}},
+  {id:'b0_caff', b:0, only:'notrip', text:'Caffeine decision: now, or after the walk (T+40)', dur:'0 min', secs:0,
     cues:['Your choice — the evidence for waiting is weak','Hard rule: no caffeine after ~14:00'],
     why:'Bed at 23:00 and caffeine half-life ~6 h: the afternoon cutoff matters far more than the morning delay.',
     aw:{text:'Caffeine check: last cup by 14:00', cues:['Already had lots at work? Skip it','Hard rule: no caffeine after ~14:00']}},
-  {id:'b0_layers', b:0, text:'Put on outdoor layers', dur:'2 min', secs:120,
+  {id:'b0_layers', b:0, only:'notrip', text:'Put on outdoor layers', dur:'2 min', secs:120,
     cues:['Toque, gloves, warm jacket','Minimalist / flat shoes if you own them','No sunglasses'],
     why:'Out the door fast — and nothing between your eyes and the morning light.'},
   // Block 1
-  {id:'b1_walk', b:1, text:'Nasal-breathing walk outside, face toward the brightest part of the sky', dur:'20 min', shortDur:'15 min', secs:900, shortSecs:600,
+  {id:'b1_walk', b:1, only:'notrip', text:'Nasal-breathing walk outside, face toward the brightest part of the sky', dur:'20 min', shortDur:'15 min', secs:900, shortSecs:600,
     cues:['Mouth closed, breathe through the nose (if you need your mouth, slow down)','Eyes up toward the horizon/sky, never at the sun','No sunglasses, no phone screen','20–25 min on overcast days; 10–15 min on clear days if short on time'],
     why:'Outdoor light, even overcast, is several times brighter than indoors and is the main signal that sets the body clock. Regular morning light is linked to earlier melatonin and better grades in students.',
     aw:{text:'Nasal-breathing outside walk — midday light', cues:['Mouth closed, breathe through the nose (if you need your mouth, slow down)','Eyes up toward the horizon/sky, never at the sun','No sunglasses, no phone screen','20–25 min on overcast days; 10–15 min on clear days if short on time'],
       sunsetCue:'Before sunset ~16:20 — walk first, while it is still light',
       why:'Midday outdoor light, even overcast, is several times brighter than the library or the office. Bright daytime light reinforces the body-clock signal from your morning walk and supports sleep at bedtime.'}},
-  {id:'b1_goata', b:1, text:'GOATA gait practice during the walk', dur:'5 of those 20 min', shortDur:'3 min', secs:300, shortSecs:180,
+  {id:'b1_goata', b:1, only:'notrip', text:'GOATA gait practice during the walk', dur:'5 of those 20 min', shortDur:'3 min', secs:300, shortSecs:180,
     cues:['Feet pointing straight ahead (not ducked out)','Feel pressure on the outside edges, lift the inside ankle bone ("arch up")','Arms swing forward and slightly across the body; head level, eyes steady'],
     why:'Practises the public GOATA principles at zero extra time cost (anecdotal evidence; harmless).'},
-  {id:'b1_sl', b:1, text:'Single-leg stand at a bench or post', dur:'2 min · 30 s/leg × 2', secs:120,
+  {id:'b1_sl', b:1, only:'notrip', text:'Single-leg stand at a bench or post', dur:'2 min · 30 s/leg × 2', secs:120,
     cues:['Stand tall, standing knee soft','Grip the ground with your toes, keep the arch up','Eyes on one fixed point','Ice or below −20 °C windchill: walk 10–15 min, then balance indoors next to the brightest window, lights on'],
+    why:'An outdoor balance rep; balance work has strong evidence for ankle-sprain prevention.'},
+  // Block 1 — trip-home days: the trip home IS the outdoor-light block
+  {id:'b1t_trip', b:1, only:'trip', text:'Trip home', dur:'15–20 min', secs:900,
+    textByMode:{walk:'Walk home: nasal breathing, face the brightest sky (never the sun), 5 min GOATA gait', bike:'Bike home: eyes on the road, then a 5-min GOATA gait walk around the block at home'},
+    cues:['No sunglasses, no phone screen','GOATA gait: feet straight ahead, arch up, arms swing slightly across the body','Trip under 15 min? Add a loop to reach 15–20 min outside','Before sunset ~16:20 the light is still worth it — go straight home'],
+    why:'Daytime outdoor light, even overcast, is several times brighter than the office. Making the trip home the light block costs zero extra time and reinforces the body-clock signal for bedtime.'},
+  {id:'b1t_sl', b:1, only:'trip', text:'Single-leg stands 2×30 s/leg at a post near home (dry, non-icy, hand near the post)', dur:'2 min', secs:120,
+    cues:['Stand tall, standing knee soft','Arch up, eyes on one fixed point','Ice or below −20 °C windchill: do them indoors by a bright window'],
     why:'An outdoor balance rep; balance work has strong evidence for ankle-sprain prevention.'},
   // Block 2
   {id:'b2_shortfoot', b:2, text:'Short-foot holds', dur:'2 min · 5 × 5 s/foot, standing', secs:120,
@@ -129,6 +142,7 @@ const MORNING = [
   {id:'b5_cold', b:5, cold:true, text:'Cold shower finish', dur:'30–60 s', secs:60,
     cues:['Normal shower, then the last 30–60 s cold','Slow nasal exhales; stay calm','Cold BEFORE lifting is fine — warm up as usual at the gym','Never within 4–6 h AFTER lifting'],
     why:'Cold exposure lowered stress for ~12 h in a meta-analysis; benefits are weak but the risk is low. Kept far from lifting so it can\'t blunt hypertrophy.',
+    trip:{cuesPre:['Skip if chilled or windchill was below −20']},
     aw:{why:'Cold exposure lowered stress for ~12 h in a meta-analysis; benefits are weak but the risk is low. Cold before lifting is fine; cold in the hours AFTER lifting can blunt hypertrophy, so the 6 h post-lift guard stays.'}}
 ];
 
@@ -236,6 +250,7 @@ const OPTIONAL_ADDS = [
   {id:'hack_squat', name:'Hack Squat / Leg Press', day:'lower', order:2, sets:'1-2', repMin:6, repMax:10, restSec:180, warmupSets:2, loadJumpKg:5, cues:['Feet mid-platform, shoulder width','Full depth you own, knees track toes','Controlled 2–3 s descent'], muscle:'Quads, glutes, adductors', region:'Squat pattern — fills the Lower-day quad-compound gap', equipment:'machine', targetRIR:'0-1', kind:'compound', isPrimary:false, optional:true, alternatives:[]},
   {id:'bulgarian_split_squat', name:'Bulgarian Split Squat', day:'lower', order:2, sets:'1-2', repMin:6, repMax:10, restSec:120, warmupSets:1, loadJumpKg:2, cues:['Rear foot on bench, front foot far enough for a vertical shin at the bottom','Slight forward lean for glute bias','Deep stretch, drive through the whole front foot'], muscle:'Glutes, quads, adductors', region:'Glute + adductor stretch, unilateral', equipment:'dumbbell', targetRIR:'0-1', kind:'compound', isPrimary:false, optional:true, alternatives:[]},
   {id:'hip_adduction', name:'Hip Adduction Machine', day:'lower', order:5, sets:'1', repMin:8, repMax:12, restSec:90, warmupSets:0, loadJumpKg:5, cues:['Start from the widest comfortable stretch','Squeeze, slow return'], muscle:'Adductors', region:'Adductors — no direct work otherwise', equipment:'machine', targetRIR:'0', kind:'isolation', isPrimary:false, optional:true, alternatives:[]},
+  {id:'smith_squat', name:'Smith Squat', day:'lower', order:2, sets:'1-2', repMin:6, repMax:10, restSec:180, warmupSets:2, loadJumpKg:2.5, cues:['Set the safeties just below your bottom position','Feet slightly forward, full depth you own','Knees track over toes, brace before each rep'], muscle:'Quads, glutes, adductors', region:'Squat pattern — Smith-guided quad compound after the RDL', equipment:'smith', targetRIR:'1', kind:'compound', isPrimary:false, optional:true, alternatives:[{id:'hack_squat', name:'Hack Squat', why:'same quad pattern, machine-guided'},{id:'bulgarian_split_squat', name:'Bulgarian Split Squat', why:'single-leg quad option, no machine needed'}]},
   {id:'seated_calf_raise', name:'Seated Calf Raise', day:'lower', order:5, sets:'1', repMin:8, repMax:12, restSec:90, warmupSets:0, loadJumpKg:5, cues:['Pause 1–2 s in the stretch','Full range, no bouncing'], muscle:'Calves (soleus)', region:'Bent-knee calf = soleus emphasis', equipment:'machine', targetRIR:'0', kind:'isolation', isPrimary:false, optional:true, alternatives:[]}
 ];
 

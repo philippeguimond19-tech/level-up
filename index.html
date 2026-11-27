@@ -2283,43 +2283,56 @@ const NUTRITION_EXAMPLE = {"schemaVersion":1,"example":true,"updatedAt":"2026-11
 /* ---- data.js ---- */
 /* ===== CONTENT DATA (from research 01 §B, 05, 02, 03) ===== */
 const BLOCKS = [
-  {n:0, name:'WAKE & PRIME', mins:5},
-  {n:1, name:'OUTDOOR LIGHT + GOATA GAIT', mins:22, shortMins:15},
+  {n:0, name:'WAKE & PRIME', mins:5, awMins:3},
+  {n:1, name:'OUTDOOR LIGHT + GOATA GAIT', mins:22, shortMins:15, awMins:20, awShortMins:15,
+    note:'Windchill ≥−20 °C: normal · −21 to −27: 10–15 min, skin covered, stands indoors · ≤−28: 10 min max or stay in',
+    awNote:'Trip under 15 min → add a loop to reach 15–20 min · Windchill ≥−20 °C: normal · −21 to −27: 10–15 min, skin covered, stands indoors · ≤−28: 10 min max or stay in · Bike: winter tires, front + rear lights, reflective layer, brake early, watch snowbanks'},
   {n:2, name:'FEET & FLOOR', mins:10, note:'Barefoot on the mat. GOATA-inspired groundwork.'},
   {n:3, name:'BALANCE', mins:12},
   {n:4, name:'MOBILITY', mins:6},
   {n:5, name:'MIND & INTENT', mins:5}
 ];
 
-/* show: phase (1|2), sess ('upper'|'lower') ; secs = guided timer; shortSecs used in 35-min version */
+/* show: phase (1|2), sess ('upper'|'lower'), only ('trip' = trip-home days only | 'notrip' = every other day) ; secs = guided timer; shortSecs used in 35-min version
+   aw = overrides on every work day (routine after the shift). trip = overrides on trip-home days (tripHome(day): routine starts ≤30 min after the shift):
+   Block 0 runs at work, Block 1 IS the trip home (textByMode walk|bike, from the day log), Blocks 2–5 at home. */
 const MORNING = [
   // Block 0
-  {id:'b0_up', b:0, text:'Get up at the alarm; lights on full brightness', dur:'1 min', secs:60,
+  {id:'b0_up', b:0, only:'notrip', text:'Get up at the alarm; lights on full brightness', dur:'1 min', secs:60,
     cues:['Alarm across the room','Feet on the floor within 60 s','Every overhead light on'],
     why:'Bright light speeds the shift out of sleep mode while it is still dim outside.',
     aw:{text:'Home from the shift: lights on full, phone on DND', cues:['Shoes off, bottle refilled','Phone on DND until the end (music/timer app allowed)'], why:'A clean switch from work mode into training mode.'}},
   {id:'b0_water', b:0, text:'Drink 400–500 mL of water (+ a pinch of salt, optional)', dur:'2 min', secs:120,
     cues:['Bottle filled the night before','Finish it before leaving the kitchen'],
-    why:'Replaces water lost overnight; mild dehydration raises fatigue.'},
-  {id:'b0_caff', b:0, text:'Caffeine decision: now, or after the walk (T+40)', dur:'0 min', secs:0,
+    why:'Replaces water lost overnight; mild dehydration raises fatigue.',
+    trip:{text:'400–500 mL water + change clothes', dur:'2–3 min', secs:150, cues:['Bottle at your locker / bag, finish it before you leave','Work clothes off, outdoor layers on: toque, gloves, no sunglasses','Phone on DND until the end (music/timer app allowed)'], why:'A clean switch from work mode into training mode, and out the door ready for the light.'}},
+  {id:'b0_caff', b:0, only:'notrip', text:'Caffeine decision: now, or after the walk (T+40)', dur:'0 min', secs:0,
     cues:['Your choice — the evidence for waiting is weak','Hard rule: no caffeine after ~14:00'],
     why:'Bed at 23:00 and caffeine half-life ~6 h: the afternoon cutoff matters far more than the morning delay.',
     aw:{text:'Caffeine check: last cup by 14:00', cues:['Already had lots at work? Skip it','Hard rule: no caffeine after ~14:00']}},
-  {id:'b0_layers', b:0, text:'Put on outdoor layers', dur:'2 min', secs:120,
+  {id:'b0_layers', b:0, only:'notrip', text:'Put on outdoor layers', dur:'2 min', secs:120,
     cues:['Toque, gloves, warm jacket','Minimalist / flat shoes if you own them','No sunglasses'],
     why:'Out the door fast — and nothing between your eyes and the morning light.'},
   // Block 1
-  {id:'b1_walk', b:1, text:'Nasal-breathing walk outside, face toward the brightest part of the sky', dur:'20 min', shortDur:'15 min', secs:900, shortSecs:600,
+  {id:'b1_walk', b:1, only:'notrip', text:'Nasal-breathing walk outside, face toward the brightest part of the sky', dur:'20 min', shortDur:'15 min', secs:900, shortSecs:600,
     cues:['Mouth closed, breathe through the nose (if you need your mouth, slow down)','Eyes up toward the horizon/sky, never at the sun','No sunglasses, no phone screen','20–25 min on overcast days; 10–15 min on clear days if short on time'],
     why:'Outdoor light, even overcast, is several times brighter than indoors and is the main signal that sets the body clock. Regular morning light is linked to earlier melatonin and better grades in students.',
     aw:{text:'Nasal-breathing outside walk — midday light', cues:['Mouth closed, breathe through the nose (if you need your mouth, slow down)','Eyes up toward the horizon/sky, never at the sun','No sunglasses, no phone screen','20–25 min on overcast days; 10–15 min on clear days if short on time'],
       sunsetCue:'Before sunset ~16:20 — walk first, while it is still light',
       why:'Midday outdoor light, even overcast, is several times brighter than the library or the office. Bright daytime light reinforces the body-clock signal from your morning walk and supports sleep at bedtime.'}},
-  {id:'b1_goata', b:1, text:'GOATA gait practice during the walk', dur:'5 of those 20 min', shortDur:'3 min', secs:300, shortSecs:180,
+  {id:'b1_goata', b:1, only:'notrip', text:'GOATA gait practice during the walk', dur:'5 of those 20 min', shortDur:'3 min', secs:300, shortSecs:180,
     cues:['Feet pointing straight ahead (not ducked out)','Feel pressure on the outside edges, lift the inside ankle bone ("arch up")','Arms swing forward and slightly across the body; head level, eyes steady'],
     why:'Practises the public GOATA principles at zero extra time cost (anecdotal evidence; harmless).'},
-  {id:'b1_sl', b:1, text:'Single-leg stand at a bench or post', dur:'2 min · 30 s/leg × 2', secs:120,
+  {id:'b1_sl', b:1, only:'notrip', text:'Single-leg stand at a bench or post', dur:'2 min · 30 s/leg × 2', secs:120,
     cues:['Stand tall, standing knee soft','Grip the ground with your toes, keep the arch up','Eyes on one fixed point','Ice or below −20 °C windchill: walk 10–15 min, then balance indoors next to the brightest window, lights on'],
+    why:'An outdoor balance rep; balance work has strong evidence for ankle-sprain prevention.'},
+  // Block 1 — trip-home days: the trip home IS the outdoor-light block
+  {id:'b1t_trip', b:1, only:'trip', text:'Trip home', dur:'15–20 min', secs:900,
+    textByMode:{walk:'Walk home: nasal breathing, face the brightest sky (never the sun), 5 min GOATA gait', bike:'Bike home: eyes on the road, then a 5-min GOATA gait walk around the block at home'},
+    cues:['No sunglasses, no phone screen','GOATA gait: feet straight ahead, arch up, arms swing slightly across the body','Trip under 15 min? Add a loop to reach 15–20 min outside','Before sunset ~16:20 the light is still worth it — go straight home'],
+    why:'Daytime outdoor light, even overcast, is several times brighter than the office. Making the trip home the light block costs zero extra time and reinforces the body-clock signal for bedtime.'},
+  {id:'b1t_sl', b:1, only:'trip', text:'Single-leg stands 2×30 s/leg at a post near home (dry, non-icy, hand near the post)', dur:'2 min', secs:120,
+    cues:['Stand tall, standing knee soft','Arch up, eyes on one fixed point','Ice or below −20 °C windchill: do them indoors by a bright window'],
     why:'An outdoor balance rep; balance work has strong evidence for ankle-sprain prevention.'},
   // Block 2
   {id:'b2_shortfoot', b:2, text:'Short-foot holds', dur:'2 min · 5 × 5 s/foot, standing', secs:120,
@@ -2412,6 +2425,7 @@ const MORNING = [
   {id:'b5_cold', b:5, cold:true, text:'Cold shower finish', dur:'30–60 s', secs:60,
     cues:['Normal shower, then the last 30–60 s cold','Slow nasal exhales; stay calm','Cold BEFORE lifting is fine — warm up as usual at the gym','Never within 4–6 h AFTER lifting'],
     why:'Cold exposure lowered stress for ~12 h in a meta-analysis; benefits are weak but the risk is low. Kept far from lifting so it can\'t blunt hypertrophy.',
+    trip:{cuesPre:['Skip if chilled or windchill was below −20']},
     aw:{why:'Cold exposure lowered stress for ~12 h in a meta-analysis; benefits are weak but the risk is low. Cold before lifting is fine; cold in the hours AFTER lifting can blunt hypertrophy, so the 6 h post-lift guard stays.'}}
 ];
 
@@ -2519,6 +2533,7 @@ const OPTIONAL_ADDS = [
   {id:'hack_squat', name:'Hack Squat / Leg Press', day:'lower', order:2, sets:'1-2', repMin:6, repMax:10, restSec:180, warmupSets:2, loadJumpKg:5, cues:['Feet mid-platform, shoulder width','Full depth you own, knees track toes','Controlled 2–3 s descent'], muscle:'Quads, glutes, adductors', region:'Squat pattern — fills the Lower-day quad-compound gap', equipment:'machine', targetRIR:'0-1', kind:'compound', isPrimary:false, optional:true, alternatives:[]},
   {id:'bulgarian_split_squat', name:'Bulgarian Split Squat', day:'lower', order:2, sets:'1-2', repMin:6, repMax:10, restSec:120, warmupSets:1, loadJumpKg:2, cues:['Rear foot on bench, front foot far enough for a vertical shin at the bottom','Slight forward lean for glute bias','Deep stretch, drive through the whole front foot'], muscle:'Glutes, quads, adductors', region:'Glute + adductor stretch, unilateral', equipment:'dumbbell', targetRIR:'0-1', kind:'compound', isPrimary:false, optional:true, alternatives:[]},
   {id:'hip_adduction', name:'Hip Adduction Machine', day:'lower', order:5, sets:'1', repMin:8, repMax:12, restSec:90, warmupSets:0, loadJumpKg:5, cues:['Start from the widest comfortable stretch','Squeeze, slow return'], muscle:'Adductors', region:'Adductors — no direct work otherwise', equipment:'machine', targetRIR:'0', kind:'isolation', isPrimary:false, optional:true, alternatives:[]},
+  {id:'smith_squat', name:'Smith Squat', day:'lower', order:2, sets:'1-2', repMin:6, repMax:10, restSec:180, warmupSets:2, loadJumpKg:2.5, cues:['Set the safeties just below your bottom position','Feet slightly forward, full depth you own','Knees track over toes, brace before each rep'], muscle:'Quads, glutes, adductors', region:'Squat pattern — Smith-guided quad compound after the RDL', equipment:'smith', targetRIR:'1', kind:'compound', isPrimary:false, optional:true, alternatives:[{id:'hack_squat', name:'Hack Squat', why:'same quad pattern, machine-guided'},{id:'bulgarian_split_squat', name:'Bulgarian Split Squat', why:'single-leg quad option, no machine needed'}]},
   {id:'seated_calf_raise', name:'Seated Calf Raise', day:'lower', order:5, sets:'1', repMin:8, repMax:12, restSec:90, warmupSets:0, loadJumpKg:5, cues:['Pause 1–2 s in the stretch','Full range, no bouncing'], muscle:'Calves (soleus)', region:'Bent-knee calf = soleus emphasis', equipment:'machine', targetRIR:'0', kind:'isolation', isPrimary:false, optional:true, alternatives:[]}
 ];
 
@@ -2535,7 +2550,7 @@ const CHAT_SEED = [
 
 /* ---- core.js ---- */
 /* ===== CORE: utils, dates, units, store, schedule, morning, engine ===== */
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 const KEY = 'lvlup.v1', KEY_PREV = 'lvlup.v1.prev', KEY_ACTIVE = 'lvlup.v1.activeSession';
 const LBK = 0.45359237;
 const $ = (s, r = document) => r.querySelector(s);
@@ -2600,7 +2615,8 @@ function defaultSettings() {
     incrementOverrideKg: {}, balancePhase: 1, shortRoutine: false, examWeek: false, examWeekUntil: null, deloadUntil: null, lastDeloadAt: null,
     weekdayDefault: { 0: 'off', 1: 'off', 2: 'off', 3: 'off', 4: 'off', 5: 'off', 6: 'off' },
     themeUrl: '', moveArmsToLower: false, fifthLowerSlot: null, haptic: false, rdlUndulation: false, // master: OFF by default (opt-in in Settings)
-    wake: '07:00', bed: '23:00', windDown: '21:00', defaultGymTime: '16:00', workRoutineTime: '13:00', shiftStart: '09:00', shiftEnd: '17:00', installDismissed: false, planHorizon: 14, persist: null };
+    wake: '07:00', bed: '23:00', windDown: '21:00', defaultGymTime: '16:00', workRoutineTime: '13:00', shiftStart: '09:00', shiftEnd: '17:00', installDismissed: false, planHorizon: 14, persist: null,
+    gymByDow: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, baselineDates: [] };
 }
 function ev(title, start, end, kind, locked, note) { return { id: uid(), title, start, end, kind, locked: !!locked, note: note || '' }; }
 /* Public build: no personal schedule is seeded. A real schedule arrives with the synced state (private data repo) or is built in PLAN. */
@@ -2620,10 +2636,10 @@ function defaultState() {
     settings: defaultSettings(), slots: buildSlots(t),
     schedule: { days: seedDays(), anchor: { date: t, session: 'upper' } },
     daylog: {}, sessions: [], flags: [], gear: {}, notes: {}, runtime: { run: null },
-    reading: defaultReading(), mind: defaultMind(), nutrition: defaultNutrition(), chats: defaultChats() };
+    reading: defaultReading(), mind: defaultMind(), nutrition: defaultNutrition(), chats: defaultChats(), appliedPatches: {} };
 }
 function defaultReading() { return { book: '', log: {} }; }
-function defaultMind() { return { v: 1, dayIndex: 1, streak: 0, bestStreak: 0, freezes: 0, lastDay: null, frozenDays: [], xp: 0, missedQueue: [], seen: {}, pb: {}, dossier: [], results: [], sleepOn: [], cur: null }; }
+function defaultMind() { return { v: 1, dayIndex: 1, streak: 0, bestStreak: 0, freezes: 0, lastDay: null, frozenDays: [], xp: 0, missedQueue: [], seen: {}, pb: {}, dossier: [], results: [], sleepOn: [], cur: null, swap: {}, boss: null }; }
 function defaultNutrition() { return { hubCache: null, pantry: {}, customIngredients: [], log: {}, plans: {}, shopping: { manual: [], checked: {} }, water: {}, prefs: { showMacros: true, libraryToday: {} } }; }
 function defaultChats() { return { items: CHAT_SEED.map(c => Object.assign({ url: '', lastUsed: null, updatedAt: '2026-11-26T00:00:00.000Z' }, c)), hubSeenAt: null }; }
 /* Seed revisions 1–3 were personal-schedule migrations (already applied to every existing state). New states start at SEED_REV. */
@@ -2635,6 +2651,7 @@ function migrate(st) {
   st.settings = Object.assign(def, st.settings || {});
   ['daylog', 'gear', 'notes'].forEach(k => { if (!st[k]) st[k] = {}; });
   if (!st.flags) st.flags = [];
+  if (!st.appliedPatches || typeof st.appliedPatches !== 'object') st.appliedPatches = {};
   if (!st.runtime) st.runtime = { run: null };
   if (!st.createdDate) st.createdDate = D.today();
   if (!st.schedule.anchor) st.schedule.anchor = { date: st.createdDate || D.today(), session: 'upper' };
@@ -2707,10 +2724,11 @@ function altSession(date) {
 }
 function getDay(date) {
   const st = S.schedule.days[date], dow = D.dow(date);
-  const base = st ? Object.assign({}, st) : { date, dayType: S.settings.weekdayDefault[dow] || 'off', session: altSession(date), gymTime: S.settings.defaultGymTime, events: [], generated: true };
+  const gd = (S.settings.gymByDow && S.settings.gymByDow[dow]) || S.settings.defaultGymTime;
+  const base = st ? Object.assign({}, st) : { date, dayType: S.settings.weekdayDefault[dow] || 'off', session: altSession(date), gymTime: gd, events: [], generated: true };
   if (base.flex === undefined) base.flex = dow === 0;
   if (!base.flexTime) base.flexTime = '20:30';
-  if (!base.gymTime) base.gymTime = S.settings.defaultGymTime;
+  if (!base.gymTime) base.gymTime = gd;
   if (!base.events) base.events = [];
   if (base.dayType === 'work' && !base.routineTime) base.routineTime = S.settings.workRoutineTime || '12:15';
   return base;
@@ -2723,6 +2741,58 @@ function reanchor(date, session) {
   S.schedule.anchor = { date, session };
   Object.keys(S.schedule.days).forEach(k => { const d = S.schedule.days[k]; if (k > date && !d.sessionLocked) d.session = altSession(k); });
   materialize(date).session = session;
+}
+/* Settings → per-weekday gym times: re-time stored FUTURE days that were never hand-edited. Returns the number changed. */
+function applyGymDow() {
+  const t = D.today(), G = S.settings.gymByDow || {}; let n = 0;
+  Object.keys(S.schedule.days).forEach(k => { const d = S.schedule.days[k], g = G[D.dow(k)];
+    if (k > t && !d.gymTimeEdited && g && d.gymTime !== g) { d.gymTime = g; n++; } });
+  return n;
+}
+/* --- Private plan patches (hub/patches, private data repo only): {schemaVersion:1, updatedAt, patches:[{id, ops:[…]}]}.
+   Each patch applies once (S.appliedPatches[id]); guards (ifEquals / hand-edited days) skip an op, never the bookkeeping. --- */
+const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/, PATCH_ID_RE = /^[\w-]{1,40}$/;
+const isYmd = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && D.ymd(D.parse(v)) === v;
+const PATCH_KEYS = {
+  workRoutineTime: v => HHMM_RE.test(v), shiftStart: v => HHMM_RE.test(v), shiftEnd: v => HHMM_RE.test(v), defaultGymTime: v => HHMM_RE.test(v),
+  gymByDow: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every(k => /^[0-6]$/.test(k) && (v[k] === '' || HHMM_RE.test(v[k]))),
+  baselineDates: v => Array.isArray(v) && v.length <= 60 && v.every(isYmd)
+};
+function patchDocOk(doc) { return !!doc && typeof doc === 'object' && doc.schemaVersion === 1 && typeof doc.updatedAt === 'string' && /^\d{4}-\d\d-\d\dT/.test(doc.updatedAt) && !isNaN(Date.parse(doc.updatedAt)) && Array.isArray(doc.patches); }
+function applyPatchOp(op) {
+  if (!op || typeof op !== 'object') return 0;
+  if (op.op === 'setDay') {
+    if (!isYmd(op.date) || !['gymTime', 'routineTime'].includes(op.field) || !HHMM_RE.test(op.value) || !HHMM_RE.test(op.ifEquals)) return 0;
+    const st = S.schedule.days[op.date];
+    if (op.field === 'gymTime' && st && st.gymTimeEdited) return 0;
+    if (getDay(op.date)[op.field] !== op.ifEquals || op.value === op.ifEquals) return 0;
+    materialize(op.date)[op.field] = op.value; return 1;
+  }
+  if (op.op === 'setEvent') {
+    if (!isYmd(op.date) || typeof op.id !== 'string' || !['note', 'title', 'start', 'end'].includes(op.field) || typeof op.value !== 'string' || op.value.length > 120 || typeof op.ifEquals !== 'string') return 0;
+    if ((op.field === 'start' || op.field === 'end') && !HHMM_RE.test(op.value)) return 0;
+    const st = S.schedule.days[op.date], e = st && Array.isArray(st.events) ? st.events.find(x => x && x.id === op.id) : null;
+    if (!e || (e[op.field] == null ? '' : e[op.field]) !== op.ifEquals || op.value === op.ifEquals) return 0;
+    e[op.field] = op.value; if (op.field === 'start') st.events.sort((a, b) => hm2m(a.start) - hm2m(b.start)); return 1;
+  }
+  if (op.op === 'setSetting') {
+    const chk = PATCH_KEYS[op.key]; if (!chk || !chk(op.value)) return 0;
+    if ('ifEquals' in op && JSON.stringify(S.settings[op.key]) !== JSON.stringify(op.ifEquals)) return 0;
+    const v = op.key === 'gymByDow' ? Object.assign({ 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, op.value) : clone(op.value);
+    if (JSON.stringify(S.settings[op.key]) === JSON.stringify(v)) return 0;
+    S.settings[op.key] = v; return 1;
+  }
+  return 0;   // unknown ops are ignored
+}
+function applyPatches(doc) {
+  if (!patchDocOk(doc)) return 0;
+  const AP = S.appliedPatches = S.appliedPatches || {}; let n = 0;
+  doc.patches.forEach(p => {
+    if (!p || typeof p.id !== 'string' || !PATCH_ID_RE.test(p.id) || !Array.isArray(p.ops) || AP[p.id]) return;
+    p.ops.forEach(op => { n += applyPatchOp(op); });
+    AP[p.id] = iso();
+  });
+  return n;
 }
 function fuelRule(day) {
   if (day.session === 'rest') return { k: 'FUEL', v: 'No coffee after 14:00', coffee: false, txt: 'Rest day. Last coffee by 14:00.' };
@@ -2737,17 +2807,22 @@ function hasPresentation(day) { return day.events.some(e => /PRESENTATION/i.test
 /* --- Morning (full routine every day: 07:15 on off days, AFTER WORK at day.routineTime on work days) --- */
 const HOLD_CAP_S = 30, LIFT_SOON_MIN = 120, CAP_CUE = 'Lifting soon — keep holds short';
 function isWork(day) { return day.dayType === 'work'; }
-function routineMins() { return S.settings.shortRoutine ? 35 : 60; }
+/* trip-home days: Block 0 (3 min, at work) + trip home as Block 1 (20 min) → 56; every other day 60; short version 35 */
+function routineMins(day) { return S.settings.shortRoutine ? 35 : day && tripHome(day) ? 56 : 60; }
 function routineStart(day) { return isWork(day) ? (day.routineTime || S.settings.workRoutineTime || '12:15') : S.settings.wake; }
-function routineEnd(day) { return m2hm(hm2m(routineStart(day)) + routineMins()); }
+function routineEnd(day) { return m2hm(hm2m(routineStart(day)) + routineMins(day)); }
 function shiftEnd() { return S.settings.shiftEnd || '17:00'; }
 function shiftStart() { return S.settings.shiftStart || '09:00'; }
+/* the day's lift comes BEFORE the routine (e.g. gym right after a class, routine later) */
+function gymFirst(day) { return day.session !== 'rest' && !!day.gymTime && !!routineStart(day) && hm2m(day.gymTime) < hm2m(routineStart(day)); }
+/* trip-home variant: the routine starts right after the shift (≤30 min) → Block 0 at work, Block 1 = the trip home */
+function tripHome(day) { return isWork(day) && hm2m(routineStart(day)) - hm2m(shiftEnd()) <= 30; }
 const hh = t => String(t || '').slice(0, 2);
-/* gym starts within 2 h after the routine ends → Block 4 static holds capped (dynamic emphasis) */
+/* gym starts within 2 h AFTER the routine ends → Block 4 static holds capped (dynamic emphasis); a gym before the routine never caps */
 function liftSoon(day) {
   if (day.session === 'rest') return false;
-  const g = hm2m(day.gymTime), s0 = hm2m(routineStart(day)), e = s0 + routineMins();
-  return g >= s0 && g - e <= LIFT_SOON_MIN;
+  const g = hm2m(day.gymTime), e = hm2m(routineStart(day)) + routineMins(day);
+  return g >= hm2m(routineStart(day)) && g - e <= LIFT_SOON_MIN;   // a gym that starts during or ≤2 h after the routine
 }
 function microItems(date) {
   const day = getDay(date);
@@ -2758,9 +2833,10 @@ function afterWorkText(t) { return typeof t === 'string' ? t.replace(/tonight's/
 function morningItems(date) {
   const day = getDay(date), st = S.settings;
   const sess = day.session === 'lower' ? 'lower' : 'upper';
-  const short = st.shortRoutine, aw = isWork(day), cap = liftSoon(day);
-  const start = hm2m(routineStart(day));
+  const short = st.shortRoutine, aw = isWork(day), trip = tripHome(day), cap = liftSoon(day);
+  const start = hm2m(routineStart(day)), mode = peekLog(date).tripMode === 'bike' ? 'bike' : 'walk';
   return MORNING.filter(i => {
+    if (i.only && i.only !== (trip ? 'trip' : 'notrip')) return false;
     if (i.phase && i.phase !== st.balancePhase) return false;
     if (i.sess && i.sess !== sess) return false;
     if (short && (i.b === 2 || i.b === 4)) return false;
@@ -2768,6 +2844,7 @@ function morningItems(date) {
   }).map(i => {
     const o = Object.assign({}, i);
     if (i.textBySession && i.textBySession[sess]) o.text = i.textBySession[sess];
+    if (i.textByMode) o.text = i.textByMode[mode];
     if (i.durBySession && i.durBySession[sess]) o.dur = i.durBySession[sess];
     if (i.secsBySession && i.secsBySession[sess] != null) o.secs = i.secsBySession[sess];
     if (i.cuesBySession && i.cuesBySession[sess]) o.cues = i.cuesBySession[sess].concat(i.cues);
@@ -2776,6 +2853,10 @@ function morningItems(date) {
       Object.keys(i.aw).forEach(k => { if (k !== 'cuesPre' && k !== 'sunsetCue') o[k] = i.aw[k]; });
       if (i.aw.cuesPre) o.cues = i.aw.cuesPre.concat(o.cues || []);
       if (i.aw.sunsetCue && start >= hm2m('14:30')) o.cues = [i.aw.sunsetCue].concat(o.cues || []);
+    }
+    if (trip && i.trip) {
+      Object.keys(i.trip).forEach(k => { if (k !== 'cuesPre') o[k] = i.trip[k]; });
+      if (i.trip.cuesPre) o.cues = i.trip.cuesPre.concat(o.cues || []);
     }
     if (cap && i.cap) { o.text = i.cap.text || o.text; o.dur = i.cap.dur; o.secs = i.cap.secs; o.holdCap = HOLD_CAP_S; o.capCue = CAP_CUE;
       o.cues = [CAP_CUE].concat(i.cap.cues || [], (o.cues || []).filter(c => !/45–60 s|≤30 s/.test(c))); }
@@ -3126,7 +3207,7 @@ function fermiLabel(e) { return e <= 0.1 ? 'Bullseye' : e <= 0.3 ? 'Sharp' : e <
 function seededShuffle(arr, seed) { return arr.map(x => ({ x, k: hash01(seed + ':' + (x.id || x)) })).sort((a, b) => a.k - b.k).map(o => o.x); }
 function mindPlanFor(n, date, M) {
   M = M || S.mind;
-  if (n <= MB.schedule.length) return clone(MB.schedule[n - 1].games);
+  if (n <= MB.schedule.length) { const sw = M.swap || {}; return clone(MB.schedule[n - 1].games).map(g => Object.assign(g, { items: g.items.map(id => sw[id] || id) })); }
   const cyc = MB.rotation_cycle[(n - 1) % MB.rotation_cycle.length];
   return cyc.map(g => {
     const per = MG[g].per_session, picked = [];
@@ -3136,14 +3217,56 @@ function mindPlanFor(n, date, M) {
     return { game: g, items: picked, est_min: ({ rat: 3, case: 5, seq: 3, fermi: 3, aut: 4, scamper: 4 })[g] };
   });
 }
+/* --- adaptive difficulty (LINK · CASE FILE · SEQUENCE · ESTIMATE only) --- */
+const MIND_ADAPT = ['rat', 'case', 'seq', 'fermi'];
+const MSCHED = new Set(); MB.schedule.forEach(d => d.games.forEach(g => g.items.forEach(id => MSCHED.add(id))));
+const mdiff = id => (MBY[id] && MBY[id].difficulty) || 2;
+/* mean score/100 of the last 5 non-boss results of game g; null under 3 results */
+function mindAcc(M, g) { const r = M.results.filter(x => x.game === g && !x.boss).slice(-5); return r.length < 3 ? null : sum(r.map(x => x.score)) / r.length / 100; }
+/* swap one item per game: acc > 0.85 → lowest-difficulty item out, first unseen d3 in; acc < 0.40 → hardest item out, easiest unseen in (strictly easier only).
+   Candidates: the game's items later in the 40-day schedule, then the reserve. A future-schedule pick is an EXCHANGE (pend[target] = displaced),
+   committed by mindRecord only when actually played; a reserve pick records nothing. Pure on M. */
+function mindAdapt(M, date, games, n) {
+  const sw = M.swap || {}, locked = new Set(Object.keys(sw).concat(Object.values(sw))), today = new Set(), pend = {}, adapt = {};
+  games.forEach(g => g.items.forEach(id => today.add(id)));
+  const out = games.map(g => {
+    const acc = MIND_ADAPT.includes(g.game) ? mindAcc(M, g.game) : null; if (acc == null || (acc <= 0.85 && acc >= 0.40)) return g;
+    const fut = []; MB.schedule.slice(n).forEach(d => d.games.forEach(x => { if (x.game === g.game) x.items.forEach(id => fut.push(id)); }));
+    const cands = fut.concat(MB[g.game].filter(x => !MSCHED.has(x.id)).map(x => x.id)).filter((id, k, a) => a.indexOf(id) === k && !M.seen[id] && !today.has(id) && !locked.has(id));
+    const own = g.items.filter(id => !locked.has(id)); if (!own.length || !cands.length) return g;
+    let out0 = null, in0 = null;
+    if (acc > 0.85) { out0 = own.reduce((a, b) => mdiff(b) < mdiff(a) ? b : a); in0 = cands.find(id => mdiff(id) === 3); if (!in0 || mdiff(out0) >= 3) return g; }
+    else { out0 = own.reduce((a, b) => mdiff(b) > mdiff(a) ? b : a); in0 = cands.reduce((a, b) => mdiff(b) < mdiff(a) ? b : a); if (mdiff(in0) >= mdiff(out0)) return g; }
+    if (MSCHED.has(in0)) pend[in0] = out0;
+    today.add(in0); adapt[g.game] = acc > 0.85 ? 'up' : 'down';
+    return Object.assign({}, g, { items: g.items.map(id => id === out0 ? in0 : id) });
+  });
+  return { games: out, swaps: pend, adapt };
+}
 function mindToday(date) {
   const M = S.mind; date = date || D.today();
   if (!M.today || M.today.date !== date) {
-    // keep yesterday's plan if it never got counted? No: day index only advances on a counted day, so the same content returns.
-    M.today = { date, day: M.dayIndex, games: mindPlanFor(M.dayIndex, date) };
+    // day index only advances on a counted day, so an uncounted day returns the same content (swaps were never committed)
+    const a = mindAdapt(M, date, mindPlanFor(M.dayIndex, date, M), M.dayIndex);
+    M.today = { date, day: M.dayIndex, games: a.games, swaps: a.swaps, adapt: a.adapt };
   }
   return M.today;
 }
+/* WEEKEND BOSS (Sundays): one hard CASE FILE + one hard ESTIMATE from the reserve, no hints, XP ×1.5, never counts toward the day */
+function mindBoss(date) {
+  const M = S.mind; date = date || D.today();
+  if (D.dow(date) !== 0) return null;
+  if (M.boss && M.boss.date === date) return M.boss.games.length ? M.boss : null;
+  const today = new Set(); mindToday(date).games.forEach(g => g.items.forEach(id => today.add(id)));
+  const games = [];
+  ['case', 'fermi'].forEach(g => {
+    const c = MB[g].filter(x => !MSCHED.has(x.id) && x.difficulty === 3 && !today.has(x.id) && !(M.seen[x.id] && D.diff(M.seen[x.id], date) < 30));
+    if (c.length) games.push({ game: g, items: [seededShuffle(c, 'boss' + date)[0].id], est_min: 3 });
+  });
+  M.boss = { date, games };
+  return games.length ? M.boss : null;
+}
+function mindBossDone(date, gi) { return S.mind.results.find(r => r.date === date && r.boss && r.gi === gi) || null; }
 function mindResultsFor(date) { return S.mind.results.filter(r => r.date === date); }
 function mindGameDone(date, gi) { const t = mindToday(date); return S.mind.results.find(r => r.date === date && r.day === t.day && r.gi === gi) || null; }
 function mindDoneCount(date) { const t = mindToday(date); return t.games.filter((g, i) => mindGameDone(date, i)).length; }
@@ -3178,11 +3301,16 @@ function mindStats() {
   return { fermiN: fr.length, fermiMedErr: med, fermiInRange: ranged.length ? Math.round(100 * ranged.filter(r => r.detail.inRange).length / ranged.length) : null };
 }
 /* record a finished game (pure on M) */
-function mindRecord(M, date, day, gi, game, items, detail, startedAt) {
+function mindRecord(M, date, day, gi, game, items, detail, startedAt, opts) {
+  opts = opts || {};
   const score = MS[game](detail);
   const hints = Array.isArray(detail) ? sum(detail.map(d => +(d.hints || 0) + (d.hint ? 1 : 0))) : (detail.hint ? 1 : 0);
   const res = { date, day, gi, game, items, score, timeSec: Math.round((now() - Date.parse(startedAt || iso())) / 1000), hints, detail, startedAt: startedAt || iso(), completedAt: iso() };
-  M.results.push(res); M.xp += score;
+  if (opts.boss) res.boss = true;
+  M.results.push(res); M.xp += opts.boss ? Math.round(score * 1.5) : score;
+  const t = M.today && M.today.date === date ? M.today : null;
+  if (!M.swap) M.swap = {};
+  if (t && t.swaps && !opts.boss) items.forEach(id => { if (t.swaps[id]) M.swap[id] = t.swaps[id]; });   // exchange committed only for items actually played
   items.forEach(id => { M.seen[id] = date; M.missedQueue = M.missedQueue.filter(q => q.id !== id); });
   const miss = id => M.missedQueue.push({ id, game, lastSeen: date });
   if (game === 'rat' || game === 'seq') detail.forEach(d => { if (!d.correct) miss(d.id); });
@@ -3190,7 +3318,7 @@ function mindRecord(M, date, day, gi, game, items, detail, startedAt) {
   if (game === 'fermi' && score < 50) miss(items[0]);
   if (game === 'aut') { M.pb.autFluency = Math.max(M.pb.autFluency || 0, detail.ideas.length); M.pb.autRare = Math.max(M.pb.autRare || 0, detail.ideas.filter(i => i.r === 3).length); }
   if (game === 'fermi' && detail.logErr != null) M.pb.fermiBestErr = Math.min(M.pb.fermiBestErr == null ? 99 : M.pb.fermiBestErr, detail.logErr);
-  const t = M.today && M.today.date === date ? M.today : null;
+  if (opts.boss) return { res, counted: false };
   const doneN = t ? t.games.filter((g, i) => M.results.some(r => r.date === date && r.day === day && r.gi === i)).length : 0;
   let counted = false; if (doneN >= 2) counted = mindCountDay(M, date);
   return { res, counted };
@@ -3212,11 +3340,13 @@ function renderMind() {
     <div class="small muted" style="margin:4px 0 8px">${dn >= 2 ? (all ? 'Case closed. All three done.' : 'Day counted. One more if you want it.') : 'Two of three to count the day.'}</div>`;
   t.games.forEach((g, i) => {
     const r = mindGameDone(date, i);
-    h += `<div class="ev ${r ? '' : 'tap'}" ${r ? '' : `data-a="mindStart" data-v="${i}"`} style="cursor:${r ? 'default' : 'pointer'}"><span class="mono dim" style="flex:0 0 22px">${p2(i + 1)}</span><div class="grow"><div class="tt">${GLBL(g.game)}</div><div class="sub">${esc(MG[g.game].subtitle)} · ~${g.est_min} min</div></div>${r ? `<span class="badge a">${r.score}</span>` : '<span class="amber disp" style="font-size:18px">▶</span>'}</div>`;
+    const ad = t.adapt && t.adapt[g.game];
+    h += `<div class="ev ${r ? '' : 'tap'}" ${r ? '' : `data-a="mindStart" data-v="${i}"`} style="cursor:${r ? 'default' : 'pointer'}"><span class="mono dim" style="flex:0 0 22px">${p2(i + 1)}</span><div class="grow"><div class="tt">${GLBL(g.game)}${ad ? ` <span class="badge ${ad === 'up' ? 'a' : ''}">${ad === 'up' ? 'UP' : 'DOWN'}</span>` : ''}</div><div class="sub">${esc(MG[g.game].subtitle)} · ~${g.est_min} min</div></div>${r ? `<span class="badge a">${r.score}</span>` : '<span class="amber disp" style="font-size:18px">▶</span>'}</div>`;
   });
   const nextI = t.games.findIndex((g, i) => !mindGameDone(date, i));
   if (nextI >= 0) h += `<button class="btn primary big" style="margin-top:8px" data-a="mindStart" data-v="${nextI}">${dn ? 'CONTINUE' : 'OPEN THE FILE'}</button>`;
   h += `</div>`;
+  h += mindBossCard(date);
   // sleep-on-it
   const so = (M.sleepOn || []).filter(x => !x.mark);
   if (so.length) h += `<div class="card"><h2>SLEEPING ON IT</h2>${so.map(x => `<div class="small" style="margin:4px 0">${esc(MBY[x.id].title)} <span class="dim mono">· reopens on TODAY this evening</span></div>`).join('')}</div>`;
@@ -3235,6 +3365,12 @@ function renderMind() {
   h += `<div class="card flat"><div class="small muted">You're training specific thinking moves: find the hidden link, question the assumption, break a number into parts, generate many options then rare ones, borrow structures from other domains. A skill, not an IQ upgrade. Best before a study block — not at bedtime.</div></div>`;
   return h;
 }
+function mindBossCard(date) {
+  const b = mindBoss(date); if (!b) return '';
+  return `<div class="card" id="mindBoss"><div class="row between"><h2 style="margin:0">WEEKEND BOSS · BONUS · XP ×1.5</h2><span class="mono small muted">${b.games.filter((g, i) => mindBossDone(date, 100 + i)).length}/${b.games.length}</span></div>
+    <div class="small muted" style="margin:4px 0 8px">Hard files from the reserve. No hints. Doesn't count toward the day.</div>
+    ${b.games.map((g, i) => { const r = mindBossDone(date, 100 + i); return `<div class="ev ${r ? '' : 'tap'}" ${r ? '' : `data-a="mindStart" data-v="${100 + i}"`} style="cursor:${r ? 'default' : 'pointer'}"><span class="mono dim" style="flex:0 0 22px">B${i + 1}</span><div class="grow"><div class="tt">${GLBL(g.game)}</div><div class="sub">${esc(MG[g.game].subtitle)} · hard · no hints</div></div>${r ? `<span class="badge a">${Math.round(r.score * 1.5)} XP</span>` : '<span class="amber disp" style="font-size:18px">▶</span>'}</div>`; }).join('')}</div>`;
+}
 function mindItem() { const c = S.mind.cur; return MBY[c.items[c.idx]]; }
 function timerHtml(c, total) {
   if (!c.endsAt) return '';
@@ -3243,14 +3379,14 @@ function timerHtml(c, total) {
 function draft(k) { const c = S.mind.cur; return esc((c && c.draft && c.draft[k]) || ''); }
 function mindGameScreen() {
   const c = S.mind.cur, g = c.game, it = mindItem(), n = c.items.length;
-  let h = `<div class="trainbar"><span class="tt">${GLBL(g)}${n > 1 ? ' · ' + (c.idx + 1) + '/' + n : ''}</span>${timerHtml(c)}<button class="btn sm ghost" data-a="mindQuit">✕</button></div>`;
+  let h = `<div class="trainbar"><span class="tt">${c.boss ? 'BOSS · ' : ''}${GLBL(g)}${n > 1 ? ' · ' + (c.idx + 1) + '/' + n : ''}</span>${timerHtml(c)}<button class="btn sm ghost" data-a="mindQuit">✕</button></div>`;
   h += `<div class="lbl" style="margin:12px 0 4px">${esc(MG[g].subtitle.toUpperCase())}</div>`;
   if (g === 'rat') {
     h += `<div class="card"><div style="font:400 34px/1.15 var(--f-disp);letter-spacing:.08em;text-align:center;margin:8px 0">${it.cues.map(esc).join(' · ')}</div>`;
     if (c.phase === 'ask') {
       h += `${c.hint ? `<div class="mono amber" style="text-align:center">Starts with “${esc(it.answer[0].toUpperCase())}”</div>` : ''}
       <input class="inp" id="mindAns" data-draft="ans" value="${draft('ans')}" placeholder="the link" autocomplete="off" autocapitalize="off" enterkeyhint="go" style="width:100%;margin-top:10px;font:600 20px var(--f-mono);text-align:center">
-      <div class="row" style="margin-top:10px"><button class="btn grow" data-a="mindHint" ${c.hint ? 'disabled style="opacity:.5"' : ''}>HINT</button><button class="btn grow" data-a="mindPass">PASS</button><button class="btn primary grow" data-a="mindSubmit">LINK</button></div>`;
+      <div class="row" style="margin-top:10px">${c.boss ? '' : `<button class="btn grow" data-a="mindHint" ${c.hint ? 'disabled style="opacity:.5"' : ''}>HINT</button>`}<button class="btn grow" data-a="mindPass">PASS</button><button class="btn primary grow" data-a="mindSubmit">LINK</button></div>`;
     } else {
       const d = c.detail[c.idx];
       h += `<div class="claimed" style="justify-content:center">${d.correct ? 'LINKED.' : d.timeout ? 'TIME.' : 'MISSED.'} ${esc(it.answer.toUpperCase())}</div><div class="mono small muted" style="text-align:center;margin-top:8px">${it.links.map(esc).join(' · ')}</div>
@@ -3265,7 +3401,7 @@ function mindGameScreen() {
       if (c.hint) h += `<div class="mono amber small" style="text-align:center">${esc(seqHint(it))}</div>`;
       if (it.choices) h += `<div class="row wrap" style="margin-top:10px;gap:8px">${it.choices.map(ch => `<button class="btn grow" data-a="mindChoice" data-v="${esc(ch)}">${esc(ch.toUpperCase())}</button>`).join('')}</div>`;
       else h += `<input class="inp" id="mindAns" data-draft="ans" value="${draft('ans')}" placeholder="next term" autocomplete="off" autocapitalize="off" enterkeyhint="go" style="width:100%;margin-top:10px;font:600 20px var(--f-mono);text-align:center">`;
-      h += `<div class="row" style="margin-top:10px"><button class="btn grow" data-a="mindHint" ${c.hint ? 'disabled style="opacity:.5"' : ''}>HINT</button><button class="btn grow" data-a="mindPass">PASS</button>${it.choices ? '' : '<button class="btn primary grow" data-a="mindSubmit">ANSWER</button>'}</div>`;
+      h += `<div class="row" style="margin-top:10px">${c.boss ? '' : `<button class="btn grow" data-a="mindHint" ${c.hint ? 'disabled style="opacity:.5"' : ''}>HINT</button>`}<button class="btn grow" data-a="mindPass">PASS</button>${it.choices ? '' : '<button class="btn primary grow" data-a="mindSubmit">ANSWER</button>'}</div>`;
     } else {
       const d = c.detail[c.idx];
       h += `<div class="claimed" style="justify-content:center">${d.correct ? 'CORRECT.' : d.timeout ? 'TIME.' : 'MISSED.'} ${esc(String(it.answer).toUpperCase())}</div><div class="small muted" style="text-align:center;margin-top:8px">${esc(it.explanation)}</div>
@@ -3280,8 +3416,8 @@ function mindGameScreen() {
       ${(d.hints || 0) >= 1 ? `<div class="small amber" style="margin:4px 0">HINT 1 · ${esc(it.hints[0])}</div>` : ''}${(d.hints || 0) >= 2 ? `<div class="small amber" style="margin:4px 0">HINT 2 · ${esc(it.hints[1])}</div>` : ''}`;
     if (c.phase === 'ask') {
       h += `<div class="field"><span class="lbl">YOUR THEORY (REQUIRED)${over ? ' · <span class="red">OVERTIME</span>' : ''}</span><input class="inp" id="mindTheory" data-draft="theory" value="${draft('theory')}" placeholder="one line" autocomplete="off"></div>
-      <div class="row wrap" style="gap:6px"><button class="btn grow" data-a="mindCaseHint" ${(d.hints || 0) >= 2 ? 'disabled style="opacity:.5"' : ''}>HINT ${(d.hints || 0) + 1 > 2 ? '—' : (d.hints || 0) + 1} · −10</button><button class="btn primary grow" data-a="mindReveal">REVEAL</button></div>
-      <button class="link" data-a="mindSleep">Sleep on it — reopen tonight (counts as missed now)</button>`;
+      <div class="row wrap" style="gap:6px">${c.boss ? '' : `<button class="btn grow" data-a="mindCaseHint" ${(d.hints || 0) >= 2 ? 'disabled style="opacity:.5"' : ''}>HINT ${(d.hints || 0) + 1 > 2 ? '—' : (d.hints || 0) + 1} · −10</button>`}<button class="btn primary grow" data-a="mindReveal">REVEAL</button></div>
+      ${c.boss ? '' : '<button class="link" data-a="mindSleep">Sleep on it — reopen tonight (counts as missed now)</button>'}`;
     } else if (c.phase === 'reveal') {
       h += `<div class="cues" style="margin:8px 0"><div class="lbl">YOUR THEORY</div><div>${esc(d.theory)}</div><div class="why"><b>SOLUTION</b>${esc(it.solution)}</div></div>
       <div class="lbl">DID YOUR THEORY MATCH?</div><div class="row" style="margin-top:6px;gap:6px"><button class="btn primary grow" data-a="mindMark" data-v="solved">SOLVED</button><button class="btn grow" data-a="mindMark" data-v="partial">PARTIAL</button><button class="btn grow" data-a="mindMark" data-v="missed">MISSED</button></div>`;
@@ -3294,7 +3430,7 @@ function mindGameScreen() {
     const d = c.detail;
     h += `<div class="card"><div style="font:400 26px/1.15 var(--f-disp);letter-spacing:.05em;margin:6px 0">${esc(it.question)}</div><div class="mono small muted">unit: ${esc(it.unit)}</div>`;
     if (c.phase === 'ask') {
-      h += `${d.hint ? `<div class="small amber" style="margin:6px 0">DECOMPOSE · ${esc(it.decompose_hint)}</div>` : `<button class="link" data-a="mindHint">Show decomposition hint (−10)</button>`}
+      h += `${c.boss ? '' : d.hint ? `<div class="small amber" style="margin:6px 0">DECOMPOSE · ${esc(it.decompose_hint)}</div>` : `<button class="link" data-a="mindHint">Show decomposition hint (−10)</button>`}
       <div class="field"><span class="lbl">BEST GUESS</span><input class="inp" id="fG" data-draft="g" value="${draft('g')}" inputmode="text" placeholder="e.g. 2.5M, 3k, 2.5e6" autocomplete="off"></div>
       <div class="row"><div class="field grow"><span class="lbl">LOW (90%)</span><input class="inp" id="fL" data-draft="l" value="${draft('l')}" autocomplete="off"></div><div class="field grow"><span class="lbl">HIGH (90%)</span><input class="inp" id="fH" data-draft="h" value="${draft('h')}" autocomplete="off"></div></div>
       <button class="btn primary big" data-a="mindFermi">COMMIT</button>`;
@@ -3349,8 +3485,9 @@ function seqHint(it) {
   return tag + diff + ' · ' + String(it.explanation).split(/[.,;:]/)[0];
 }
 function mindStartGame(gi) {
-  const date = D.today(), t = mindToday(date), g = t.games[gi];
-  const c = { date, day: t.day, gi, game: g.game, items: g.items.slice(), idx: 0, phase: 'ask', startedAt: iso(), itemAt: now(), draft: {}, hint: false };
+  const date = D.today(), t = mindToday(date), boss = gi >= 100, g = boss ? (mindBoss(date) || { games: [] }).games[gi - 100] : t.games[gi];
+  if (!g) return;
+  const c = { date, day: t.day, gi, game: g.game, items: g.items.slice(), idx: 0, phase: 'ask', startedAt: iso(), itemAt: now(), draft: {}, hint: false, boss };
   c.detail = (g.game === 'fermi') ? { hint: false } : (g.game === 'aut' || g.game === 'scamper') ? { ideas: [], best: null, pitch: '' } : [];
   const secs = MG[g.game].sec_per_item; c.endsAt = g.game === 'fermi' ? null : now() + secs * 1000;
   S.mind.cur = c;
@@ -3367,8 +3504,8 @@ function mindAnswer(val, pass, timeout) {
 function mindFinishGame() {
   const c = S.mind.cur; if (!c) return null;
   const det = c.detail;
-  const out = mindRecord(S.mind, c.date, c.day, c.gi, c.game, c.items, det, c.startedAt);
-  if (c.game === 'scamper') {
+  const out = mindRecord(S.mind, c.date, c.day, c.gi, c.game, c.items, det, c.startedAt, { boss: c.boss });
+  if (c.game === 'scamper' && !c.boss) {
     const best = c.detail.best != null ? c.detail.ideas[c.detail.best] : null;
     if (best || (c.detail.pitch || '').trim()) S.mind.dossier.push({ date: c.date, promptId: c.items[0], idea: best ? best.t : (c.detail.ideas[0] || {}).t || '', pitch: (c.detail.pitch || '').trim() });
   }
@@ -3386,20 +3523,20 @@ function sleepOnCard(x) {
 function mindTodayCard(date) {
   const t = mindToday(date), dn = mindDoneCount(date), st = mindStreakNow();
   return `<div class="card" data-a="tab" data-v="mind" style="cursor:pointer"><div class="row between"><h2 style="margin:0">MIND · ${mindEstMin(date)} MIN</h2>${dn >= 2 ? '<span class="badge a">COUNTED ✓</span>' : `<span class="mono small muted">${dn}/3</span>`}</div>
-    <div class="mono small muted">DAY ${t.day} · ${t.games.map(g => GLBL(g.game)).join(' · ')}</div>
+    <div class="mono small muted">DAY ${t.day} · ${t.games.map(g => GLBL(g.game)).join(' · ')}</div>${(() => { const b = mindBoss(date); return b ? `<div class="mono small amber" style="margin-top:4px">WEEKEND BOSS · BONUS · XP ×1.5 · ${b.games.filter((g, i) => mindBossDone(date, 100 + i)).length}/${b.games.length}</div>` : ''; })()}
     <div class="row between" style="margin-top:8px"><span class="dim small">🔥 ${st} · cases closed ${mindCasesClosed()} · before the first study block</span><span class="amber disp" style="font-size:18px;white-space:nowrap">OPEN ›</span></div></div>`;
 }
 const MIND_ACT = {
   mindStart(t) { mindStartGame(+t.dataset.v); UI.tab = 'mind'; Store.save(); render(); window.scrollTo(0, 0); },
   mindQuit() { S.mind.cur = null; Store.save(); render(); },
-  mindHint() { const c = S.mind.cur; if (c.game === 'fermi') c.detail.hint = true; else c.hint = true; render(); },
+  mindHint() { const c = S.mind.cur; if (c.boss) return; if (c.game === 'fermi') c.detail.hint = true; else c.hint = true; render(); },
   mindSubmit() { const v = ($('#mindAns') || {}).value || ''; if (!v.trim()) { toast('TYPE AN ANSWER'); return; } mindAnswer(v); haptic(); Store.save(); render(); },
   mindChoice(t) { mindAnswer(t.dataset.v); haptic(); Store.save(); render(); },
   mindPass() { mindAnswer('', true); Store.save(); render(); },
   mindInsight(t) { const c = S.mind.cur; c.detail[c.idx].insight = t.dataset.v === '1'; render(); },
   mindNext() { const c = S.mind.cur; if (c.idx < c.items.length - 1) { mindItemNext(); Store.save(); render(); return; } MIND_ACT.mindFinish(); },
-  mindFinish() { const c = S.mind.cur; const out = mindFinishGame(); Store.save(); render(); window.scrollTo(0, 0); if (out) toast(GLBL(out.res.game) + ' · ' + out.res.score + (out.counted ? ' · DAY COUNTED' : '')); },
-  mindCaseHint() { const c = S.mind.cur; const d = c.detail[c.idx] = c.detail[c.idx] || { id: mindItem().id, hints: 0 }; d.hints = Math.min(2, (d.hints || 0) + 1); render(); },
+  mindFinish() { const c = S.mind.cur; const out = mindFinishGame(); Store.save(); render(); window.scrollTo(0, 0); if (out) toast(out.res.boss ? 'BOSS · ' + GLBL(out.res.game) + ' · +' + Math.round(out.res.score * 1.5) + ' XP' : GLBL(out.res.game) + ' · ' + out.res.score + (out.counted ? ' · DAY COUNTED' : '')); },
+  mindCaseHint() { const c = S.mind.cur; if (c.boss) return; const d = c.detail[c.idx] = c.detail[c.idx] || { id: mindItem().id, hints: 0 }; d.hints = Math.min(2, (d.hints || 0) + 1); render(); },
   mindReveal() { const c = S.mind.cur, v = (($('#mindTheory') || {}).value || '').trim(); if (!v) { toast('WRITE YOUR THEORY FIRST'); return; }
     const d = c.detail[c.idx] = c.detail[c.idx] || { id: mindItem().id, hints: 0 }; d.id = mindItem().id; d.theory = v; c.phase = 'reveal'; c.endsAt = null; Store.save(); render(); },
   mindMark(t) { const c = S.mind.cur, d = c.detail[c.idx]; d.mark = t.dataset.v; c.phase = 'done'; Store.save(); render(); },
@@ -3451,16 +3588,16 @@ const ymd8 = d => d.replace(/-/g, '');
 const r5 = m => Math.round(m / 5) * 5;
 
 /* ---------- §6 validation ---------- */
-function nutValidate(raw) {
-  try { return nutValidate0(raw); } catch (e) { return { ok: false, fatal: 'malformed doc: ' + (e && e.message || e), warnings: [] }; }   // never let a bad hub doc crash the app
+function nutValidate(raw, opts) {
+  try { return nutValidate0(raw, opts); } catch (e) { return { ok: false, fatal: 'malformed doc: ' + (e && e.message || e), warnings: [] }; }   // never let a bad hub doc crash the app
 }
-function nutValidate0(raw) {
-  const fatal = r => ({ ok: false, fatal: r, warnings: [] });
+function nutValidate0(raw, opts) {
+  const fatal = r => ({ ok: false, fatal: r, warnings: [] }), CAP = opts && opts.merged ? 409600 : 204800;   // main + hub/nutrition_recipes merged: 400 KB
   let doc = raw;
-  if (typeof raw === 'string') { if (raw.length > 204800) return fatal('size > 200 KB'); try { doc = JSON.parse(raw); } catch (e) { return fatal('not JSON'); } }
+  if (typeof raw === 'string') { if (raw.length > CAP) return fatal('size > ' + CAP / 1024 + ' KB'); try { doc = JSON.parse(raw); } catch (e) { return fatal('not JSON'); } }
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return fatal('not an object');
   let size = 0; try { size = JSON.stringify(doc).length; } catch (e) { return fatal('not serialisable'); }
-  if (size > 204800) return fatal('size > 200 KB — split recipes into hub/nutrition_recipes');
+  if (size > CAP) return fatal('size > ' + CAP / 1024 + ' KB' + (CAP === 204800 ? ' — split recipes into hub/nutrition_recipes' : ''));
   if (doc.schemaVersion !== 1) return fatal('schemaVersion ' + doc.schemaVersion + ' unsupported — update the app');
   if (!doc.updatedAt || isNaN(Date.parse(doc.updatedAt))) return fatal('updatedAt missing or not ISO');
   doc = clone(doc); const W = [];
@@ -3507,6 +3644,28 @@ function nutValidate0(raw) {
   return { ok: true, doc, warnings: W };
 }
 
+/* hub/nutrition_recipes: {schemaVersion:1, updatedAt, recipes:[…]} — extra recipes merged into hub/nutrition (main wins on duplicate ids) */
+function nutValidateRecipes(raw) {
+  const bad = r => ({ ok: false, fatal: r });
+  try {
+    let doc = raw; if (typeof raw === 'string') { if (raw.length > 204800) return bad('size > 200 KB'); doc = JSON.parse(raw); }
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return bad('not an object');
+    if (JSON.stringify(doc).length > 204800) return bad('size > 200 KB');
+    if (doc.schemaVersion !== 1) return bad('schemaVersion ' + doc.schemaVersion + ' unsupported');
+    if (!doc.updatedAt || isNaN(Date.parse(doc.updatedAt))) return bad('updatedAt missing or not ISO');
+    if (!Array.isArray(doc.recipes)) return bad('recipes must be an array');
+    const seen = new Set(); for (const r of doc.recipes) { if (!r || !ID_RE.test(r.id || '') || /^u_/.test(r.id) || seen.has(r.id)) return bad('recipe id invalid/duplicate: ' + (r && r.id)); seen.add(r.id); }
+    return { ok: true, doc };
+  } catch (e) { return bad('malformed'); }
+}
+function nutMergeRecipes(main, rec) {
+  if (!main || typeof main !== 'object' || Array.isArray(main) || !rec || !Array.isArray(rec.recipes)) return main;
+  const m = clone(main), ids = new Set((Array.isArray(m.recipes) ? m.recipes : []).map(r => r && r.id));
+  m.recipes = (Array.isArray(m.recipes) ? m.recipes : []).concat(clone(rec.recipes).filter(r => !ids.has(r.id)));
+  if (Date.parse(rec.updatedAt) > (Date.parse(m.updatedAt) || 0)) m.updatedAt = rec.updatedAt;
+  return m;
+}
+
 /* ---------- context ---------- */
 function nutDoc() { const c = S.nutrition.hubCache; return c && c.doc ? c.doc : null; }
 function effectivePantry(doc, nut) {
@@ -3548,7 +3707,7 @@ function nutResolve(base, ov, keys) {
 }
 function nutBusy(date, day) {
   const B = [], away = []; let shift = null, gym = null;
-  const rs = hm2m(routineStart(day)), routine = { s: rs, e: rs + routineMins(), title: isWork(day) ? 'After-work routine' : 'Morning routine', kind: 'routine' };
+  const rs = hm2m(routineStart(day)), routine = { s: rs, e: rs + routineMins(day), title: isWork(day) ? 'After-work routine' : 'Morning routine', kind: 'routine' };
   B.push(routine);
   if (isWork(day)) { shift = { s: hm2m(shiftStart()), e: hm2m(shiftEnd()), title: 'Shift', kind: 'shift' }; B.push(shift); }
   if (day.session !== 'rest' && day.gymTime) { gym = { s: hm2m(day.gymTime), e: hm2m(day.gymTime) + estMinutes(day.session), title: 'Gym', kind: 'gym' }; B.push(gym); }
@@ -3781,7 +3940,7 @@ function nutCandidates(slot, ctx, date) {
   return out.sort((a, b) => a.c - b.c).slice(0, 5);
 }
 /* §2.8 frozen plans */
-function nutInputsHash(date, ctx) { return hashStr([ctx.doc.updatedAt, hashStr(JSON.stringify(ctx.pantry)), JSON.stringify(getDay(date)), S.settings.wake, S.settings.bed, S.settings.shiftEnd, routineMins(), JSON.stringify(ctx.prefs.libraryToday[date] || null)].join('|')); }
+function nutInputsHash(date, ctx) { return hashStr([ctx.doc.updatedAt, hashStr(JSON.stringify(ctx.pantry)), JSON.stringify(getDay(date)), S.settings.wake, S.settings.bed, S.settings.shiftStart, S.settings.shiftEnd, routineMins(getDay(date)), JSON.stringify(ctx.prefs.libraryToday[date] || null)].join('|')); }
 function nutGetPlan(date) {
   const ctx = nutCtx(); if (!ctx.doc) return { empty: true, date };
   const P = S.nutrition.plans, st = P[date], h = nutInputsHash(date, ctx);
@@ -3828,8 +3987,8 @@ function nutSlim() {
   return { updatedAt: iso(), hubUpdatedAtSeen: n.hubCache && n.hubCache.doc ? n.hubCache.doc.updatedAt : null, hubIsExample: !!(n.hubCache && n.hubCache.doc && n.hubCache.doc.example),
     pantry: n.pantry, customIngredients: n.customIngredients, log: keep(n.log), shoppingOpen: n.shopping.manual.filter(m => !n.shopping.checked[m.id]), water: keep(n.water) };
 }
-function nutApplyHub(raw, source) {
-  const v = nutValidate(raw); const n = S.nutrition;
+function nutApplyHub(raw, source, opts) {
+  const v = nutValidate(raw, opts); const n = S.nutrition;
   if (!v.ok) { n.hubError = { reason: v.fatal, at: iso(), source }; return false; }
   const cur = n.hubCache && n.hubCache.doc;
   if (v.doc.example && source !== 'example') { n.hubError = { reason: 'remote doc has example:true — ignored', at: iso(), source }; return false; }
@@ -3837,8 +3996,20 @@ function nutApplyHub(raw, source) {
   n.hubCache = { doc: v.doc, source, fetchedAt: iso(), warnings: v.warnings }; n.hubError = null;
   return true;
 }
-function nutLoadExample() { nutApplyHub(NUTRITION_EXAMPLE, 'example'); S.nutrition.plans = {}; nutChanged(); }
+/* the example fixture never replaces a real hub doc */
+function nutLoadExample() { const c = S.nutrition.hubCache; if (c && c.doc && !c.doc.example) return false; nutApplyHub(NUTRITION_EXAMPLE, 'example'); S.nutrition.plans = {}; nutChanged(); return true; }
 function nutClearExample() { const c = S.nutrition.hubCache; if (c && c.doc && c.doc.example) { S.nutrition.hubCache = null; S.nutrition.plans = {}; nutChanged(); } }
+
+/* log a planned slot as eaten: o = {servings, omitted (optional line ids left out), note}; macros scaled to what was actually eaten */
+function nutEatLog(d, s, o) {
+  const ctx = nutCtx(), r = ctx.recipe[s.fill.recipeId]; o = o || {};
+  const opt = r ? r.ingredients.filter(l => l.optional).map(l => l.id) : [], omitted = o.omitted || opt, x = o.servings || s.fill.servings || 1;
+  let macros = s.fill.macros;
+  if (r) { const mm = r.macros ? { m: r.macros } : recipeMacros(r, ctx, { withOptional: opt.filter(id => !omitted.includes(id)) }); macros = scaleM(mm.m, x); }
+  const e = { slotId: s.id, time: s.time, kind: s.kind, status: 'eaten', recipeId: s.fill.recipeId, servings: x, omitted: omitted.slice(), macros };
+  if (o.note) e.note = o.note;
+  nutLog(d, e); return e;
+}
 
 /* ---------- UI ---------- */
 const isExample = () => { const d = nutDoc(); return !!(d && d.example); };
@@ -3855,7 +4026,7 @@ function mealRowHtml(date, s, compact) {
   else if (s.missing) body = `<div class="tt amber">MISSING: ${esc(s.missing.missing.join(', ') || 'recipe')}</div><div class="sub">${esc(s.missing.suggestion)}</div>`;
   else body = `<div class="tt dim">No recipe yet</div>`;
   const due = date === D.today() && !lg && Math.abs(D.nowMin() - s.t) <= 60;
-  const acts = lg ? `<span class="amber" style="font-size:20px">✓</span>` : f && f.recipeId ? `<button class="btn sm ghost" data-a="nutEat" data-v="${esc(s.id)}" data-d="${date}" aria-label="eaten">✓</button><button class="btn sm ghost" data-a="nutSwap" data-v="${esc(s.id)}" data-d="${date}" aria-label="swap">⇄</button>`
+  const acts = lg ? `<span class="amber" style="font-size:20px">✓</span>` : f && f.recipeId ? `<button class="btn sm ghost" data-a="nutEat" data-v="${esc(s.id)}" data-d="${date}" data-lp="eat:${date}:${esc(s.id)}" aria-label="eaten (hold to edit servings)">✓</button><button class="btn sm ghost" data-a="nutSwap" data-v="${esc(s.id)}" data-d="${date}" aria-label="swap">⇄</button>`
     : `${s.missing && s.missing.ids && s.missing.ids.length ? `<button class="btn sm ghost" data-a="nutShopAdd" data-v="${esc(s.missing.ids.join(','))}">+ SHOP</button>` : ''}<button class="btn sm ghost" data-a="nutSwap" data-v="${esc(s.id)}" data-d="${date}">⇄</button>`;
   return `<div class="ev meal ${due ? 'locked' : ''}" style="${due ? 'border-color:var(--accent)' : compact && !due ? 'opacity:.86' : ''}">${compact ? '' : `<span class="mono small" style="width:44px;flex:0 0 44px;color:${due ? 'var(--accent)' : 'var(--text-2)'}">${s.time}</span>`}<div class="grow"><div class="lbl" style="color:${s.conflict ? 'var(--accent)' : 'var(--text-3)'}">${kindL}${s.conflict ? ' · ' + esc(s.conflict.toUpperCase()) : ''}${s.notes && s.notes.length ? ' · ' + esc(s.notes.join(' · ').toUpperCase()) : ''} ${ex ? '<span class="badge a" style="height:18px">EXAMPLE</span>' : ''}</div>${body}</div>${acts}</div>`;
 }
@@ -3946,6 +4117,24 @@ function recipeSheet(id) {
     ${(r.steps || []).length ? `<ol class="small" style="padding-left:18px">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}${r.batch ? `<div class="small dim">Batch: ${esc(r.batch.note || '')} (${r.batch.makesDays || '?'} days)</div>` : ''}
     <button class="btn big" style="margin-top:12px" data-a="closeSheet">CLOSE</button>`;
 }
+/* long-press ✓ → servings / optional lines / note before logging */
+function eatEdOpen(d, sid) {
+  const s = findSlot(d, sid); if (!s || !s.fill || s.logged) return false;
+  const r = nutCtx().recipe[s.fill.recipeId];
+  UI.eatEd = { d, sid, servings: s.fill.servings || 1, omitted: r ? r.ingredients.filter(l => l.optional).map(l => l.id) : [], note: '' };
+  UI.sheet = 'eatEd'; openSheet(eatEdSheet()); return true;
+}
+function eatEdSheet() {
+  const E = UI.eatEd, s = E && findSlot(E.d, E.sid); if (!s || !s.fill) return '';
+  const ctx = nutCtx(), r = ctx.recipe[s.fill.recipeId], opt = r ? r.ingredients.filter(l => l.optional) : [];
+  const mm = r ? (r.macros ? { m: r.macros } : recipeMacros(r, ctx, { withOptional: opt.map(l => l.id).filter(id => !E.omitted.includes(id)) })) : { m: s.fill.macros || {} };
+  return `<div class="grab"></div><h2>${esc(r ? r.name : s.fill.recipeId)}</h2>${EXB()}<div class="mono small muted">${esc(s.kind.toUpperCase())} · ${s.time}</div>
+    <div class="set-row"><span class="k">SERVINGS</span><div class="stepper"><button data-a="nutEdServ" data-v="-1">−</button><span class="val" id="eatServ" style="display:grid;place-items:center;width:70px">${U.n(E.servings)}</span><button data-a="nutEdServ" data-v="1">+</button></div></div>
+    ${opt.length ? `<div class="lbl" style="margin-top:6px">OPTIONAL · TAP TO ADD</div><div class="row wrap" style="gap:6px;margin-top:4px">${opt.map(l => `<button class="chip ${E.omitted.includes(l.id) ? '' : 'on'}" data-a="nutEdOpt" data-v="${esc(l.id)}">${esc((ctx.ing[l.id] || {}).name || l.id)}</button>`).join('')}</div>` : ''}
+    <div class="mono small" style="margin:8px 0">${macroLine(scaleM(mm.m || {}, E.servings), mm.partial)}</div>
+    <div class="field"><span class="lbl">NOTE</span><input class="inp" id="eatNote" value="${esc(E.note)}" placeholder="optional" autocomplete="off"></div>
+    <button class="btn primary big" data-a="nutEdSave">SAVE</button><button class="link" data-a="closeSheet">Cancel</button>`;
+}
 function findSlot(date, id) { const p = nutGetPlan(date); return p.slots ? p.slots.find(s => s.id === id) : null; }
 function swapSheet(date, id) {
   const s = findSlot(date, id), ctx = nutCtx(); if (!s) return '';
@@ -3966,10 +4155,14 @@ const FUEL_ACT = {
   fuelSeg(t) { UI.fuelSeg = t.dataset.v; render(); },
   nutRefresh() { if (typeof SyncMgr !== 'undefined') SyncMgr.refreshHub(true).then(() => render()); toast('REFRESHING…'); },
   nutStarter() { try { navigator.clipboard.writeText(STARTER).then(() => toast('COPIED. PASTE IT INTO THE NUTRITION CHAT.'), () => toast('COPY FAILED — SELECT THE TEXT')); } catch (e) { toast('COPY FAILED — SELECT THE TEXT'); } },
-  nutExample() { nutLoadExample(); render(); toast('EXAMPLE LOADED (TEST FIXTURE)'); },
+  nutExample() { const ok = nutLoadExample(); render(); toast(ok ? 'EXAMPLE LOADED (TEST FIXTURE)' : 'YOUR PLAN IS LOADED — EXAMPLE NOT NEEDED'); },
   nutClearExample() { nutClearExample(); render(); toast('EXAMPLE CLEARED'); },
   nutLib() { const d = D.today(), day = getDay(d), lt = S.nutrition.prefs.libraryToday; lt[d] = !nutIsLibrary(d, day, S.nutrition.prefs); nutChanged(); render(); },
-  nutEat(t) { const d = t.dataset.d, s = findSlot(d, t.dataset.v); if (!s || !s.fill) return; nutLog(d, { slotId: s.id, time: s.time, kind: s.kind, status: 'eaten', recipeId: s.fill.recipeId, servings: s.fill.servings, macros: s.fill.macros }); haptic(); closeSheet(); render(); },
+  nutEat(t) { const d = t.dataset.d, s = findSlot(d, t.dataset.v); if (!s || !s.fill) return; nutEatLog(d, s); haptic(); closeSheet(); render(); },
+  nutEdServ(t) { const E = UI.eatEd; if (!E) return; E.note = ($('#eatNote') ? $('#eatNote').value : E.note); E.servings = Math.max(0.25, Math.min(4, Math.round((E.servings + 0.25 * (+t.dataset.v)) * 100) / 100)); openSheet(eatEdSheet()); },
+  nutEdOpt(t) { const E = UI.eatEd; if (!E) return; E.note = ($('#eatNote') ? $('#eatNote').value : E.note); const id = t.dataset.v; E.omitted = E.omitted.includes(id) ? E.omitted.filter(x => x !== id) : E.omitted.concat([id]); openSheet(eatEdSheet()); },
+  nutEdSave() { const E = UI.eatEd; if (!E) return; const s = findSlot(E.d, E.sid); if (!s || !s.fill) { closeSheet(); return; }
+    nutEatLog(E.d, s, { servings: E.servings, omitted: E.omitted, note: (($('#eatNote') || {}).value || '').trim() }); UI.eatEd = null; haptic(); closeSheet(); render(); toast('LOGGED ×' + U.n(E.servings)); },
   nutSkip(t) { const d = t.dataset.d, s = findSlot(d, t.dataset.v); if (!s) return; nutLog(d, { slotId: s.id, time: s.time, kind: s.kind, status: 'skipped' }); closeSheet(); render(); },
   nutSwap(t) { UI.sheet = 'nutSwap'; openSheet(swapSheet(t.dataset.d, t.dataset.v)); },
   nutPick(t) { const d = t.dataset.d, sid = t.dataset.s, P = S.nutrition.plans[d]; if (P) { P.locks = P.locks || {}; P.locks[sid] = { recipeId: t.dataset.v, servings: 1 }; P.inputsHash = null; } nutChanged(); closeSheet(); render(); },
@@ -4212,7 +4405,7 @@ const SyncMgr = {
     } else if (this.remotes().length) this.queue(0);
     this.pendingPush = false;
     await this.refreshHub();
-    ClaudeDb.watchHub('nutrition', r => { if (nutApplyHub(r.data, 'claudeDb')) { Store.save(); render(); } });
+    ClaudeDb.watchHub('nutrition', r => { const rd = this.recDoc, d = rd ? nutMergeRecipes(r.data, rd) : r.data; if (nutApplyHub(d, 'claudeDb', { merged: !!rd })) { Store.save(); render(); } });
     ClaudeDb.watchHub('chats', r => { const m = mergeChats(S.chats.items, r.data); if (JSON.stringify(m) !== JSON.stringify(S.chats.items)) { S.chats.items = m; Store.save(); if (UI.tab === 'chats') render(); } });
   },
   queue(ms) {
@@ -4253,11 +4446,22 @@ const SyncMgr = {
   },
   async refreshHub0(manual) {
     let changed = false;
-    const nuts = (await this.readHubAll('nutrition')).sort((x, y) => String(y.updatedAt).localeCompare(String(x.updatedAt)));
-    for (const r of nuts) { if (nutValidate(r.data).ok) { changed = nutApplyHub(r.data, r.source) || changed; break; } else nutApplyHub(r.data, r.source); }
+    const newest = a => a.sort((x, y) => String(y.updatedAt).localeCompare(String(x.updatedAt)));
+    const recs = newest((await this.readHubAll('nutrition_recipes')).filter(r => nutValidateRecipes(r.data).ok));
+    const rd = this.recDoc = recs.length ? recs[0].data : null, o = { merged: !!rd };
+    const nuts = newest(await this.readHubAll('nutrition'));
+    for (const r of nuts) { const d = rd ? nutMergeRecipes(r.data, rd) : r.data; if (nutValidate(d, o).ok) { changed = nutApplyHub(d, r.source, o) || changed; break; } else nutApplyHub(d, r.source, o); }
     if (manual && !nuts.length && this.remotes().length) toast('NO hub/nutrition YET');
     const chats = await this.readHubAll('chats');
     chats.forEach(r => { const m = mergeChats(S.chats.items, r.data); if (JSON.stringify(m) !== JSON.stringify(S.chats.items)) { S.chats.items = m; changed = true; } });
+    // private plan patches: only after this session has read the remote state (never on a failed pull)
+    if (this.pulled && GitHub.on && GitHub.pulledOk) {   // the PRIVATE data repo only (never the shared Claude db)
+      let r = null; try { r = await GitHub.readHub('patches'); } catch (e) {}
+      const ps = r && patchDocOk(r.data) ? [r] : [];
+      if (ps.length) { const before = Object.keys(S.appliedPatches || {}).length, n = applyPatches(ps[0].data);
+        if (n > 0) toast('APPLIED ' + n + ' PLAN UPDATES');
+        if (n > 0 || Object.keys(S.appliedPatches).length !== before) changed = true; }
+    }
     S.chats.hubSeenAt = iso(); this.lastHubAt = iso();
     if (changed) { Store.save(); render(); }
     return changed;
@@ -4320,7 +4524,7 @@ function syncCard() {
 function nutSettingsCard() {
   const c = S.nutrition.hubCache, ex = isExample();
   return `<div class="card"><h2>FUEL DATA</h2><div class="set-row"><span class="k">hub/nutrition<small>${c ? (ex ? 'EXAMPLE fixture loaded' : 'from ' + esc(c.source) + ' · ' + esc(c.doc.updatedAt)) : 'waiting for the Nutrition chat'}</small></span>${ex ? '<span class="badge a">EXAMPLE</span>' : ''}</div>
-    <div class="row gap6"><button class="btn grow" data-a="nutExample">LOAD EXAMPLE (TEST)</button>${ex ? '<button class="btn grow danger" data-a="nutClearExample">CLEAR EXAMPLE</button>' : ''}</div></div>`;
+    <div class="row gap6">${!c || ex ? '<button class="btn grow" data-a="nutExample">LOAD EXAMPLE (TEST)</button>' : ''}${ex ? '<button class="btn grow danger" data-a="nutClearExample">CLEAR EXAMPLE</button>' : ''}</div></div>`;
 }
 
 /* ---- ui.js ---- */
@@ -4421,29 +4625,40 @@ function cuesBox(cues, why) {
 function blockName(b, date) {
   const day = getDay(date), bl = BLOCKS[b];
   if (b === 0 && isWork(day)) return 'RESET & PRIME';
-  if (b === 1 && isWork(day)) return 'MIDDAY LIGHT + GOATA GAIT';
+  if (b === 1 && tripHome(day)) return 'TRIP HOME = OUTDOOR LIGHT';
+  if (b === 1 && isWork(day)) return gymFirst(day) ? 'OUTDOOR LIGHT + GOATA GAIT' : 'MIDDAY LIGHT + GOATA GAIT';
   if (b === 3) return 'BALANCE · PHASE ' + S.settings.balancePhase;
   if (b === 4) return 'MOBILITY · ' + (day.session === 'lower' ? 'LOWER' : 'UPPER') + (liftSoon(day) ? ' · SHORT HOLDS' : ' VARIANT');
   return bl.name;
 }
 function routineCard(date, items, log) {
-  const st = S.settings, claimed = morningDone(date), day = getDay(date), aw = isWork(day);
-  const total = routineMins(), t0 = routineStart(day);
+  const st = S.settings, claimed = morningDone(date), day = getDay(date), aw = isWork(day), trip = tripHome(day), lg = peekLog(date);
+  const total = routineMins(day), t0 = routineStart(day);
   const locked = aw && date === D.today() && D.nowMin() < hm2m(shiftEnd()) && !claimed;
   let h = `<div class="card" id="routine"><div class="row between"><h2>${aw ? 'AFTER-WORK ROUTINE' : 'MORNING ROUTINE'}</h2><span class="mono small muted">${t0}–${routineEnd(day)} · ${total} MIN</span></div>
-  ${aw ? `<div class="small muted" style="margin:2px 0 6px">Same full routine — moved after the shift.${liftSoon(day) ? ` Gym ${esc(day.gymTime)}: <span class="amber">short holds in Block 4.</span>` : ''}</div>` : ''}
+  ${aw ? `<div class="small muted" style="margin:2px 0 6px">${trip ? 'Starts at work: water + change, then the trip home is your light block.' : (gymFirst(day) ? 'Full routine after the gym today.' : 'Same full routine — moved after the shift.')}${liftSoon(day) ? ` Gym ${esc(day.gymTime)}: <span class="amber">short holds in Block 4.</span>` : ''}</div>` : ''}
   <div class="toggles"><button class="chip ${st.balancePhase === 1 ? 'on' : ''}" data-a="phase" data-v="1">PHASE 1</button><button class="chip ${st.balancePhase === 2 ? 'on' : ''}" data-a="phase" data-v="2">PHASE 2 · BOARD</button><button class="chip ${st.shortRoutine ? 'on' : ''}" data-a="short">SHORT 35</button></div>`;
   if (claimed) h += `<div class="claimed" style="margin-top:10px">${SIG.replace('class="sig"', 'width="22" height="22"')} DAY CLAIMED.</div>`;
-  const cg = coldGuard();
+  // cold finish: never within 6 h after lifting — logged lifts (coldGuard) or a gym planned before today's routine
+  const cgLog = coldGuard(), gf = gymFirst(day) ? (hm2m(t0) - hm2m(day.gymTime)) / 60 : null, cg = cgLog != null ? cgLog : (gf != null && gf < 6 ? gf : null);
   BLOCKS.forEach(bl => {
     const its = items.filter(i => i.b === bl.n); if (!its.length) return;
     const dn = its.filter(i => log.checks[i.id]).length, all = dn === its.length, key = 'blk' + bl.n;
-    const mins = st.shortRoutine && bl.shortMins ? bl.shortMins : bl.mins;
+    const mins = trip && bl.awMins ? (st.shortRoutine && bl.awShortMins ? bl.awShortMins : bl.awMins) : st.shortRoutine && bl.shortMins ? bl.shortMins : bl.mins;
     if (all && !UI.open[key]) { h += `<div class="blk done"><button class="blk-h" data-a="exp" data-v="${key}"><span class="n">BLOCK ${bl.n} — DONE.</span><span class="f">${dn}/${its.length}</span></button></div>`; return; }
     h += `<div class="blk ${all ? 'done' : ''}"><button class="blk-h" data-a="exp" data-v="${key}"><span class="n">BLOCK ${bl.n} · ${blockName(bl.n, date)} · ${mins} MIN</span><span class="f">${dn}/${its.length}</span></button>`;
+    const nt = trip && bl.awNote ? bl.awNote : bl.note;
+    if (nt) h += `<div class="dim small blk-note" style="margin:4px 2px 6px">${esc(nt)}</div>`;
+    if (bl.n === 1 && trip) { const md = lg.tripMode === 'bike' ? 'bike' : 'walk';
+      h += `<div class="row wrap" style="gap:6px;margin:4px 0 6px" id="tripCtl">${['walk', 'bike'].map(m => `<button class="chip ${md === m ? 'on' : ''}" data-a="tripMode" data-d="${date}" data-v="${m}">${m.toUpperCase()}</button>`).join('')}
+        <input class="inp" style="width:84px" data-in="tripMin" data-d="${date}" inputmode="numeric" value="${lg.tripMin != null ? lg.tripMin : ''}" placeholder="min" aria-label="minutes outside"><span class="dim small">min outside</span></div>`; }
+    if (bl.n === 3 && (st.baselineDates || []).includes(date)) {
+      h += `<div class="card flat" id="baseline" style="margin:4px 0 6px"><div class="lbl">BASELINE TEST · TODAY</div>
+        <div class="row" style="gap:6px;margin-top:6px"><span class="small grow">Eyes-closed hold L / R (s, max 30)</span><input class="inp" style="width:64px" data-in="baseline" data-v="eyesClosedHoldL" data-d="${date}" inputmode="numeric" value="${lg.eyesClosedHoldL != null ? lg.eyesClosedHoldL : ''}" placeholder="L"><input class="inp" style="width:64px" data-in="baseline" data-v="eyesClosedHoldR" data-d="${date}" inputmode="numeric" value="${lg.eyesClosedHoldR != null ? lg.eyesClosedHoldR : ''}" placeholder="R"></div>
+        <div class="row" style="gap:6px;margin-top:6px"><span class="small grow">Deep squat, heels down?</span><button class="chip ${lg.deepSquatHeelsDown === true ? 'on' : ''}" data-a="baseSquat" data-d="${date}" data-v="1">YES</button><button class="chip ${lg.deepSquatHeelsDown === false ? 'on' : ''}" data-a="baseSquat" data-d="${date}" data-v="0">NO</button></div></div>`; }
     its.forEach(it => {
       let extra = '';
-      if (it.cold) extra = cg != null ? `<div class="warn">Lifted ${U.n(cg)} h ago — skip cold (≥6 h rule).</div>` : `<div class="m">Before lifting = fine · never within 6 h after</div>`;
+      if (it.cold) extra = cg != null ? (cgLog != null ? `<div class="warn">Lifted ${U.n(cg)} h ago — skip cold (≥6 h rule).</div>` : `<div class="warn">Gym at ${esc(day.gymTime)}, before this routine — skip the cold finish today (≥6 h rule).</div>`) : `<div class="m">Before lifting = fine · never within 6 h after</div>`;
       if (it.capCue) extra += `<div class="m amber">⚡ ${esc(it.capCue)}</div>`;
       h += itemRow(it, !!log.checks[it.id], 'm:' + it.id, extra);
     });
@@ -4507,7 +4722,7 @@ function windCard(date, log) {
 /* study card slot: off days 08:45; work days right after the after-work routine, or 15 min after the shift if the routine is ≥1 h after it (e.g. a class right after work) */
 function studyStart(day) {
   if (!isWork(day)) return '08:45';
-  return hm2m(routineStart(day)) - hm2m(shiftEnd()) >= 60 ? m2hm(hm2m(shiftEnd()) + 15) : m2hm(hm2m(routineEnd(day)) + 15);
+  return hm2m(routineStart(day)) - hm2m(shiftEnd()) >= 60 ? m2hm(hm2m(shiftEnd()) + 15) : m2hm(Math.ceil((hm2m(routineEnd(day)) + 15) / 5) * 5);   // round up to :x0/:x5
 }
 /* MIND (12 min) is suggested right before the first study block */
 function mindTime(day) { return m2hm(hm2m(studyStart(day)) - 15); }
@@ -4666,7 +4881,7 @@ function renderSession() {
     const have = new Set(A.entries.map(e => e.exerciseId));
     const adds = OPTIONAL_ADDS.filter(o => !have.has(o.id));
     if (adds.length) {
-      h += `<div class="card flat"><button class="blk-h" data-a="exp" data-v="optadds"><span class="n">OPTIONAL ADDS</span><span class="f">${UI.open.optadds ? '−' : '+'}</span></button>`;
+      h += `<div class="card flat"><button class="blk-h" data-a="exp" data-v="optadds"><span class="n">+ ADD OPTIONAL EXERCISE</span><span class="f">${UI.open.optadds ? '−' : '+'}</span></button>`;
       if (UI.open.optadds) h += adds.map(o => `<div class="li row between" style="min-height:52px;border-top:1px solid rgba(47,52,60,.6)"><div class="grow"><b>${esc(o.name)}</b><div class="mono dim small">${o.sets} × ${o.repMin}–${o.repMax} · ${esc(o.muscle)}</div></div><button class="btn sm" data-a="addOpt" data-v="${o.id}">+ ADD</button></div>`).join('') + `<div class="dim small" style="margin-top:6px">Not in the plan. 03 §E: Lower has no quad compound, adductors or soleus work.</div>`;
       h += '</div>';
     }
@@ -4939,13 +5154,17 @@ function renderSettings() {
     <div class="set-row" style="margin-top:6px"><span class="k">Default day type (days not in your plan)<small>Tap a weekday to flip OFF/WORK</small></span></div>
     <div class="row gap6 wrap">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="chip ${st.weekdayDefault[d] === 'work' ? 'on' : ''}" data-a="wkday" data-v="${d}">${DOW[d]} ${st.weekdayDefault[d] === 'work' ? 'W' : 'OFF'}</button>`).join('')}</div>
     <div class="set-row" style="margin-top:6px"><span class="k">Work-day routine time<small>Full 60-min routine after the shift (ends ${shiftEnd()}) · per day in Plan → Edit</small></span><input type="time" class="inp" data-in="workRt" value="${st.workRoutineTime}"></div>
-    <div class="set-row" style="margin-top:6px"><span class="k">Default gym time (generated days)</span><input type="time" class="inp" data-in="defGym" value="${st.defaultGymTime}"></div></div>`;
+    <div class="set-row" style="margin-top:6px"><span class="k">Shift<small>Start – end on work days</small></span><span class="row gap6"><input type="time" class="inp" data-in="shiftS" value="${esc(shiftStart())}"><input type="time" class="inp" data-in="shiftE" value="${esc(shiftEnd())}"></span></div>
+    <div class="set-row" style="margin-top:6px"><span class="k">Default gym time (generated days)</span><input type="time" class="inp" data-in="defGym" value="${st.defaultGymTime}"></div>
+    <div class="set-row" style="margin-top:6px"><span class="k">Gym time by weekday<small>Blank = default. Used for new days; APPLY re-times planned future days you haven't edited</small></span></div>
+    <div class="row wrap" style="gap:6px" id="gymDow">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="mono tiny dim" style="display:grid;gap:2px">${DOW[d]}<input type="time" class="inp" style="width:96px" data-in="gymDow" data-v="${d}" value="${esc((st.gymByDow || {})[d] || '')}"></label>`).join('')}</div>
+    <button class="btn" style="width:100%;margin-top:8px" data-a="applyGymDow">APPLY TO PLANNED DAYS</button></div>`;
   h += `<div class="card"><h2>TRAINING</h2>
     <div class="set-row"><span class="k">Exam-week tag<small>Stalls read "likely fatigue", not counted toward rotation · until ${st.examWeekUntil}</small></span>${sw(st.examWeek, 'examWeek')}</div>
     <div class="set-row"><span class="k">Deload week<small>1 set @RIR3, same loads, 7 days</small></span>${sw(isDeload(), 'deload', isDeload() ? '0' : '1')}</div>
     <div class="set-row"><span class="k">RDL heavy/moderate alternation<small>Optional · off by default (plain 1×3–8). On: alternate heavy 3–5 / moderate 6–8 @ ~85%</small></span>${sw(st.rdlUndulation, 'rdlUnd')}</div>
     <div class="set-row"><span class="k">Move arms to Lower<small>Reverse-grip curl + pushdown A → Lower day</small></span>${sw(st.moveArmsToLower, 'armsLower')}</div>
-    <div class="set-row"><span class="k">Optional 5th Lower slot</span><select class="inp" data-in="fifth"><option value="">None</option>${OPTIONAL_ADDS.map(o => `<option value="${o.id}" ${st.fifthLowerSlot === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>
+    <div class="set-row"><span class="k">Optional 5th Lower slot</span><select class="inp" data-in="fifth"><option value="">None</option>${OPTIONAL_ADDS.filter(o => o.id !== 'smith_squat').map(o => `<option value="${o.id}" ${st.fifthLowerSlot === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>
     <div class="set-row"><span class="k">Haptic tick (experimental)<small>iOS 18+ switch trick; may do nothing</small></span>${sw(st.haptic, 'haptic')}</div></div>`;
   const lb = S.lastBackupAt ? D.label(D.ymdOfIso(S.lastBackupAt)) : 'never';
   h += `<div class="card"><h2>DATA</h2>
@@ -5024,6 +5243,12 @@ function newEntry(slot, optExId) {
   return { slotId: optExId ? 'opt:' + optExId : slot.id, exerciseId: exId, variant: sug.variant,
     suggestion: { loadKg: sug.loadKg, repTarget: sug.repTarget, sets: sug.sets, rir: sug.rir, reason: sug.reason, kind: sug.kind },
     warmupsDone: 0, wu: {}, sets: [], pending: [{ loadKg: dk, reps: sug.repTarget[0] }, { loadKg: dk, reps: sug.repTarget[0] }], skipped: false, extra: false, p2touched: false };
+}
+/* optional Lower add: tracked in its own opt_<id> slot (progression + history); Smith squat goes right after the RDL, others at the end */
+function addOptEntry(id) {
+  const e = newEntry(ensureOptSlot(id)); let at = A.entries.length;
+  if (id === 'smith_squat') { const r = A.entries.findIndex(x => x.slotId === 'rdl'); if (r >= 0) at = r + 1; }
+  A.entries.splice(at, 0, e); return at;
 }
 function startSession(type) {
   Sound.unlock();
@@ -5241,7 +5466,7 @@ const ACT = {
   extra(t) { A.entries[+t.dataset.e].extra = true; UI.exOpen = +t.dataset.e; Store.saveActive(); render(); },
   skip(t) { const e = A.entries[+t.dataset.e]; e.skipped = !e.skipped; UI.exOpen = null; Store.saveActive(); render(); },
   move(t) { const i = +t.dataset.e, j = i + (+t.dataset.v); if (j < 0 || j >= A.entries.length) return; const a = A.entries; [a[i], a[j]] = [a[j], a[i]]; UI.exOpen = j; Store.saveActive(); render(); },
-  addOpt(t) { A.entries.push(newEntry(null, t.dataset.v)); UI.exOpen = A.entries.length - 1; UI.open.optadds = false; Store.saveActive(); render(); },
+  addOpt(t) { UI.exOpen = addOptEntry(t.dataset.v); UI.open.optadds = false; Store.saveActive(); render(); },
   rest(t) { const v = t.dataset.v; if (!A || !A.rest) return; if (v === 'skip') A.rest = null; else { A.rest.endsAt += (+v) * 1000; if (A.rest.endsAt > now()) A.rest.alerted = false; } Store.saveActive(); renderDock(); },
   finish() { UI.discardConfirm = false; UI.sheet = 'finish'; openSheet(finishSheet()); },
   saveSession() { saveSession(); },
@@ -5274,6 +5499,9 @@ const ACT = {
   rdlUnd() { S.settings.rdlUndulation = !S.settings.rdlUndulation; Store.save(); render(); },
   armsLower() { S.settings.moveArmsToLower = !S.settings.moveArmsToLower; Store.save(); render(); },
   haptic() { S.settings.haptic = !S.settings.haptic; Store.save(); render(); },
+  applyGymDow() { const n = applyGymDow(); Store.save(); render(); toast('UPDATED ' + n + ' DAY' + (n === 1 ? '' : 'S')); },
+  tripMode(t) { const lg = dayLog(t.dataset.d); lg.tripMode = t.dataset.v === 'bike' ? 'bike' : 'walk'; Store.save(); render(); },
+  baseSquat(t) { const lg = dayLog(t.dataset.d), v = t.dataset.v === '1'; if (lg.deepSquatHeelsDown === v) delete lg.deepSquatHeelsDown; else lg.deepSquatHeelsDown = v; Store.save(); render(); },
   wkday(t) { const d = t.dataset.v; S.settings.weekdayDefault[d] = S.settings.weekdayDefault[d] === 'work' ? 'off' : 'work'; Store.save(); render(); },
   export() { exportData(); },
   exportPresync() { try { const t = Store.get('lvlup.v1.presync'); if (!t) return; const u = URL.createObjectURL(new Blob([JSON.stringify(stripSecrets(JSON.parse(t)))], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = 'levelup-before-sync-' + D.today() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); toast('EXPORTED.'); } catch (e) { toast('EXPORT FAILED'); } },
@@ -5315,12 +5543,17 @@ const INPUTS = {
   pain(t) { const s = A.entries[+t.dataset.e].sets[+t.dataset.s]; s.pain = +t.value || 0; Store.saveActive(); },
   note(t) { const v = t.value.trim(); if (v) S.notes[t.dataset.v] = v; else delete S.notes[t.dataset.v]; Store.save(); },
   incr(t) { const v = parseFloat(t.value); if (v > 0) S.settings.incrementOverrideKg[t.dataset.v] = v; else delete S.settings.incrementOverrideKg[t.dataset.v]; Store.save(); },
-  gymTime(t) { if (t.value) { materialize(UI.planDate).gymTime = t.value; Store.save(); } },
+  gymTime(t) { if (t.value) { const d = materialize(UI.planDate); d.gymTime = t.value; d.gymTimeEdited = true; Store.save(); } },
   flexTime(t) { if (t.value) { materialize(UI.planDate).flexTime = t.value; Store.save(); } },
   routineTime(t) { if (t.value) { materialize(UI.planDate).routineTime = t.value; Store.save(); if (UI.sheet === 'editDay') openSheet(editDayHtml()); } },
   workRt(t) { if (t.value) { S.settings.workRoutineTime = t.value; Store.save(); } },
   bar(t) { const v = parseFloat(t.value); if (v >= 0) { S.settings.barKg[t.dataset.v] = v; Store.save(); } },
   theme(t) { S.settings.themeUrl = t.value.trim(); Store.save(); },
+  shiftS(t) { if (HM_RE.test(t.value)) { S.settings.shiftStart = t.value; Store.save(); } },
+  shiftE(t) { if (HM_RE.test(t.value)) { S.settings.shiftEnd = t.value; Store.save(); } },
+  gymDow(t) { const v = t.value || ''; if (v === '' || HM_RE.test(v)) { S.settings.gymByDow = Object.assign({ 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, S.settings.gymByDow); S.settings.gymByDow[t.dataset.v] = v; Store.save(); } },
+  tripMin(t) { const v = parseInt(t.value, 10), lg = dayLog(t.dataset.d); if (isNaN(v)) delete lg.tripMin; else lg.tripMin = Math.max(0, Math.min(120, v)); Store.save(); },
+  baseline(t) { const k = t.dataset.v; if (!['eyesClosedHoldL', 'eyesClosedHoldR'].includes(k)) return; const v = parseInt(t.value, 10), lg = dayLog(t.dataset.d); if (isNaN(v)) delete lg[k]; else lg[k] = Math.max(0, Math.min(30, v)); Store.save(); },
   defGym(t) { if (t.value) { S.settings.defaultGymTime = t.value; Store.save(); } },
   fifth(t) { S.settings.fifthLowerSlot = t.value || null; Store.save(); },
   readBook(t) { S.reading.book = t.value.trim(); const r = S.reading.log[today()]; if (r) r.book = S.reading.book; Store.save(); },
@@ -5334,7 +5567,9 @@ document.addEventListener('pointerdown', e => {
   Sound.unlock();
   const t = e.target.closest('[data-lp]'); if (!t || e.target.closest('.chev')) return;
   lpFired = false; const sx = e.clientX, sy = e.clientY;
-  lp = { t, sx, sy, timer: setTimeout(() => { lpFired = Date.now(); UI.open[t.dataset.lp] = !UI.open[t.dataset.lp]; haptic(); render(); }, 480) };
+  lp = { t, sx, sy, timer: setTimeout(() => { lpFired = Date.now(); const k = t.dataset.lp;
+    if (/^eat:/.test(k)) { haptic(); eatEdOpen(k.slice(4, 14), k.slice(15)); return; }   // eat:<date>:<slotId> → servings editor (click suppressed below)
+    UI.open[k] = !UI.open[k]; haptic(); render(); }, 480) };
 }, { passive: true });
 document.addEventListener('pointermove', e => { if (lp && (Math.abs(e.clientX - lp.sx) > 10 || Math.abs(e.clientY - lp.sy) > 10)) { clearTimeout(lp.timer); lp = null; } }, { passive: true });
 ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { if (lp) { clearTimeout(lp.timer); lp = null; } }, { passive: true }));
@@ -5445,7 +5680,8 @@ function runSelfTests(show) {
     ok('T1 cold shower finish at end of Block 5', it[it.length - 1].id === 'b5_cold');
     ok('T1 fuel = OJ + dark chocolate (gym 16:00)', /OJ/.test(fuelRule(d).v) && d.gymTime === '16:00');
     d = getDay('2030-01-05'); it = morningItems('2030-01-05');
-    ok('T2 D2 = WORK · LOWER: FULL routine after the shift (12:15–13:15) + 4-item micro before it', d.dayType === 'work' && d.session === 'lower' && it.length >= 20 && it.some(i => i.b === 5) && routineStart(d) === '12:15' && routineEnd(d) === '13:15' && microItems('2030-01-05').length === 4, it.length + ' items · ' + routineStart(d));
+    // v3.1: routine right after the shift = trip-home variant (56 min: Block 0 at work 3 + trip home 20) → ends 13:11
+    ok('T2 D2 = WORK · LOWER: FULL routine after the shift (12:15–13:11 trip home) + 4-item micro before it', d.dayType === 'work' && d.session === 'lower' && it.length >= 20 && it.some(i => i.b === 5) && routineStart(d) === '12:15' && routineEnd(d) === '13:11' && microItems('2030-01-05').length === 4, it.length + ' items · ' + routineStart(d));
     ok('T2 work-day mobility keyed to the day session (Lower variant, no Upper items)', it.some(i => i.id === 'b4l_hips') && !it.some(i => i.sess === 'upper'));
     ok('T2 gym 14:00 soon after routine → Block 4 short holds only', liftSoon(d) && it.filter(i => i.b === 4).some(i => i.holdCap === 30) && !it.some(i => /45–60 s/.test(i.dur || '')), it.filter(i => i.b === 4).map(i => i.dur).join(' | '));
     ok('T2 after-work copy (no "tonight"/"this morning")', !it.some(i => /tonight|this morning/i.test(i.text + ' ' + (i.why || '') + ' ' + (i.cues || []).join(' '))));
@@ -5529,6 +5765,7 @@ function runSelfTests(show) {
     // extra: dates never UTC
     ok('Dates: local add across DST (Nov 1 2026)', D.add('2026-10-31', 1) === '2026-11-01' && D.add('2026-11-01', 1) === '2026-11-02');
     selfTestsV2(ok);
+    selfTestsV31(ok);
   } catch (err) { ok('runner exception', false, String(err && err.stack || err)); }
   S = saveS; A = saveA; UI.open = JSON.parse(saveUI); Store.disabled = false; if (!A) Wake.rel();
   window.__LVLUP_TEST__ = R;
@@ -5632,6 +5869,116 @@ function selfTestsV2(ok) {
   ok('MIG v1 state: unit lb + sleptH 7.75 + wake/gym/routine preserved; new keys filled; schemaVersion 1', mg.schemaVersion === 1 && mg.settings.unit === 'lb' && mg.settings.wake === '06:40' && mg.daylog['2030-01-03'].sleptH === 7.75 && mg.settings.defaultGymTime === '13:00' && mg.settings.workRoutineTime === '12:15' && mg.mind && mg.nutrition && mg.reading && mg.chats.items.length === 7);
   ok('MIG keeps the schedule untouched + idempotent', JSON.stringify(mg.schedule.days) === JSON.stringify(real.schedule.days) && JSON.stringify(migrate(clone(mg))) === JSON.stringify(mg));
   ok('MIG public seed is generic (no schedule days)', Object.keys(defaultState().schedule.days).length === 0);
+}
+
+/* ===== SELF-TESTS v3.1 (load-example guard, MIND adapt + boss, servings, recipes split, shift, Smith squat, gym by weekday, trip home, patches) ===== */
+function selfTestsV31(ok) {
+  const EXD = nutValidate(NUTRITION_EXAMPLE).doc, real = () => Object.assign(clone(EXD), { example: false, updatedAt: '2030-01-01T10:00:00Z' });
+  // 1. load example
+  S = testState(); S.nutrition.hubCache = { doc: real(), source: 'github', fetchedAt: iso() };
+  ok('F11b real hub doc cached → LOAD EXAMPLE hidden + nutLoadExample refuses', nutLoadExample() === false && !S.nutrition.hubCache.doc.example && !/data-a="nutExample"/.test(nutSettingsCard()));
+  S.nutrition.hubCache = null; const showEmpty = /data-a="nutExample"/.test(nutSettingsCard()); nutLoadExample();
+  ok('F11c no hub / example loaded → LOAD EXAMPLE shown', showEmpty && /data-a="nutExample"/.test(nutSettingsCard()) && isExample());
+  // 2a. MIND adaptation
+  const res = (M, g, score, n) => { for (let k = 0; k < n; k++) M.results.push({ date: '2029-12-01', day: 0, gi: 9, game: g, items: [], score, detail: [] }); };
+  S = testState(); let M = S.mind; res(M, 'rat', 100, 3);
+  let p1 = mindPlanFor(1, '2030-01-12', M), a = mindAdapt(M, '2030-01-12', p1, 1), r0 = p1.find(g => g.game === 'rat'), r1 = a.games.find(g => g.game === 'rat');
+  const outU = r0.items.find(id => !r1.items.includes(id)), inU = r1.items.find(id => !r0.items.includes(id));
+  ok('MA1 accuracy >85% → lowest-difficulty LINK item swapped for an unseen d3 (UP)', a.adapt.rat === 'up' && inU && mdiff(inU) === 3 && mdiff(outU) === Math.min(...r0.items.map(mdiff)) && (MSCHED.has(inU) ? a.swaps[inU] === outU : !a.swaps[inU]), outU + '→' + inU);
+  S = testState(); M = S.mind; res(M, 'rat', 0, 3);
+  // the 40-day schedule runs easy → hard, so an easier unseen LINK exists only past day 40 (rotation picks any difficulty; reserve has d2)
+  let nD = 0; for (let n = 1; n <= 160 && !nD; n++) { if (mindAdapt(M, '2030-01-12', mindPlanFor(n, '2030-01-12', M), n).adapt.rat) nD = n; }
+  const pD = mindPlanFor(nD, '2030-01-12', M), aD = mindAdapt(M, '2030-01-12', pD, nD), d0 = pD.find(g => g.game === 'rat'), d1 = aD.games.find(g => g.game === 'rat');
+  const outD = d0.items.find(id => !d1.items.includes(id)), inD = d1.items.find(id => !d0.items.includes(id));
+  ok('MA2 accuracy <40% → hardest LINK item swapped for a strictly easier one (DOWN)', aD.adapt.rat === 'down' && mdiff(inD) < mdiff(outD) && mdiff(outD) === Math.max(...d0.items.map(mdiff)), 'day ' + nD + ' ' + outD + '→' + inD);
+  const det = (g, it) => g === 'rat' ? it.items.map(id => ({ id, correct: true, sec: 5 })) : g === 'seq' ? it.items.map(id => ({ id, correct: true, sec: 5 })) : g === 'case' ? it.items.map(id => ({ id, mark: 'solved', hints: 0 }))
+    : g === 'fermi' ? { id: it.items[0], guess: MBY[it.items[0]].answer, answer: MBY[it.items[0]].answer, logErr: 0 } : g === 'aut' ? { ideas: [1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3].map((r, k) => ({ t: 'i' + k, r })) } : { ideas: [3, 3, 3, 3, 3, 3, 3, 3].map((r, k) => ({ t: 'i' + k, r })), pitch: 'p' };
+  S = testState(); M = S.mind; MIND_GAMES.forEach(g => res(M, g, 100, 3));
+  const played = {}, dups = []; let adapted = 0, counted = 0;
+  for (let n = 0; n < 40; n++) { const dt = D.add('2030-02-01', n), t = mindToday(dt); if (Object.keys(t.adapt).length) adapted++;
+    t.games.forEach((g, gi) => { g.items.forEach(id => { if (played[id]) dups.push(id + '@' + n); played[id] = 1; }); if (mindRecord(M, dt, t.day, gi, g.game, g.items, det(g.game, g)).counted) counted++; }); }
+  ok('MA3 40 days at >85%: swaps committed on play, no item repeats across days 1–40', !dups.length && Object.keys(M.swap).length > 0 && adapted > 0 && counted === 40 && M.dayIndex === 41, 'dups ' + dups.slice(0, 4).join(',') + ' · swaps ' + Object.keys(M.swap).length + ' · adapted days ' + adapted);
+  S = testState(); M = S.mind; MIND_GAMES.forEach(g => res(M, g, 100, 3));
+  const tA = mindToday('2030-01-12'), hadSw = Object.keys(tA.swaps).length, tB = mindToday('2030-01-13');
+  ok('MA4 uncounted day rebuilt → nothing committed (M.swap empty, same day index)', hadSw > 0 && !Object.keys(M.swap).length && tB.day === tA.day && tB.date === '2030-01-13', 'pending ' + hadSw);
+  const sched1 = MB.schedule[0].games;
+  ok('MA5 only LINK/CASE/SEQUENCE/ESTIMATE adapt; ARSENAL/BOARDROOM untouched', Object.keys(tB.adapt).every(g => MIND_ADAPT.includes(g)) && tB.games.filter(g => !MIND_ADAPT.includes(g.game)).every(g => JSON.stringify(g.items) === JSON.stringify(sched1.find(x => x.game === g.game).items)));
+  S = testState(); const bs = mindBoss('2030-01-06');
+  ok('B1 Sunday → WEEKEND BOSS: CASE + ESTIMATE, d3 from the reserve; Monday → none', bs && bs.games.map(g => g.game).join() === 'case,fermi' && bs.games.every(g => g.items.length === 1 && mdiff(g.items[0]) === 3 && !MSCHED.has(g.items[0])) && mindBoss('2030-01-07') === null && D.dow('2030-01-06') === 0);
+  M = S.mind; const xp0 = M.xp, di0 = M.dayIndex, ob = mindRecord(M, '2030-01-06', 1, 100, 'case', bs.games[0].items, [{ id: bs.games[0].items[0], mark: 'solved', hints: 0 }], null, { boss: true });
+  ok('B2 boss result: XP ×1.5 (50 → 75), flagged boss, day index unchanged', ob.res.boss && M.xp - xp0 === 75 && M.dayIndex === di0 && !ob.counted && !!mindBossDone('2030-01-06', 100));
+  // 2b. servings + recipes split
+  S = testState(); S.nutrition.hubCache = { doc: real(), source: 'github', fetchedAt: iso() };
+  const sp = nutGetPlan('2030-01-04').slots.find(s => s.fill && s.fill.recipeId === 'overnight_oats') || nutGetPlan('2030-01-04').slots.find(s => s.fill);
+  const e1 = nutEatLog('2030-01-04', sp, { servings: sp.fill.servings + 0.5, omitted: [], note: 'big bowl' }), rr = nutCtx().recipe[sp.fill.recipeId];
+  const withOpt = recipeMacros(rr, nutCtx(), { withOptional: rr.ingredients.filter(l => l.optional).map(l => l.id) }).m;
+  ok('F12b servings editor log: servings, optional lines included, note, macros scaled', e1.servings === sp.fill.servings + 0.5 && e1.note === 'big bowl' && Math.abs(e1.macros.kcal - withOpt.kcal * e1.servings) < 1e-6 && S.nutrition.log['2030-01-04'].length === 1, sp.fill.recipeId + ' ×' + e1.servings);
+  const e2 = nutEatLog('2030-01-04', sp);
+  ok('F12c plain ✓ = planned servings, optional omitted, same macros as the plan', e2.servings === sp.fill.servings && e2.omitted.length === rr.ingredients.filter(l => l.optional).length && Math.abs(e2.macros.kcal - sp.fill.macros.kcal) < 1e-6);
+  const rec = { schemaVersion: 1, updatedAt: '2030-01-02T10:00:00Z', recipes: [{ id: EXD.recipes[0].id, name: 'DUP', ingredients: [{ id: 'banana', g: 100 }] }, { id: 'rec_only', name: 'Rec Only', ingredients: [{ id: 'banana', g: 120 }], slots: ['snack'] }] };
+  const mg = nutMergeRecipes(real(), rec), vm = nutValidate(mg, { merged: true });
+  S.nutrition.hubCache = null; const a1 = nutApplyHub(real(), 'github'), a2 = nutApplyHub(mg, 'github', { merged: true });
+  ok('F13 recipes split: dup id → main wins; recipes-only newer updatedAt re-applies', vm.ok && vm.doc.recipes.length === EXD.recipes.length + 1 && vm.doc.recipes[0].name === EXD.recipes[0].name && mg.updatedAt === rec.updatedAt && a1 && a2 && nutDoc().recipes.some(r => r.id === 'rec_only'));
+  const bigRec = Object.assign(clone(rec), { recipes: rec.recipes.concat([{ id: 'pad_r', name: 'x'.repeat(250 * 1024), ingredients: [{ id: 'banana', g: 1 }] }]) });
+  ok('F13b 250 KB recipes doc or schemaVersion 2 → rejected (main still valid alone)', !nutValidateRecipes(bigRec).ok && !nutValidateRecipes(Object.assign(clone(rec), { schemaVersion: 2 })).ok && nutValidateRecipes(rec).ok && nutValidate(real()).ok);
+  // 3. shift
+  const ctxH = nutCtx(), h0 = nutInputsHash('2030-01-05', ctxH); S.settings.shiftStart = '07:00'; const h1 = nutInputsHash('2030-01-05', ctxH);
+  S.settings.shortRoutine = true; const h2 = nutInputsHash('2030-01-05', ctxH); S.settings.shortRoutine = false;
+  ok('F14 FUEL plan hash tracks shift start + routine length; Settings has shift inputs', h0 !== h1 && h1 !== h2 && /data-in="shiftS"/.test(renderSettings()) && /data-in="shiftE"/.test(renderSettings()));
+  // 4. Smith squat
+  S = testState(); S.settings.examWeek = false; startSession('lower');
+  const ri = A.entries.findIndex(e => e.slotId === 'rdl'), si = addOptEntry('smith_squat'), hk = addOptEntry('hip_adduction');
+  ok('T-SQ1 Smith squat lands right after the RDL in its own slot; other adds append; not in the 5th-slot list', si === ri + 1 && A.entries[si].slotId === 'opt_smith_squat' && hk === A.entries.length - 1 && !/value="smith_squat"/.test(renderSettings()) && !slotsFor('lower').some(s => s.id === 'opt_smith_squat') && plates('smith_squat', 55) === '20 /side');
+  A.entries[si].pending[0].loadKg = 60; logSet(si, 0); const ss = finalizeSession(); runEngines(S, ss); S.sessions.push(ss); A = null;
+  const cal = slotById('opt_smith_squat').state.calibrationLeft;
+  startSession('lower'); A.entries[0].pending[0].loadKg = 100; logSet(0, 0); const s2 = finalizeSession(); runEngines(S, s2); S.sessions.push(s2);
+  ok('T-SQ2 slot ticks only in sessions that include it; next Lower has no Smith squat', cal === 1 && slotById('opt_smith_squat').state.calibrationLeft === 1 && !A.entries.some(e => e.exerciseId === 'smith_squat'));
+  A = null;
+  // 5. gym by weekday
+  S = testState(); S.settings.gymByDow[1] = '07:30'; S.settings.gymByDow[5] = '09:00';
+  S.schedule.days['2030-01-11'].gymTimeEdited = true; const before11 = getDay('2030-01-11').gymTime;
+  const nG = applyGymDow();
+  ok('G1 gym by weekday: generated Mondays use it; planned future days re-timed unless hand-edited', getDay('2030-01-14').gymTime === '07:30' && getDay('2030-01-15').gymTime === S.settings.defaultGymTime && getDay('2030-01-04').gymTime === '09:00' && getDay('2030-01-11').gymTime === before11 && nG === 2, 'n=' + nG);
+  // 6. trip home
+  S = testState();
+  const put = (date, extra) => { S.schedule.days[date] = Object.assign({ date, dayType: 'work', session: 'upper', gymTime: '18:00', events: [] }, extra); };
+  put('2030-02-04', { routineTime: '12:00' }); put('2030-02-05', { routineTime: '16:00', gymTime: '14:30' });
+  const tw = morningItems('2030-02-04'), tl = morningItems('2030-02-05'), off = morningItems('2030-01-04');
+  ok('TR1 routine ≤30 min after the shift = trip home: Block 0 water + change clothes, no layers/coffee; trip + post stands; 56 min', tripHome(getDay('2030-02-04')) && routineMins(getDay('2030-02-04')) === 56 && tw.filter(i => i.b === 0).length === 1 && /change clothes/.test(tw.find(i => i.id === 'b0_water').text) && !tw.some(i => ['b0_up', 'b0_caff', 'b0_layers', 'b1_walk', 'b1_goata', 'b1_sl'].includes(i.id)) && tw.some(i => i.id === 'b1t_trip') && tw.some(i => i.id === 'b1t_sl'));
+  ok('TR1c gym before the routine (14:30 → routine 16:00): gymFirst, cold finish flagged to skip, "after the gym" copy', gymFirst(getDay('2030-02-05')) && !gymFirst(getDay('2030-02-04')) && (() => { const h = routineCard('2030-02-05', tl, peekLog('2030-02-05')); return /after the gym today/.test(h) && /skip the cold finish today/.test(h) && /OUTDOOR LIGHT/.test(h); })());
+  ok('TR1b work day with a later routine (16:00, gym 14:30 first) = normal walk, 60 min, not liftSoon; off day unchanged', !tripHome(getDay('2030-02-05')) && tl.some(i => i.id === 'b1_walk') && !tl.some(i => i.only === 'trip') && routineMins(getDay('2030-02-05')) === 60 && !liftSoon(getDay('2030-02-05')) && /Home from the shift/.test(tl.find(i => i.id === 'b0_up').text)
+    && off.some(i => i.id === 'b1_walk') && off.some(i => i.id === 'b0_layers') && !off.some(i => i.only === 'trip') && routineMins(getDay('2030-01-04')) === 60);
+  dayLog('2030-02-04').tripMode = 'bike'; const tb = morningItems('2030-02-04').find(i => i.id === 'b1t_trip'); delete dayLog('2030-02-04').tripMode;
+  ok('TR2 walk/bike toggle swaps the trip text, same item id', /^Walk home/.test(tw.find(i => i.id === 'b1t_trip').text) && /^Bike home/.test(tb.text) && tb.id === 'b1t_trip');
+  S.settings.shortRoutine = true; const sh35 = routineMins(getDay('2030-02-04')); S.settings.shortRoutine = false;
+  ok('TR3 trip blocks 3 + 20 (sum 56, short 35); awNote loop + bike safety; cold cue only on trip days', sum(BLOCKS.map(b => b.awMins || b.mins)) === 56 && sh35 === 35 && /add a loop/.test(BLOCKS[1].awNote) && /winter tires/.test(BLOCKS[1].awNote) && /−28/.test(BLOCKS[1].note)
+    && /windchill was below −20/.test(tw.find(i => i.id === 'b5_cold').cues.join()) && !/windchill was below −20/.test(tl.find(i => i.id === 'b5_cold').cues.join()));
+  const rcT = routineCard('2030-02-04', tw, peekLog('2030-02-04')), rcL = routineCard('2030-02-05', tl, peekLog('2030-02-05'));
+  S.settings.baselineDates = ['2030-02-04']; const rcB = routineCard('2030-02-04', tw, peekLog('2030-02-04'));
+  ok('TR4 routine card: trip day has WALK/BIKE + minutes field + "TRIP HOME = OUTDOOR LIGHT"; baseline inputs only on baseline dates', /data-a="tripMode"/.test(rcT) && /data-in="tripMin"/.test(rcT) && /TRIP HOME = OUTDOOR LIGHT · 20 MIN/.test(rcT) && /BLOCK 0 · RESET & PRIME · 3 MIN/.test(rcT) && !/data-a="tripMode"/.test(rcL) && !/data-in="baseline"/.test(rcT) && /data-v="eyesClosedHoldL"/.test(rcB) && /data-a="baseSquat"/.test(rcB));
+  // 7. patches
+  S = testState();
+  const pd = ps => ({ schemaVersion: 1, updatedAt: '2030-01-01T00:00:00Z', patches: ps });
+  const n1 = applyPatches(pd([{ id: 'p1', ops: [{ op: 'setDay', date: '2030-01-05', field: 'gymTime', value: '15:00', ifEquals: '14:00' }] }]));
+  const n1b = applyPatches(pd([{ id: 'p1', ops: [{ op: 'setDay', date: '2030-01-05', field: 'gymTime', value: '16:00', ifEquals: '15:00' }] }]));
+  ok('P1 setDay applies once (ifEquals matches); same id never re-applies', n1 === 1 && n1b === 0 && getDay('2030-01-05').gymTime === '15:00' && !!S.appliedPatches.p1);
+  const n2 = applyPatches(pd([{ id: 'p2', ops: [{ op: 'setDay', date: '2030-01-06', field: 'gymTime', value: '15:00', ifEquals: '09:00' }] }]));
+  ok('P2 ifEquals mismatch → no change, patch still marked applied', n2 === 0 && getDay('2030-01-06').gymTime === '14:00' && !!S.appliedPatches.p2);
+  S.schedule.days['2030-01-07'].gymTimeEdited = true;
+  const n3 = applyPatches(pd([{ id: 'p3', ops: [{ op: 'setDay', date: '2030-01-07', field: 'gymTime', value: '19:00', ifEquals: '18:10' }, { op: 'setDay', date: '2030-01-07', field: 'routineTime', value: '12:30', ifEquals: '12:15' }] }]));
+  ok('P3 hand-edited gym time skipped (routineTime op on the same day still applies)', n3 === 1 && getDay('2030-01-07').gymTime === '18:10' && getDay('2030-01-07').routineTime === '12:30');
+  const n4 = applyPatches(pd([{ id: 'p4', ops: [{ op: 'setSetting', key: 'shiftStart', value: '25:00' }, { op: 'setSetting', key: 'wake', value: '05:00' }, { op: 'nuke' }, { op: 'setSetting', key: 'shiftEnd', value: '12:30', ifEquals: '11:45' },
+    { op: 'setSetting', key: 'gymByDow', value: { 2: '17:00' } }, { op: 'setSetting', key: 'baselineDates', value: ['2030-01-04', 'bad'] }, { op: 'setSetting', key: 'defaultGymTime', value: '10:00', ifEquals: '99:99' }] }]));
+  ok('P4 setSetting: whitelist + type checks + JSON ifEquals; unknown ops ignored', n4 === 2 && S.settings.shiftEnd === '12:30' && S.settings.gymByDow[2] === '17:00' && S.settings.gymByDow[0] === '' && S.settings.wake === '07:15' && S.settings.shiftStart === '07:30' && S.settings.baselineDates.length === 0 && S.settings.defaultGymTime === '16:00', 'n=' + n4);
+  const k0 = Object.keys(S.appliedPatches).length;
+  const n5 = applyPatches({ schemaVersion: 2, updatedAt: '2030-01-01T00:00:00Z', patches: [{ id: 'p5', ops: [] }] }) + applyPatches({ schemaVersion: 1, updatedAt: 'yesterday', patches: [{ id: 'p5', ops: [] }] })
+    + applyPatches(pd([{ id: 'bad id!', ops: [] }, { id: 'p5b' }, null]));
+  ok('P5 invalid doc / bad id / missing ops → nothing applied, nothing marked', n5 === 0 && Object.keys(S.appliedPatches).length === k0);
+  const evD = S.schedule.days['2030-01-08'], eid = evD.events[0].id, t0 = evD.events[0].title;
+  const n6 = applyPatches(pd([{ id: 'p6', ops: [{ op: 'setEvent', date: '2030-01-08', id: eid, field: 'note', value: 'Room 204', ifEquals: '' }, { op: 'setEvent', date: '2030-01-08', id: eid, field: 'start', value: '13:30', ifEquals: '13:20' },
+    { op: 'setEvent', date: '2030-01-08', id: eid, field: 'title', value: 'X', ifEquals: 'not the title' }, { op: 'setEvent', date: '2030-01-08', id: eid, field: 'end', value: '3pm', ifEquals: '14:50' }, { op: 'setEvent', date: '2030-01-08', id: 'nope', field: 'note', value: 'x', ifEquals: '' },
+    { op: 'setEvent', date: '2030-01-08', id: eid, field: 'note', value: 'y'.repeat(121), ifEquals: 'Room 204' }] }]));
+  ok('P6 setEvent: matching ifEquals applies (note, start HH:MM); mismatch / bad time / unknown id / >120 chars skipped', n6 === 2 && evD.events[0].note === 'Room 204' && evD.events[0].start === '13:30' && evD.events[0].title === t0 && evD.events[0].end === '14:50', 'n=' + n6);
 }
 
 /* ===== INIT ===== */

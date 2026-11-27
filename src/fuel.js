@@ -11,16 +11,16 @@ const ymd8 = d => d.replace(/-/g, '');
 const r5 = m => Math.round(m / 5) * 5;
 
 /* ---------- §6 validation ---------- */
-function nutValidate(raw) {
-  try { return nutValidate0(raw); } catch (e) { return { ok: false, fatal: 'malformed doc: ' + (e && e.message || e), warnings: [] }; }   // never let a bad hub doc crash the app
+function nutValidate(raw, opts) {
+  try { return nutValidate0(raw, opts); } catch (e) { return { ok: false, fatal: 'malformed doc: ' + (e && e.message || e), warnings: [] }; }   // never let a bad hub doc crash the app
 }
-function nutValidate0(raw) {
-  const fatal = r => ({ ok: false, fatal: r, warnings: [] });
+function nutValidate0(raw, opts) {
+  const fatal = r => ({ ok: false, fatal: r, warnings: [] }), CAP = opts && opts.merged ? 409600 : 204800;   // main + hub/nutrition_recipes merged: 400 KB
   let doc = raw;
-  if (typeof raw === 'string') { if (raw.length > 204800) return fatal('size > 200 KB'); try { doc = JSON.parse(raw); } catch (e) { return fatal('not JSON'); } }
+  if (typeof raw === 'string') { if (raw.length > CAP) return fatal('size > ' + CAP / 1024 + ' KB'); try { doc = JSON.parse(raw); } catch (e) { return fatal('not JSON'); } }
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return fatal('not an object');
   let size = 0; try { size = JSON.stringify(doc).length; } catch (e) { return fatal('not serialisable'); }
-  if (size > 204800) return fatal('size > 200 KB — split recipes into hub/nutrition_recipes');
+  if (size > CAP) return fatal('size > ' + CAP / 1024 + ' KB' + (CAP === 204800 ? ' — split recipes into hub/nutrition_recipes' : ''));
   if (doc.schemaVersion !== 1) return fatal('schemaVersion ' + doc.schemaVersion + ' unsupported — update the app');
   if (!doc.updatedAt || isNaN(Date.parse(doc.updatedAt))) return fatal('updatedAt missing or not ISO');
   doc = clone(doc); const W = [];
@@ -67,6 +67,28 @@ function nutValidate0(raw) {
   return { ok: true, doc, warnings: W };
 }
 
+/* hub/nutrition_recipes: {schemaVersion:1, updatedAt, recipes:[…]} — extra recipes merged into hub/nutrition (main wins on duplicate ids) */
+function nutValidateRecipes(raw) {
+  const bad = r => ({ ok: false, fatal: r });
+  try {
+    let doc = raw; if (typeof raw === 'string') { if (raw.length > 204800) return bad('size > 200 KB'); doc = JSON.parse(raw); }
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return bad('not an object');
+    if (JSON.stringify(doc).length > 204800) return bad('size > 200 KB');
+    if (doc.schemaVersion !== 1) return bad('schemaVersion ' + doc.schemaVersion + ' unsupported');
+    if (!doc.updatedAt || isNaN(Date.parse(doc.updatedAt))) return bad('updatedAt missing or not ISO');
+    if (!Array.isArray(doc.recipes)) return bad('recipes must be an array');
+    const seen = new Set(); for (const r of doc.recipes) { if (!r || !ID_RE.test(r.id || '') || /^u_/.test(r.id) || seen.has(r.id)) return bad('recipe id invalid/duplicate: ' + (r && r.id)); seen.add(r.id); }
+    return { ok: true, doc };
+  } catch (e) { return bad('malformed'); }
+}
+function nutMergeRecipes(main, rec) {
+  if (!main || typeof main !== 'object' || Array.isArray(main) || !rec || !Array.isArray(rec.recipes)) return main;
+  const m = clone(main), ids = new Set((Array.isArray(m.recipes) ? m.recipes : []).map(r => r && r.id));
+  m.recipes = (Array.isArray(m.recipes) ? m.recipes : []).concat(clone(rec.recipes).filter(r => !ids.has(r.id)));
+  if (Date.parse(rec.updatedAt) > (Date.parse(m.updatedAt) || 0)) m.updatedAt = rec.updatedAt;
+  return m;
+}
+
 /* ---------- context ---------- */
 function nutDoc() { const c = S.nutrition.hubCache; return c && c.doc ? c.doc : null; }
 function effectivePantry(doc, nut) {
@@ -108,7 +130,7 @@ function nutResolve(base, ov, keys) {
 }
 function nutBusy(date, day) {
   const B = [], away = []; let shift = null, gym = null;
-  const rs = hm2m(routineStart(day)), routine = { s: rs, e: rs + routineMins(), title: isWork(day) ? 'After-work routine' : 'Morning routine', kind: 'routine' };
+  const rs = hm2m(routineStart(day)), routine = { s: rs, e: rs + routineMins(day), title: isWork(day) ? 'After-work routine' : 'Morning routine', kind: 'routine' };
   B.push(routine);
   if (isWork(day)) { shift = { s: hm2m(shiftStart()), e: hm2m(shiftEnd()), title: 'Shift', kind: 'shift' }; B.push(shift); }
   if (day.session !== 'rest' && day.gymTime) { gym = { s: hm2m(day.gymTime), e: hm2m(day.gymTime) + estMinutes(day.session), title: 'Gym', kind: 'gym' }; B.push(gym); }
@@ -341,7 +363,7 @@ function nutCandidates(slot, ctx, date) {
   return out.sort((a, b) => a.c - b.c).slice(0, 5);
 }
 /* §2.8 frozen plans */
-function nutInputsHash(date, ctx) { return hashStr([ctx.doc.updatedAt, hashStr(JSON.stringify(ctx.pantry)), JSON.stringify(getDay(date)), S.settings.wake, S.settings.bed, S.settings.shiftEnd, routineMins(), JSON.stringify(ctx.prefs.libraryToday[date] || null)].join('|')); }
+function nutInputsHash(date, ctx) { return hashStr([ctx.doc.updatedAt, hashStr(JSON.stringify(ctx.pantry)), JSON.stringify(getDay(date)), S.settings.wake, S.settings.bed, S.settings.shiftStart, S.settings.shiftEnd, routineMins(getDay(date)), JSON.stringify(ctx.prefs.libraryToday[date] || null)].join('|')); }
 function nutGetPlan(date) {
   const ctx = nutCtx(); if (!ctx.doc) return { empty: true, date };
   const P = S.nutrition.plans, st = P[date], h = nutInputsHash(date, ctx);
@@ -388,8 +410,8 @@ function nutSlim() {
   return { updatedAt: iso(), hubUpdatedAtSeen: n.hubCache && n.hubCache.doc ? n.hubCache.doc.updatedAt : null, hubIsExample: !!(n.hubCache && n.hubCache.doc && n.hubCache.doc.example),
     pantry: n.pantry, customIngredients: n.customIngredients, log: keep(n.log), shoppingOpen: n.shopping.manual.filter(m => !n.shopping.checked[m.id]), water: keep(n.water) };
 }
-function nutApplyHub(raw, source) {
-  const v = nutValidate(raw); const n = S.nutrition;
+function nutApplyHub(raw, source, opts) {
+  const v = nutValidate(raw, opts); const n = S.nutrition;
   if (!v.ok) { n.hubError = { reason: v.fatal, at: iso(), source }; return false; }
   const cur = n.hubCache && n.hubCache.doc;
   if (v.doc.example && source !== 'example') { n.hubError = { reason: 'remote doc has example:true — ignored', at: iso(), source }; return false; }
@@ -397,8 +419,20 @@ function nutApplyHub(raw, source) {
   n.hubCache = { doc: v.doc, source, fetchedAt: iso(), warnings: v.warnings }; n.hubError = null;
   return true;
 }
-function nutLoadExample() { nutApplyHub(NUTRITION_EXAMPLE, 'example'); S.nutrition.plans = {}; nutChanged(); }
+/* the example fixture never replaces a real hub doc */
+function nutLoadExample() { const c = S.nutrition.hubCache; if (c && c.doc && !c.doc.example) return false; nutApplyHub(NUTRITION_EXAMPLE, 'example'); S.nutrition.plans = {}; nutChanged(); return true; }
 function nutClearExample() { const c = S.nutrition.hubCache; if (c && c.doc && c.doc.example) { S.nutrition.hubCache = null; S.nutrition.plans = {}; nutChanged(); } }
+
+/* log a planned slot as eaten: o = {servings, omitted (optional line ids left out), note}; macros scaled to what was actually eaten */
+function nutEatLog(d, s, o) {
+  const ctx = nutCtx(), r = ctx.recipe[s.fill.recipeId]; o = o || {};
+  const opt = r ? r.ingredients.filter(l => l.optional).map(l => l.id) : [], omitted = o.omitted || opt, x = o.servings || s.fill.servings || 1;
+  let macros = s.fill.macros;
+  if (r) { const mm = r.macros ? { m: r.macros } : recipeMacros(r, ctx, { withOptional: opt.filter(id => !omitted.includes(id)) }); macros = scaleM(mm.m, x); }
+  const e = { slotId: s.id, time: s.time, kind: s.kind, status: 'eaten', recipeId: s.fill.recipeId, servings: x, omitted: omitted.slice(), macros };
+  if (o.note) e.note = o.note;
+  nutLog(d, e); return e;
+}
 
 /* ---------- UI ---------- */
 const isExample = () => { const d = nutDoc(); return !!(d && d.example); };
@@ -415,7 +449,7 @@ function mealRowHtml(date, s, compact) {
   else if (s.missing) body = `<div class="tt amber">MISSING: ${esc(s.missing.missing.join(', ') || 'recipe')}</div><div class="sub">${esc(s.missing.suggestion)}</div>`;
   else body = `<div class="tt dim">No recipe yet</div>`;
   const due = date === D.today() && !lg && Math.abs(D.nowMin() - s.t) <= 60;
-  const acts = lg ? `<span class="amber" style="font-size:20px">✓</span>` : f && f.recipeId ? `<button class="btn sm ghost" data-a="nutEat" data-v="${esc(s.id)}" data-d="${date}" aria-label="eaten">✓</button><button class="btn sm ghost" data-a="nutSwap" data-v="${esc(s.id)}" data-d="${date}" aria-label="swap">⇄</button>`
+  const acts = lg ? `<span class="amber" style="font-size:20px">✓</span>` : f && f.recipeId ? `<button class="btn sm ghost" data-a="nutEat" data-v="${esc(s.id)}" data-d="${date}" data-lp="eat:${date}:${esc(s.id)}" aria-label="eaten (hold to edit servings)">✓</button><button class="btn sm ghost" data-a="nutSwap" data-v="${esc(s.id)}" data-d="${date}" aria-label="swap">⇄</button>`
     : `${s.missing && s.missing.ids && s.missing.ids.length ? `<button class="btn sm ghost" data-a="nutShopAdd" data-v="${esc(s.missing.ids.join(','))}">+ SHOP</button>` : ''}<button class="btn sm ghost" data-a="nutSwap" data-v="${esc(s.id)}" data-d="${date}">⇄</button>`;
   return `<div class="ev meal ${due ? 'locked' : ''}" style="${due ? 'border-color:var(--accent)' : compact && !due ? 'opacity:.86' : ''}">${compact ? '' : `<span class="mono small" style="width:44px;flex:0 0 44px;color:${due ? 'var(--accent)' : 'var(--text-2)'}">${s.time}</span>`}<div class="grow"><div class="lbl" style="color:${s.conflict ? 'var(--accent)' : 'var(--text-3)'}">${kindL}${s.conflict ? ' · ' + esc(s.conflict.toUpperCase()) : ''}${s.notes && s.notes.length ? ' · ' + esc(s.notes.join(' · ').toUpperCase()) : ''} ${ex ? '<span class="badge a" style="height:18px">EXAMPLE</span>' : ''}</div>${body}</div>${acts}</div>`;
 }
@@ -506,6 +540,24 @@ function recipeSheet(id) {
     ${(r.steps || []).length ? `<ol class="small" style="padding-left:18px">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}${r.batch ? `<div class="small dim">Batch: ${esc(r.batch.note || '')} (${r.batch.makesDays || '?'} days)</div>` : ''}
     <button class="btn big" style="margin-top:12px" data-a="closeSheet">CLOSE</button>`;
 }
+/* long-press ✓ → servings / optional lines / note before logging */
+function eatEdOpen(d, sid) {
+  const s = findSlot(d, sid); if (!s || !s.fill || s.logged) return false;
+  const r = nutCtx().recipe[s.fill.recipeId];
+  UI.eatEd = { d, sid, servings: s.fill.servings || 1, omitted: r ? r.ingredients.filter(l => l.optional).map(l => l.id) : [], note: '' };
+  UI.sheet = 'eatEd'; openSheet(eatEdSheet()); return true;
+}
+function eatEdSheet() {
+  const E = UI.eatEd, s = E && findSlot(E.d, E.sid); if (!s || !s.fill) return '';
+  const ctx = nutCtx(), r = ctx.recipe[s.fill.recipeId], opt = r ? r.ingredients.filter(l => l.optional) : [];
+  const mm = r ? (r.macros ? { m: r.macros } : recipeMacros(r, ctx, { withOptional: opt.map(l => l.id).filter(id => !E.omitted.includes(id)) })) : { m: s.fill.macros || {} };
+  return `<div class="grab"></div><h2>${esc(r ? r.name : s.fill.recipeId)}</h2>${EXB()}<div class="mono small muted">${esc(s.kind.toUpperCase())} · ${s.time}</div>
+    <div class="set-row"><span class="k">SERVINGS</span><div class="stepper"><button data-a="nutEdServ" data-v="-1">−</button><span class="val" id="eatServ" style="display:grid;place-items:center;width:70px">${U.n(E.servings)}</span><button data-a="nutEdServ" data-v="1">+</button></div></div>
+    ${opt.length ? `<div class="lbl" style="margin-top:6px">OPTIONAL · TAP TO ADD</div><div class="row wrap" style="gap:6px;margin-top:4px">${opt.map(l => `<button class="chip ${E.omitted.includes(l.id) ? '' : 'on'}" data-a="nutEdOpt" data-v="${esc(l.id)}">${esc((ctx.ing[l.id] || {}).name || l.id)}</button>`).join('')}</div>` : ''}
+    <div class="mono small" style="margin:8px 0">${macroLine(scaleM(mm.m || {}, E.servings), mm.partial)}</div>
+    <div class="field"><span class="lbl">NOTE</span><input class="inp" id="eatNote" value="${esc(E.note)}" placeholder="optional" autocomplete="off"></div>
+    <button class="btn primary big" data-a="nutEdSave">SAVE</button><button class="link" data-a="closeSheet">Cancel</button>`;
+}
 function findSlot(date, id) { const p = nutGetPlan(date); return p.slots ? p.slots.find(s => s.id === id) : null; }
 function swapSheet(date, id) {
   const s = findSlot(date, id), ctx = nutCtx(); if (!s) return '';
@@ -526,10 +578,14 @@ const FUEL_ACT = {
   fuelSeg(t) { UI.fuelSeg = t.dataset.v; render(); },
   nutRefresh() { if (typeof SyncMgr !== 'undefined') SyncMgr.refreshHub(true).then(() => render()); toast('REFRESHING…'); },
   nutStarter() { try { navigator.clipboard.writeText(STARTER).then(() => toast('COPIED. PASTE IT INTO THE NUTRITION CHAT.'), () => toast('COPY FAILED — SELECT THE TEXT')); } catch (e) { toast('COPY FAILED — SELECT THE TEXT'); } },
-  nutExample() { nutLoadExample(); render(); toast('EXAMPLE LOADED (TEST FIXTURE)'); },
+  nutExample() { const ok = nutLoadExample(); render(); toast(ok ? 'EXAMPLE LOADED (TEST FIXTURE)' : 'YOUR PLAN IS LOADED — EXAMPLE NOT NEEDED'); },
   nutClearExample() { nutClearExample(); render(); toast('EXAMPLE CLEARED'); },
   nutLib() { const d = D.today(), day = getDay(d), lt = S.nutrition.prefs.libraryToday; lt[d] = !nutIsLibrary(d, day, S.nutrition.prefs); nutChanged(); render(); },
-  nutEat(t) { const d = t.dataset.d, s = findSlot(d, t.dataset.v); if (!s || !s.fill) return; nutLog(d, { slotId: s.id, time: s.time, kind: s.kind, status: 'eaten', recipeId: s.fill.recipeId, servings: s.fill.servings, macros: s.fill.macros }); haptic(); closeSheet(); render(); },
+  nutEat(t) { const d = t.dataset.d, s = findSlot(d, t.dataset.v); if (!s || !s.fill) return; nutEatLog(d, s); haptic(); closeSheet(); render(); },
+  nutEdServ(t) { const E = UI.eatEd; if (!E) return; E.note = ($('#eatNote') ? $('#eatNote').value : E.note); E.servings = Math.max(0.25, Math.min(4, Math.round((E.servings + 0.25 * (+t.dataset.v)) * 100) / 100)); openSheet(eatEdSheet()); },
+  nutEdOpt(t) { const E = UI.eatEd; if (!E) return; E.note = ($('#eatNote') ? $('#eatNote').value : E.note); const id = t.dataset.v; E.omitted = E.omitted.includes(id) ? E.omitted.filter(x => x !== id) : E.omitted.concat([id]); openSheet(eatEdSheet()); },
+  nutEdSave() { const E = UI.eatEd; if (!E) return; const s = findSlot(E.d, E.sid); if (!s || !s.fill) { closeSheet(); return; }
+    nutEatLog(E.d, s, { servings: E.servings, omitted: E.omitted, note: (($('#eatNote') || {}).value || '').trim() }); UI.eatEd = null; haptic(); closeSheet(); render(); toast('LOGGED ×' + U.n(E.servings)); },
   nutSkip(t) { const d = t.dataset.d, s = findSlot(d, t.dataset.v); if (!s) return; nutLog(d, { slotId: s.id, time: s.time, kind: s.kind, status: 'skipped' }); closeSheet(); render(); },
   nutSwap(t) { UI.sheet = 'nutSwap'; openSheet(swapSheet(t.dataset.d, t.dataset.v)); },
   nutPick(t) { const d = t.dataset.d, sid = t.dataset.s, P = S.nutrition.plans[d]; if (P) { P.locks = P.locks || {}; P.locks[sid] = { recipeId: t.dataset.v, servings: 1 }; P.inputsHash = null; } nutChanged(); closeSheet(); render(); },

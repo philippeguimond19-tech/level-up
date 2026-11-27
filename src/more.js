@@ -43,5 +43,5 @@ function syncCard() {
 function nutSettingsCard() {
   const c = S.nutrition.hubCache, ex = isExample();
   return `<div class="card"><h2>FUEL DATA</h2><div class="set-row"><span class="k">hub/nutrition<small>${c ? (ex ? 'EXAMPLE fixture loaded' : 'from ' + esc(c.source) + ' · ' + esc(c.doc.updatedAt)) : 'waiting for the Nutrition chat'}</small></span>${ex ? '<span class="badge a">EXAMPLE</span>' : ''}</div>
-    <div class="row gap6"><button class="btn grow" data-a="nutExample">LOAD EXAMPLE (TEST)</button>${ex ? '<button class="btn grow danger" data-a="nutClearExample">CLEAR EXAMPLE</button>' : ''}</div></div>`;
+    <div class="row gap6">${!c || ex ? '<button class="btn grow" data-a="nutExample">LOAD EXAMPLE (TEST)</button>' : ''}${ex ? '<button class="btn grow danger" data-a="nutClearExample">CLEAR EXAMPLE</button>' : ''}</div></div>`;
 }
