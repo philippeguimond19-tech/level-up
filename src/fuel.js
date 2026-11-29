@@ -297,7 +297,7 @@ function nutPlanDay(date, ctx, opts) {
   opts = opts || {};
   const doc = ctx.doc; if (!doc) return { empty: true, date };
   const day = opts.day || getDay(date), keys = nutDayKeys(date, day, ctx.prefs);
-  const goals = nutResolve(doc.goals, doc.goals && doc.goals.overrides, keys);
+  const goals = bwGoals(nutResolve(doc.goals, doc.goals && doc.goals.overrides, keys));
   const F = nutResolve(doc.fasting, doc.fasting && doc.fasting.overrides, keys);
   const T = nutResolve(doc.timing, doc.timing && doc.timing.overrides, keys);
   const R = doc.rules || {};
@@ -357,13 +357,13 @@ function nearestMissing(s, ctx, R, week, usedToday, stock, t, goals, keys, date)
   return { recipeId: best.r.id, ids: best.miss.map(l => l.id), missing: names, suggestion: 'Buy: ' + names.join(', ') };
 }
 function nutCandidates(slot, ctx, date) {
-  const doc = ctx.doc, R = doc.rules || {}, day = getDay(date), keys = nutDayKeys(date, day, ctx.prefs), goals = nutResolve(doc.goals, doc.goals && doc.goals.overrides, keys);
+  const doc = ctx.doc, R = doc.rules || {}, day = getDay(date), keys = nutDayKeys(date, day, ctx.prefs), goals = bwGoals(nutResolve(doc.goals, doc.goals && doc.goals.overrides, keys));
   const s = Object.assign({}, slot, { maxPrep: slot.maxPrep == null ? Infinity : slot.maxPrep }), week = weekUses(ctx, date), out = [];
   ctx.recipes.forEach(r => { if (!slotFilter(r, s, R, week, {}, true)) return; const miss = missingLines(r, 1, ctx.pantry, ctx); out.push({ r, miss, c: costOf(r, 1, null, goals, R, keys, week, date, ctx, s) + miss.length }); });
   return out.sort((a, b) => a.c - b.c).slice(0, 5);
 }
 /* §2.8 frozen plans */
-function nutInputsHash(date, ctx) { return hashStr([ctx.doc.updatedAt, hashStr(JSON.stringify(ctx.pantry)), JSON.stringify(getDay(date)), S.settings.wake, S.settings.bed, S.settings.shiftStart, S.settings.shiftEnd, routineMins(getDay(date)), JSON.stringify(ctx.prefs.libraryToday[date] || null)].join('|')); }
+function nutInputsHash(date, ctx) { return hashStr([ctx.doc.updatedAt, hashStr(JSON.stringify(ctx.pantry)), JSON.stringify(getDay(date)), S.settings.wake, S.settings.bed, S.settings.shiftStart, S.settings.shiftEnd, routineMins(getDay(date)), JSON.stringify(ctx.prefs.libraryToday[date] || null), bwSig()].join('|')); }
 function nutGetPlan(date) {
   const ctx = nutCtx(); if (!ctx.doc) return { empty: true, date };
   const P = S.nutrition.plans, st = P[date], h = nutInputsHash(date, ctx);
@@ -408,7 +408,7 @@ function nutChanged() { Store.save(); if (typeof SyncMgr !== 'undefined') SyncMg
 function nutSlim() {
   const n = S.nutrition, cut = D.add(D.today(), -21), keep = o => { const r = {}; Object.keys(o || {}).forEach(k => { if (k >= cut) r[k] = o[k]; }); return r; };
   return { updatedAt: iso(), hubUpdatedAtSeen: n.hubCache && n.hubCache.doc ? n.hubCache.doc.updatedAt : null, hubIsExample: !!(n.hubCache && n.hubCache.doc && n.hubCache.doc.example),
-    pantry: n.pantry, customIngredients: n.customIngredients, log: keep(n.log), shoppingOpen: n.shopping.manual.filter(m => !n.shopping.checked[m.id]), water: keep(n.water) };
+    pantry: n.pantry, customIngredients: n.customIngredients, log: keep(n.log), shoppingOpen: n.shopping.manual.filter(m => !n.shopping.checked[m.id]), water: keep(n.water), weight: bwSlim() };
 }
 function nutApplyHub(raw, source, opts) {
   const v = nutValidate(raw, opts); const n = S.nutrition;
@@ -471,7 +471,7 @@ function fuelHeader(date, day) {
   let h = `<header class="hdr2"><h1>FUEL.</h1><button class="btn sm ghost" data-a="nutRefresh" aria-label="refresh">↻</button></header>`;
   h += `<div class="mono small muted">${D.label(date)} · ${isWork(day) ? 'WORK' : 'OFF'} · ${day.session === 'rest' ? 'REST' : day.session.toUpperCase() + ' ' + day.gymTime}${doc ? ` · <button class="chip ${nutIsLibrary(date, day, S.nutrition.prefs) ? 'on' : ''}" data-a="nutLib" style="min-height:28px">LIBRARY</button>` : ''}</div>`;
   if (doc && doc.example) h += `<div class="banner" style="border-color:var(--accent);color:var(--accent);font:600 13px var(--f-mono)">EXAMPLE DATA — test fixture, not your plan.</div>`;
-  if (doc) h += `<div class="small" style="margin:6px 0 2px">${esc(doc.approach || '')}</div><div class="dim tiny mono">updated ${ago(doc.updatedAt)}${doc.updatedBy ? ' by ' + esc(doc.updatedBy) : ''} · source ${esc(c.source)}</div>`;
+  if (doc) h += `<div class="small" style="margin:6px 0 2px">${esc(doc.approach || '')}</div><div class="dim tiny mono">updated ${ago(doc.updatedAt)}${doc.updatedBy ? ' by ' + esc(doc.updatedBy) : ''} · source ${esc(c.source)}</div>` + (doc.example ? '' : bwFuelLine());
   if (S.nutrition.hubError) h += `<div class="banner bad">Nutrition data invalid: ${esc(S.nutrition.hubError.reason)}</div>`;
   return h;
 }

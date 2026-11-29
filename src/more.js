@@ -4,6 +4,7 @@ function ghPagesOwner() { try { const m = /^([a-z0-9-]+)\.github\.io$/i.exec(loc
 function renderMore() {
   const items = [
     ['history', 'HISTORY', S.sessions.length + ' sessions · PRs · charts'],
+    ['weight', 'WEIGHT', (() => { const t = bwNow(), r = bwRate(D.today()); return t ? 'Trend ' + BWU.f(t) + ' ' + BWU.u() + (r ? ' · ' + BWU.sgn(r.kgWk, 2) + '/wk · ' + bwStatus(r).t : '') : 'Daily weigh-in · trend · FUEL + TRAIN link'; })()],
     ['plan', 'PLAN', 'Days, events, work-day routine times'],
     ['chats', 'CHATS', S.chats.items.filter(c => !c.deleted).length + ' project chats'],
     ['inspo', 'INSPO / GEAR', 'Reels, sounds, buy list'],

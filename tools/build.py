@@ -10,7 +10,7 @@ assert nut.get('example') is True, 'nutrition fixture must carry example:true'
 js = "(function(){\n'use strict';\n/* ===== EXERCISE DATABASE — data/03_exercises.json embedded verbatim ===== */\nconst EXERCISES = " + json.dumps(ex, ensure_ascii=False, indent=1) + ";\n"
 js += "/* ===== MIND BANK — data/08_mind_bank.json embedded verbatim ===== */\nconst MIND_BANK = " + json.dumps(mind, ensure_ascii=False, separators=(',', ':')) + ";\n"
 js += "/* ===== NUTRITION TEST FIXTURE — data/09_nutrition_example.json (example:true). NEVER his plan: only loaded by the Load-example button / self-tests ===== */\nconst NUTRITION_EXAMPLE = " + json.dumps(nut, ensure_ascii=False, separators=(',', ':')) + ";\n"
-for f in ['data.js', 'core.js', 'mind.js', 'fuel.js', 'sync.js', 'more.js', 'ui.js']:
+for f in ['data.js', 'core.js', 'mind.js', 'fuel.js', 'body.js', 'sync.js', 'more.js', 'ui.js']:
     js += "/* ---- " + f + " ---- */\n" + (B/f).read_text() + "\n"
 js += "})();\n"
 (ROOT/'build').mkdir(exist_ok=True); (ROOT/'build'/'bundle.js').write_text(js)   # debug copy, gitignored

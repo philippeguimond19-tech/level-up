@@ -1,5 +1,5 @@
 /* ===== CORE: utils, dates, units, store, schedule, morning, engine ===== */
-const VERSION = '3.1.0';
+const VERSION = '3.2.0';
 const KEY = 'lvlup.v1', KEY_PREV = 'lvlup.v1.prev', KEY_ACTIVE = 'lvlup.v1.activeSession';
 const LBK = 0.45359237;
 const $ = (s, r = document) => r.querySelector(s);
@@ -65,7 +65,7 @@ function defaultSettings() {
     weekdayDefault: { 0: 'off', 1: 'off', 2: 'off', 3: 'off', 4: 'off', 5: 'off', 6: 'off' },
     themeUrl: '', moveArmsToLower: false, fifthLowerSlot: null, haptic: false, rdlUndulation: false, // master: OFF by default (opt-in in Settings)
     wake: '07:00', bed: '23:00', windDown: '21:00', defaultGymTime: '16:00', workRoutineTime: '13:00', shiftStart: '09:00', shiftEnd: '17:00', installDismissed: false, planHorizon: 14, persist: null,
-    gymByDow: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, baselineDates: [] };
+    gymByDow: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, baselineDates: [], bwUnit: 'lb' };
 }
 function ev(title, start, end, kind, locked, note) { return { id: uid(), title, start, end, kind, locked: !!locked, note: note || '' }; }
 /* Public build: no personal schedule is seeded. A real schedule arrives with the synced state (private data repo) or is built in PLAN. */
@@ -85,7 +85,7 @@ function defaultState() {
     settings: defaultSettings(), slots: buildSlots(t),
     schedule: { days: seedDays(), anchor: { date: t, session: 'upper' } },
     daylog: {}, sessions: [], flags: [], gear: {}, notes: {}, runtime: { run: null },
-    reading: defaultReading(), mind: defaultMind(), nutrition: defaultNutrition(), chats: defaultChats(), appliedPatches: {} };
+    reading: defaultReading(), mind: defaultMind(), nutrition: defaultNutrition(), chats: defaultChats(), weight: defaultWeight(), appliedPatches: {} };
 }
 function defaultReading() { return { book: '', log: {} }; }
 function defaultMind() { return { v: 1, dayIndex: 1, streak: 0, bestStreak: 0, freezes: 0, lastDay: null, frozenDays: [], xp: 0, missedQueue: [], seen: {}, pb: {}, dossier: [], results: [], sleepOn: [], cur: null, swap: {}, boss: null }; }
@@ -114,6 +114,7 @@ function migrate(st) {
   if (!st.nutrition.prefs) st.nutrition.prefs = { showMacros: true, libraryToday: {} };
   if (!st.nutrition.prefs.libraryToday) st.nutrition.prefs.libraryToday = {};
   if (!Array.isArray(st.chats.items)) st.chats.items = defaultChats().items;
+  migrateWeight(st);
   if (!(st.seedRev >= SEED_REV)) st.seedRev = SEED_REV;
   return st;
 }
@@ -286,6 +287,7 @@ function morningItems(date) {
   const start = hm2m(routineStart(day)), mode = peekLog(date).tripMode === 'bike' ? 'bike' : 'walk';
   return MORNING.filter(i => {
     if (i.only && i.only !== (trip ? 'trip' : 'notrip')) return false;
+    if (i.offOnly && aw) return false;   // weigh-in belongs at waking: on work days it lives in the micro checklist
     if (i.phase && i.phase !== st.balancePhase) return false;
     if (i.sess && i.sess !== sess) return false;
     if (short && (i.b === 2 || i.b === 4)) return false;
@@ -452,7 +454,9 @@ function rotateTarget(slot) {
 function runEngines(st, sess) {
   const raised = [], today = sess.date;
   const sa = sleepAvg(today);
-  const fatigueCtx = (st.settings.examWeek && (!st.settings.examWeekUntil || today <= st.settings.examWeekUntil)) || (sa != null && sa < 7);
+  const exam = st.settings.examWeek && (!st.settings.examWeekUntil || today <= st.settings.examWeekUntil), fuel = bwFuelCtx(today, st.weight || S.weight);
+  const fatigueCtx = exam || (sa != null && sa < 7) || !!fuel;
+  const ctxWhy = exam ? 'exam week' : (sa != null && sa < 7) ? 'sleep < 7 h' : fuel ? 'bodyweight falling ' + sgnPct(fuel.pct) + '/wk: likely under-fuelled, eat the FUEL plan' : '';
   sess.entries.forEach(e => {
     if (!e.sets.length || !e.slotId || e.slotId.indexOf('opt:') === 0) return;
     const slot = st.slots.find(s => s.id === e.slotId); if (!slot) return;
@@ -490,7 +494,7 @@ function runEngines(st, sess) {
       } else if (s.noProgressCount >= thr) {
         stalled = true; s.noProgressCount = 0;
         if (fatigueCtx) {
-          flag('stall', 'STALL — likely fatigue, not exercise (' + (st.settings.examWeek ? 'exam week' : 'sleep < 7 h') + '). Not counted toward rotation.').fatigue = true;
+          flag('stall', 'STALL — likely ' + (fuel && !exam && !(sa != null && sa < 7) ? 'fuel' : 'fatigue') + ', not exercise (' + ctxWhy + '). Not counted toward rotation.').fatigue = true;
         } else {
           s.stallFlags = (s.stallFlags || []).concat([today]);
           if (ex.id === 'rdl') s.rdlStalled = true;

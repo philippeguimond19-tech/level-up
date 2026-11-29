@@ -19,6 +19,9 @@ const MORNING = [
     cues:['Alarm across the room','Feet on the floor within 60 s','Every overhead light on'],
     why:'Bright light speeds the shift out of sleep mode while it is still dim outside.',
     aw:{text:'Home from the shift: lights on full, phone on DND', cues:['Shoes off, bottle refilled','Phone on DND until the end (music/timer app allowed)'], why:'A clean switch from work mode into training mode.'}},
+  {id:'b0_weigh', b:0, offOnly:true, weigh:true, text:'Bathroom, then weigh in', dur:'1 min', secs:0,
+    cues:['Pee (and poop if you need to) first','Before ANY water, coffee or food','Same scale, same spot, hard floor (carpet misreads)','Same minimal clothing every day','Step on once, type the number. No re-weighs.'],
+    why:'Waking, after the bathroom and before eating or drinking is the most repeatable moment of the day, so the number reflects tissue, not breakfast or water. The app turns these numbers into a trend that sets your calories and reads your training.'},
   {id:'b0_water', b:0, text:'Drink 400–500 mL of water (+ a pinch of salt, optional)', dur:'2 min', secs:120,
     cues:['Bottle filled the night before','Finish it before leaving the kitchen'],
     why:'Replaces water lost overnight; mild dehydration raises fatigue.',
@@ -147,6 +150,7 @@ const MORNING = [
 ];
 
 const MICRO = [
+  {id:'w_weigh', b:'W', weigh:true, text:'Bathroom, then weigh in', dur:'1 min', secs:0, cues:['Pee first, then the scale','Before any water or coffee','Same scale, hard floor, minimal clothing'], why:'Same moment as off days (waking, empty bladder, nothing eaten), so work-day numbers line up with the rest of the week.'},
   {id:'w_water', b:'W', text:'Drink 400 mL of water', dur:'1 min', secs:60, cues:['Bottle filled the night before'], why:'Replaces water lost overnight.'},
   {id:'w_lights', b:'W', text:'Lights on, full brightness', dur:'—', secs:0, cues:['Every overhead light on'], why:'Bright light speeds the shift out of sleep mode.'},
   {id:'w_walk', b:'W', text:'Walk outside to work — no sunglasses', dur:'commute', secs:0, cues:['Daylight from ~7:20','Eyes up toward the sky, never at the sun','Nose breathing'], why:'Even a grey winter morning outside beats indoor light several times over.'},

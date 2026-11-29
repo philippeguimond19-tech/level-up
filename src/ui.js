@@ -68,12 +68,12 @@ const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const sw = (on, a, v) => `<button class="sw ${on ? 'on' : ''}" data-a="${a}" ${v != null ? `data-v="${esc(v)}"` : ''} aria-pressed="${!!on}"></button>`;
 
 /* ===== RENDER ===== */
-const MORE_TABS = ['more', 'history', 'plan', 'chats', 'inspo', 'settings'];
+const MORE_TABS = ['more', 'history', 'plan', 'chats', 'inspo', 'settings', 'weight'];
 function render() {
   const grp = MORE_TABS.includes(UI.tab) ? 'more' : UI.tab;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === grp));
   document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + UI.tab));
-  const fn = { today: renderToday, train: renderTrain, fuel: renderFuel, mind: renderMind, more: renderMore, history: renderHistory, plan: renderPlan, chats: renderChats, inspo: renderInspo, settings: renderSettings }[UI.tab] || renderToday;
+  const fn = { today: renderToday, train: renderTrain, fuel: renderFuel, mind: renderMind, more: renderMore, history: renderHistory, plan: renderPlan, chats: renderChats, inspo: renderInspo, settings: renderSettings, weight: renderWeight }[UI.tab] || renderToday;
   const sec = $('#tab-' + UI.tab);
   sec.innerHTML = fn();
   renderDock(); renderRun();
@@ -130,6 +130,7 @@ function routineCard(date, items, log) {
       let extra = '';
       if (it.cold) extra = cg != null ? (cgLog != null ? `<div class="warn">Lifted ${U.n(cg)} h ago — skip cold (≥6 h rule).</div>` : `<div class="warn">Gym at ${esc(day.gymTime)}, before this routine — skip the cold finish today (≥6 h rule).</div>`) : `<div class="m">Before lifting = fine · never within 6 h after</div>`;
       if (it.capCue) extra += `<div class="m amber">⚡ ${esc(it.capCue)}</div>`;
+      if (it.weigh) extra += weighField(date);
       h += itemRow(it, !!log.checks[it.id], 'm:' + it.id, extra);
     });
     h += '</div>';
@@ -144,8 +145,8 @@ function microCard(date, items, log) {
   if (all && !UI.open[key]) return h + `<button class="link" data-a="exp" data-v="${key}">Micro done — show</button></div>`;
   // review v2: after the shift the morning micro is history — collapse it so the after-work routine is the first thing on screen
   if (!all && !UI.open[key] && date === D.today() && D.nowMin() >= hm2m(shiftEnd())) return h + `<button class="link" data-a="exp" data-v="${key}" style="min-height:36px">Shift's over — show the micro checklist</button></div>`;
-  items.forEach(it => { h += itemRow(it, !!log.checks[it.id], 'm:' + it.id); });
-  return h + `<div class="dim small" style="margin-top:6px">Light, water, breath. Go. Full routine after the shift at ${routineStart(day)}.</div>${UI.open[key] ? `<button class="link" data-a="exp" data-v="${key}" style="min-height:36px">Hide</button>` : ''}</div>`;
+  items.forEach(it => { h += itemRow(it, !!log.checks[it.id], 'm:' + it.id, it.weigh ? weighField(date) : ''); });
+  return h + `<div class="dim small" style="margin-top:6px">Weigh, light, water, breath. Go. Full routine after the shift at ${routineStart(day)}.</div>${UI.open[key] ? `<button class="link" data-a="exp" data-v="${key}" style="min-height:36px">Hide</button>` : ''}</div>`;
 }
 function evRow(e, sub) {
   return `<div class="ev ${e.locked ? 'locked' : ''}">${e.locked ? LOCK : ''}<div class="grow"><div class="tt">${esc(e.title)}</div><div class="sub">${e.start}${e.end ? '–' + e.end : ''}${e.note ? ' · ' + esc(e.note) : ''}${sub ? ' · ' + sub : ''}</div></div></div>`;
@@ -304,7 +305,7 @@ function renderTrain() {
   const doneToday = S.sessions.filter(s => s.date === date);
   if (type === 'rest') {
     h += `<div class="card"><h2 style="font-size:44px">REST.</h2><div class="muted">Planned rest day. Training anyway?</div><div class="row" style="margin-top:12px"><button class="btn" data-a="start" data-v="upper">START UPPER</button><button class="btn" data-a="start" data-v="lower">START LOWER</button></div></div>`;
-    return h;
+    return h + bwTrainCard();
   }
   const list = slotsFor(type);
   h += `<div class="card"><div class="lbl">${D.label(date)} · ${day.gymTime}</div><h2 style="font-size:40px;margin:6px 0 2px">${type.toUpperCase()}</h2>
@@ -317,7 +318,7 @@ function renderTrain() {
     const exId = sl.currentExerciseId, ex = EX[exId], sug = suggest(exId, sl);
     h += `<div class="li"><span class="mono dim">${p2(i + 1)}</span><div class="nm"><b>${esc(ex.name)}</b><span>${sugText(sug, exId, sl)}</span><div class="row gap6 wrap" style="margin-top:3px">${badgeHtml(badgesFor(sl))}</div></div></div>`;
   });
-  return h + '</div>';
+  return h + '</div>' + bwTrainCard();
 }
 function curOpen() {
   if (UI.exOpen != null && A.entries[UI.exOpen]) return UI.exOpen;
@@ -691,6 +692,7 @@ function renderRun() {
     <div class="mid"><div class="mono dim small">${r.idx + 1} / ${list.length}</div><div class="item">${esc(it.text)}</div><div class="dur">${esc(it.dur || '')}</div>
     <div class="cd ${it.secs ? (left > 0 ? 'pulse' : 'zero') : 'zero'}" data-tick="run">${it.secs ? fmtClock(left) : 'GO.'}</div>
     ${it.cues ? `<ul>${it.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+    ${it.weigh ? weighField(r.date, true) : ''}
     ${it.cold && coldGuard() != null ? `<div class="warn">Lifted ${U.n(coldGuard())} h ago — skip cold.</div>` : ''}
     ${it.capCue ? `<div class="warn" style="color:var(--accent)">⚡ ${esc(it.capCue)} · ≤${it.holdCap} s</div>` : ''}
     <div class="nx">${nx ? 'NEXT · ' + esc(nx.text) : 'LAST ITEM.'}</div></div>
@@ -752,7 +754,7 @@ function logSet(i, j) {
 function finalizeSession() {
   return { id: A.id, date: A.date, type: A.type, startedAt: A.startedAt, finishedAt: iso(), deload: !!A.deload,
     entries: A.entries.filter(e => e.sets.length).map(e => { const o = { slotId: e.slotId, exerciseId: e.exerciseId, suggestion: e.suggestion, warmupsDone: e.warmupsDone || 0, sets: clone(e.sets) };
-      if (e.variant) o.variant = e.variant; if (S.notes[e.exerciseId]) o.note = S.notes[e.exerciseId]; return o; }), prs: [] };
+      if (e.variant) o.variant = e.variant; if (S.notes[e.exerciseId]) o.note = S.notes[e.exerciseId]; return o; }), prs: [], bwKg: (() => { const t = bwNow(); return t ? Math.round(t * 100) / 100 : null; })() };
 }
 function finishSheet() {
   const sess = finalizeSession(); sess.prs = computePRs(sess, S.sessions);
@@ -1005,7 +1007,7 @@ const ACT = {
   ghTest() { GitHub.init().then(ok => { if (ok) return SyncMgr.start(); }).then(() => { render(); toast('GITHUB: ' + GitHub.status.toUpperCase()); }); },   // start() pulls before any push
   syncNow() { SyncMgr.pushAll().then(() => SyncMgr.refreshHub(true)).then(() => render()); toast('SYNCING…'); }
 };
-Object.assign(ACT, MIND_ACT, FUEL_ACT);
+Object.assign(ACT, MIND_ACT, FUEL_ACT, BODY_ACT);
 const INPUTS = {
   load(t) { const e = A.entries[+t.dataset.e], j = +t.dataset.s, v = parseFloat(String(t.value).replace(',', '.')); const tgt = j < e.sets.length ? e.sets[j] : e.pending[j];
     tgt.loadKg = isNaN(v) ? null : U.fromD(v); if (j === 0 && !e.p2touched && e.sets.length === 0) e.pending[1].loadKg = tgt.loadKg; if (j === 1) e.p2touched = true; Store.saveActive(); },
@@ -1030,12 +1032,13 @@ const INPUTS = {
   readPages(t) { const v = parseInt(t.value, 10), d = today(); const r = S.reading.log[d] || { min: 0, book: S.reading.book || '' }; if (isNaN(v)) delete r.pages; else r.pages = Math.max(0, v); S.reading.log[d] = r; Store.save(); },
   pantryQ(t) { UI.pantryQ = t.value; }
 };
+Object.assign(INPUTS, BODY_INPUTS);
 
 /* ===== EVENTS ===== */
 let lp = null, lpFired = false;
 document.addEventListener('pointerdown', e => {
   Sound.unlock();
-  const t = e.target.closest('[data-lp]'); if (!t || e.target.closest('.chev')) return;
+  const t = e.target.closest('[data-lp]'); if (!t || e.target.closest('.chev') || e.target.closest('input, select, textarea')) return;
   lpFired = false; const sx = e.clientX, sy = e.clientY;
   lp = { t, sx, sy, timer: setTimeout(() => { lpFired = Date.now(); const k = t.dataset.lp;
     if (/^eat:/.test(k)) { haptic(); eatEdOpen(k.slice(4, 14), k.slice(15)); return; }   // eat:<date>:<slotId> → servings editor (click suppressed below)
@@ -1046,6 +1049,7 @@ document.addEventListener('pointermove', e => { if (lp && (Math.abs(e.clientX - 
 document.addEventListener('contextmenu', e => { if (e.target.closest('[data-lp]')) e.preventDefault(); });
 document.addEventListener('click', e => {
   if (lpFired) { const recent = Date.now() - lpFired < 700, inLp = e.target.closest('[data-lp]') || !e.target.closest('[data-a]'); lpFired = false; if (recent && inLp) { e.preventDefault(); return; } }
+  if (e.target.closest('input, select, textarea') && !e.target.closest('input, select, textarea').dataset.a) return;   // typing in a field inside a checklist row must not tick the row
   const t = e.target.closest('[data-a]'); if (!t) return;
   const fn = ACT[t.dataset.a]; if (!fn) return;
   if (t.tagName === 'A') return;
@@ -1151,7 +1155,7 @@ function runSelfTests(show) {
     ok('T1 fuel = OJ + dark chocolate (gym 16:00)', /OJ/.test(fuelRule(d).v) && d.gymTime === '16:00');
     d = getDay('2030-01-05'); it = morningItems('2030-01-05');
     // v3.1: routine right after the shift = trip-home variant (56 min: Block 0 at work 3 + trip home 20) → ends 13:11
-    ok('T2 D2 = WORK · LOWER: FULL routine after the shift (12:15–13:11 trip home) + 4-item micro before it', d.dayType === 'work' && d.session === 'lower' && it.length >= 20 && it.some(i => i.b === 5) && routineStart(d) === '12:15' && routineEnd(d) === '13:11' && microItems('2030-01-05').length === 4, it.length + ' items · ' + routineStart(d));
+    ok('T2 D2 = WORK · LOWER: FULL routine after the shift (12:15–13:11 trip home) + 5-item micro before it (weigh-in first)', d.dayType === 'work' && d.session === 'lower' && it.length >= 20 && it.some(i => i.b === 5) && routineStart(d) === '12:15' && routineEnd(d) === '13:11' && microItems('2030-01-05').length === 5, it.length + ' items · ' + routineStart(d));
     ok('T2 work-day mobility keyed to the day session (Lower variant, no Upper items)', it.some(i => i.id === 'b4l_hips') && !it.some(i => i.sess === 'upper'));
     ok('T2 gym 14:00 soon after routine → Block 4 short holds only', liftSoon(d) && it.filter(i => i.b === 4).some(i => i.holdCap === 30) && !it.some(i => /45–60 s/.test(i.dur || '')), it.filter(i => i.b === 4).map(i => i.dur).join(' | '));
     ok('T2 after-work copy (no "tonight"/"this morning")', !it.some(i => /tonight|this morning/i.test(i.text + ' ' + (i.why || '') + ' ' + (i.cues || []).join(' '))));
@@ -1236,6 +1240,7 @@ function runSelfTests(show) {
     ok('Dates: local add across DST (Nov 1 2026)', D.add('2026-10-31', 1) === '2026-11-01' && D.add('2026-11-01', 1) === '2026-11-02');
     selfTestsV2(ok);
     selfTestsV31(ok);
+    selfTestsV32(ok);
   } catch (err) { ok('runner exception', false, String(err && err.stack || err)); }
   S = saveS; A = saveA; UI.open = JSON.parse(saveUI); Store.disabled = false; if (!A) Wake.rel();
   window.__LVLUP_TEST__ = R;
@@ -1449,6 +1454,74 @@ function selfTestsV31(ok) {
     { op: 'setEvent', date: '2030-01-08', id: eid, field: 'title', value: 'X', ifEquals: 'not the title' }, { op: 'setEvent', date: '2030-01-08', id: eid, field: 'end', value: '3pm', ifEquals: '14:50' }, { op: 'setEvent', date: '2030-01-08', id: 'nope', field: 'note', value: 'x', ifEquals: '' },
     { op: 'setEvent', date: '2030-01-08', id: eid, field: 'note', value: 'y'.repeat(121), ifEquals: 'Room 204' }] }]));
   ok('P6 setEvent: matching ifEquals applies (note, start HH:MM); mismatch / bad time / unknown id / >120 chars skipped', n6 === 2 && evD.events[0].note === 'Room 204' && evD.events[0].start === '13:30' && evD.events[0].title === t0 && evD.events[0].end === '14:50', 'n=' + n6);
+}
+
+/* ===== SELF-TESTS v3.2 (body weight → routine, FUEL, TRAIN) ===== */
+function selfTestsV32(ok) {
+  const EXD = nutValidate(NUTRITION_EXAMPLE).doc, real = () => Object.assign(clone(EXD), { example: false, updatedAt: '2030-01-01T10:00:00Z' });
+  const series = (start, n, f, std) => { for (let i = 0; i < n; i++) S.weight.log[D.add(start, i)] = { kg: f(i), at: '', std: std !== false }; };
+  // routine placement
+  S = testState();
+  let it = morningItems('2030-01-04'), iw = it.findIndex(i => i.id === 'b0_weigh'), iu = it.findIndex(i => i.id === 'b0_up'), iwa = it.findIndex(i => i.id === 'b0_water');
+  ok('W1 off day: weigh-in in Block 0, after waking, before water', iw > iu && iw < iwa && it[iw].b === 0, [iu, iw, iwa].join(','));
+  const wi = morningItems('2030-01-05'), mi = microItems('2030-01-05');
+  ok('W1b work day: weigh-in is the FIRST micro item (07:15), not in the after-shift routine', !wi.some(i => i.weigh) && mi[0].id === 'w_weigh' && mi.findIndex(i => i.id === 'w_water') > 0);
+  ok('W1c routine + micro cards render the weight field', /data-in="weighIn"/.test(routineCard('2030-01-04', it, peekLog('2030-01-04'))) && /data-in="weighIn"/.test(microCard('2030-01-05', mi, peekLog('2030-01-05'))));
+  // logging + trend + rate
+  S = testState(); bwLog('2030-01-04', 80); bwLog('2030-01-05', 81);
+  ok('W2 log ticks the right item (off b0_weigh, work w_weigh) + Walker trend 80 → 80.1', !!peekLog('2030-01-04').checks.b0_weigh && !!peekLog('2030-01-05').checks.w_weigh && near(bwNow(), 80.1), U.n(bwNow()));
+  bwLog('2030-01-05', null); ok('W2b clearing the field deletes the entry + unticks', !S.weight.log['2030-01-05'] && !peekLog('2030-01-05').checks.w_weigh);
+  const wkly = [0.6, 0.4, 0, -0.2, -0.4, -0.5, 0.1];   // heavy Sun/Mon, light Fri (Orsama 2014), ±0.6 kg
+  S = testState(); series('2030-01-01', 14, i => 80 + 0.05 * i + wkly[i % 7]);
+  let r = bwRate('2030-01-14');
+  ok('W3 week-vs-week rate cancels the weekly weigh-in cycle exactly (+0.35 kg/wk)', r && Math.abs(r.kgWk - 0.35) < 0.001, r && r.kgWk.toFixed(3));
+  S.weight.log['2030-01-14'].std = false; S.weight.log['2030-01-14'].kg = 95;
+  ok('W3b "not standard" weigh-ins stay out of trend + rate', Math.abs(bwRate('2030-01-14').kgWk - 0.35) < 0.15 && bwNow() < 82, bwRate('2030-01-14').kgWk.toFixed(3));
+  S = testState(); series('2030-01-01', 5, () => 80);
+  ok('W3c <8 weigh-ins → no rate, status COLLECTING', bwRate('2030-01-05') === null && bwStatus(null).k === 'collecting');
+  // FUEL adjustments
+  S = testState(); S.nutrition.hubCache = { doc: real(), source: 'github', fetchedAt: iso() };
+  const base = nutDoc().goals.calories; series('2030-01-01', 14, () => 80);
+  ok('W4 no call inside the 14-day grace period', bwCheck('2030-01-14') === null && S.weight.adj.deltaKcal === 0);
+  S.weight.log['2030-01-15'] = { kg: 80, at: '', std: true }; let h = bwCheck('2030-01-15');
+  ok('W4b flat for 14 days (< 0.15 %/wk) → +150 kcal', h && h.change === 150 && S.weight.adj.deltaKcal === 150 && S.weight.adj.baseKcal === base);
+  S.weight.log['2030-01-16'] = { kg: 80, at: '', std: true };
+  ok('W4c 14-day cooldown after a change', bwCheck('2030-01-16') === null && S.weight.adj.deltaKcal === 150);
+  const g0 = nutResolve(nutDoc().goals, nutDoc().goals.overrides, nutDayKeys('2030-01-04', getDay('2030-01-04'), S.nutrition.prefs)), g = bwGoals(g0), pf = Math.round(2 * bwNow() / 5) * 5, dp = Math.max(0, pf - g0.protein_g);
+  ok('W5 goals: kcal +150, protein ≥ 2.0 g/kg trend, carbs absorb the difference, fat unchanged', g.calories === g0.calories + 150 && g.protein_g === Math.max(g0.protein_g, pf) && g.carbs_g === Math.round(g0.carbs_g + (150 - 4 * dp) / 4) && g.fat_g === g0.fat_g, JSON.stringify([g0.calories, g.calories, g0.protein_g, g.protein_g, g0.carbs_g, g.carbs_g]));
+  const pl = nutPlanDay('2030-01-04', nutCtx());
+  ok('W5b the FUEL planner uses the weight-adjusted targets', pl.goals.calories === g.calories && pl.goals.weightAdj && pl.goals.weightAdj.kcal === 150);
+  const h0 = nutInputsHash('2030-01-04', nutCtx()); S.weight.adj.deltaKcal = 300; const h1 = nutInputsHash('2030-01-04', nutCtx()); S.weight.adj.deltaKcal = 150;
+  ok('W5c a weight adjustment invalidates frozen meal plans', h0 !== h1);
+  S.weight.adj.on = false; ok('W5d auto-adjust OFF → plan targets untouched', bwGoals(g0) === g0); S.weight.adj.on = true;
+  const doc2 = real(); doc2.goals.calories = base + 100; S.nutrition.hubCache = { doc: doc2, source: 'github', fetchedAt: iso() }; bwCheck('2030-01-17');
+  ok('W6 Nutrition chat re-bases calories → weight adjustment resets to 0 + fresh 14-day wait', S.weight.adj.deltaKcal === 0 && S.weight.adj.lastAdjAt === '2030-01-17' && S.weight.adj.baseKcal === base + 100 && /reset/.test(S.weight.adj.history[S.weight.adj.history.length - 1].reason));
+  S = testState(); S.nutrition.hubCache = { doc: real(), source: 'github', fetchedAt: iso() }; series('2030-01-01', 15, i => 80 + 0.1 * i);
+  h = bwCheck('2030-01-15'); ok('W7 gaining ~0.9 %/wk (> 0.6) → −150 kcal', h && h.change === -150 && S.weight.adj.deltaKcal === -150, h && h.pct);
+  S = testState(); S.nutrition.hubCache = { doc: real(), source: 'github', fetchedAt: iso() }; series('2030-01-01', 15, () => 80); S.weight.goalKg = 79.5;
+  ok('W8 goal weight reached → no more calorie increases', bwCheck('2030-01-15') === null && S.weight.adj.deltaKcal === 0);
+  S = testState(); S.nutrition.hubCache = { doc: real(), source: 'github', fetchedAt: iso() }; series('2030-01-01', 15, () => 80); S.weight.adj.deltaKcal = 450; S.weight.adj.baseKcal = nutDoc().goals.calories;
+  ok('W8b ±500 kcal cap', bwCheck('2030-01-15') === null && S.weight.adj.deltaKcal === 450);
+  S = testState(); series('2030-01-01', 15, () => 80);
+  ok('W8c example / no Nutrition plan → never adjusts', bwCheck('2030-01-15') === null && bwGoals({ calories: 3000 }).calories === 3000);
+  // TRAIN
+  S = testState(); S.settings.examWeek = false; series('2029-12-20', 40, i => 82 - 0.06 * i);
+  ok('W9 falling bodyweight (−0.5 %/wk) → under-fuel context', !!bwFuelCtx('2030-01-10') && bwStatus(bwRate('2030-01-10')).k === 'losing');
+  const mk = (date) => ({ id: uid(), date, type: 'upper', startedAt: date + 'T17:00:00', finishedAt: date + 'T18:00:00', deload: false, prs: [], entries: [{ slotId: 'bb_bench', exerciseId: 'bb_bench', sets: [{ loadKg: 100, reps: 4, rir: 1, doneAt: '' }] }] });
+  for (let i = 0; i < 8; i++) { const ss = mk(D.add('2030-01-03', i * 2)); runEngines(S, ss); S.sessions.push(ss); }
+  const fl = S.flags.filter(f => f.slotId === 'bb_bench' && f.kind === 'stall');
+  ok('W9b stall while bodyweight falls → "likely fuel", not counted toward swaps', fl.length === 1 && fl[0].fatigue === true && /fuel/.test(fl[0].detail) && !(slotById('bb_bench').state.stallFlags || []).length, fl.map(f => f.detail).join(' | '));
+  const off0 = NOW_OFFSET; NOW_OFFSET = Date.parse('2030-01-18T12:00:00') - Date.now();
+  const q = bwStrength('2030-01-18'), tc = bwTrainCard();
+  NOW_OFFSET = off0;
+  ok('W10 TRAIN card: bench e1RM per kg bodyweight + under-fuel warning', q.lifts[0].id === 'bb_bench' && q.lifts[0].rel > 1.2 && /under-fuelled/.test(tc) && /BODYWEIGHT × STRENGTH/.test(tc), q.lifts[0].rel && q.lifts[0].rel.toFixed(2));
+  // migration + pages
+  const old = testState(); delete old.weight; delete old.settings.bwUnit; const m = migrate(old);
+  ok('W11 migration adds weight store (lb default), lossless', m.weight && m.weight.adj.on === true && m.settings.bwUnit === 'lb' && m.sessions === old.sessions);
+  S = testState(); series('2030-01-01', 12, i => 80 + 0.05 * i); S.weight.goalKg = 86;
+  const pg = renderWeight(); ok('W12 WEIGHT page renders: chart, FUEL link, sources', /WEIGHT\./.test(pg) && /<svg class="chart"/.test(pg) && /FUEL LINK/.test(pg) && /Iraki/.test(pg) || (UI.open.bwwhy = true, /Iraki/.test(renderWeight())));
+  UI.open.bwwhy = false;
+  ok('W12b slim nutrition doc carries the weight summary for the Nutrition chat', (() => { const sl = nutSlim(); return sl.weight && typeof sl.weight.trendKg === 'number' && sl.weight.auto === true; })());
 }
 
 /* ===== INIT ===== */
