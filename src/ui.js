@@ -318,6 +318,7 @@ function renderTrain() {
     const exId = sl.currentExerciseId, ex = EX[exId], sug = suggest(exId, sl);
     h += `<div class="li"><span class="mono dim">${p2(i + 1)}</span><div class="nm"><b>${esc(ex.name)}</b><span>${sugText(sug, exId, sl)}</span><div class="row gap6 wrap" style="margin-top:3px">${badgeHtml(badgesFor(sl))}</div></div></div>`;
   });
+  if (type === 'lower') h += `<div class="dim small" id="optHint" style="margin-top:6px">Optional: Smith squat — add it after you start (tap the optional-exercise card)</div>`;
   return h + '</div>' + bwTrainCard();
 }
 function curOpen() {
@@ -336,8 +337,12 @@ function rowsVisible(e) {
   const ex = EX[e.exerciseId]; let rows = e.suggestion.sets;
   if (ex.sets === '1-2' && rows === 2 && !e.extra) rows = (e.sets[0] && set2Ok(e)) ? 2 : 1;
   if (e.extra) rows = 2;
+  // his SETS 1 | 2 pick wins on 1–2 exercises; a set already logged is never hidden
+  if (e.setsChoice >= 1) rows = Math.max(e.setsChoice, e.sets.length);   // also set by SKIP after logged sets (any exercise) → complete
   return rows;
 }
+/* default for the SETS toggle = today's logic (fatigue valve / set-2 unlock) */
+function setsDefault(e) { const c = e.setsChoice; e.setsChoice = null; const r = rowsVisible(e); e.setsChoice = c; return Math.min(2, Math.max(1, r)); }
 function entryComplete(e) { return e.sets.length > 0 && e.sets.length >= rowsVisible(e); }
 function renderSession() {
   const el = Math.floor((now() - Date.parse(A.startedAt)) / 1000);
@@ -375,7 +380,7 @@ function exCard(e, i, open) {
   const rest = ex.restSec;
   let h = `<div class="card ex cur" id="ex${i}"><div class="ex-h"><span class="no">${no}</span><span class="nm">${esc(ex.name)}${e.variant ? ` <span class="badge">${e.variant.toUpperCase()}</span>` : ''}</span>
     ${slot ? `<button class="btn sm ghost" data-a="swap" data-e="${i}" aria-label="swap" style="min-width:44px;padding:0 8px">⇄</button>` : ''}</div>
-    <div class="meta">${slot ? (ex.sets === '1-2' ? '1–2' : ex.sets) : ex.sets} × ${variantRange(ex, e.variant).join('–')} · RIR ${sug.rir} · REST ${fmtClock(rest)}</div>
+    <div class="meta row between"><span>${slot ? (ex.sets === '1-2' ? '1–2' : ex.sets) : ex.sets} × ${variantRange(ex, e.variant).join('–')} · RIR ${sug.rir} · REST ${fmtClock(rest)}</span>${ex.sets === '1-2' ? (() => { const cur = e.setsChoice || setsDefault(e); return `<span class="seg sets" aria-label="sets"><span class="lbl" style="align-self:center;padding:0 4px">SETS</span>${[1, 2].map(n => `<button class="${cur === n ? 'on' : ''}" data-a="setsCh" data-e="${i}" data-v="${n}" style="min-height:32px;min-width:40px">${n}</button>`).join('')}</span>`; })() : ''}</div>
     <div class="badges">${badgeHtml(badgesFor(slot))}${livePR(e) ? '<span class="badge a">PR</span>' : ''}</div>
     <div class="sug">TODAY ${sugText(sug, e.exerciseId, slot)}<span class="r">${esc(sug.reason)}</span></div>`;
   // warm-up
@@ -405,7 +410,7 @@ function exCard(e, i, open) {
   // set-2 valve
   if (ex.sets !== '1' && rows < 2) {
     if (ex.sets === '1-2' && sug.sets === 2 && !e.sets[0]) h += `<div class="valve">Set 2 unlocks if the top set ≥ last time.</div>`;
-    else if (e.sets[0]) h += `<div class="valve">${ex.sets === '1-2' && sug.sets === 2 ? '1 set today — fatigue valve.' : '1 set today.'} <button class="link" data-a="extra" data-e="${i}">+ set anyway</button></div>`;
+    else if (e.sets[0]) h += `<div class="valve">${e.setsChoice === 1 ? '1 set — your pick. Done.' : ex.sets === '1-2' && sug.sets === 2 ? '1 set today — fatigue valve.' : '1 set today.'} <button class="link" data-a="extra" data-e="${i}">+ set anyway</button></div>`;
   }
   if (S.notes[e.exerciseId]) h += `<div class="ghost">NOTE · ${esc(S.notes[e.exerciseId])}</div>`;
   const ck = 'cues' + i;
@@ -754,7 +759,7 @@ function logSet(i, j) {
 function finalizeSession() {
   return { id: A.id, date: A.date, type: A.type, startedAt: A.startedAt, finishedAt: iso(), deload: !!A.deload,
     entries: A.entries.filter(e => e.sets.length).map(e => { const o = { slotId: e.slotId, exerciseId: e.exerciseId, suggestion: e.suggestion, warmupsDone: e.warmupsDone || 0, sets: clone(e.sets) };
-      if (e.variant) o.variant = e.variant; if (S.notes[e.exerciseId]) o.note = S.notes[e.exerciseId]; return o; }), prs: [], bwKg: (() => { const t = bwNow(); return t ? Math.round(t * 100) / 100 : null; })() };
+      if (e.variant) o.variant = e.variant; if (S.notes[e.exerciseId]) o.note = S.notes[e.exerciseId]; if (e.setsChoice === 1 || e.setsChoice === 2) o.setsChoice = e.setsChoice; return o; }), prs: [], bwKg: (() => { const t = bwNow(); return t ? Math.round(t * 100) / 100 : null; })() };
 }
 function finishSheet() {
   const sess = finalizeSession(); sess.prs = computePRs(sess, S.sessions);
@@ -935,8 +940,14 @@ const ACT = {
   rir(t) { const s = A.entries[+t.dataset.e].sets[+t.dataset.s]; const v = +t.dataset.v; s.rir = s.rir === v ? undefined : v; UI.chipsAt[t.dataset.e + '-' + t.dataset.s] = now() - 2500; Store.saveActive(); render(); },
   painOpen(t) { const k = t.dataset.e + '-' + t.dataset.s; UI.painOpen = UI.painOpen === k ? null : k; if (!UI.painOpen) UI.chipsAt[k] = 0; render(); },
   wu(t) { const e = A.entries[+t.dataset.e], j = t.dataset.s; e.wu[j] = !e.wu[j]; e.warmupsDone = Object.values(e.wu).filter(Boolean).length; Store.saveActive(); render(); },
-  extra(t) { A.entries[+t.dataset.e].extra = true; UI.exOpen = +t.dataset.e; Store.saveActive(); render(); },
-  skip(t) { const e = A.entries[+t.dataset.e]; e.skipped = !e.skipped; UI.exOpen = null; Store.saveActive(); render(); },
+  extra(t) { const e = A.entries[+t.dataset.e]; e.extra = true; if (EX[e.exerciseId].sets === '1-2') e.setsChoice = 2; UI.exOpen = +t.dataset.e; Store.saveActive(); render(); },
+  /* SETS 1 | 2 on 1–2 exercises: 1 = complete after one logged set (never "skipped"); 2 = same as "+ set anyway" */
+  setsCh(t) { const i = +t.dataset.e, e = A.entries[i], n = +t.dataset.v; if (n !== 1 && n !== 2) return; e.setsChoice = n; e.extra = n === 2; e.skipped = false;
+    UI.exOpen = (n === 1 && entryComplete(e)) ? (A.entries.findIndex(x => !x.skipped && !entryComplete(x)) >= 0 ? A.entries.findIndex(x => !x.skipped && !entryComplete(x)) : null) : i; Store.saveActive(); render(); },
+  // SKIP on an entry that already has logged sets = keep them and mark it complete (not skipped)
+  skip(t) { const e = A.entries[+t.dataset.e];
+    if (!e.skipped && e.sets.length) { e.setsChoice = e.sets.length; e.extra = e.sets.length >= 2; UI.exOpen = null; Store.saveActive(); toast('KEPT ' + e.sets.length + (e.sets.length === 1 ? ' SET' : ' SETS') + ' — DONE.'); render(); return; }
+    e.skipped = !e.skipped; UI.exOpen = null; Store.saveActive(); render(); },
   move(t) { const i = +t.dataset.e, j = i + (+t.dataset.v); if (j < 0 || j >= A.entries.length) return; const a = A.entries; [a[i], a[j]] = [a[j], a[i]]; UI.exOpen = j; Store.saveActive(); render(); },
   addOpt(t) { UI.exOpen = addOptEntry(t.dataset.v); UI.open.optadds = false; Store.saveActive(); render(); },
   rest(t) { const v = t.dataset.v; if (!A || !A.rest) return; if (v === 'skip') A.rest = null; else { A.rest.endsAt += (+v) * 1000; if (A.rest.endsAt > now()) A.rest.alerted = false; } Store.saveActive(); renderDock(); },
@@ -1030,7 +1041,10 @@ const INPUTS = {
   fifth(t) { S.settings.fifthLowerSlot = t.value || null; Store.save(); },
   readBook(t) { S.reading.book = t.value.trim(); const r = S.reading.log[today()]; if (r) r.book = S.reading.book; Store.save(); },
   readPages(t) { const v = parseInt(t.value, 10), d = today(); const r = S.reading.log[d] || { min: 0, book: S.reading.book || '' }; if (isNaN(v)) delete r.pages; else r.pages = Math.max(0, v); S.reading.log[d] = r; Store.save(); },
-  pantryQ(t) { UI.pantryQ = t.value; }
+  pantryQ(t) { UI.pantryQ = t.value; },
+  plQ(t) { if (!UI.plate) return; plKeep(); UI.plate.q = t.value; openSheet(plateSheet()); },
+  mfQ(t) { UI.mfQ = t.value; mfShow(false); },
+  mfUnit(t) { mfRead(); mfShow(true); }
 };
 Object.assign(INPUTS, BODY_INPUTS);
 
@@ -1241,6 +1255,7 @@ function runSelfTests(show) {
     selfTestsV2(ok);
     selfTestsV31(ok);
     selfTestsV32(ok);
+    selfTestsV33(ok);
   } catch (err) { ok('runner exception', false, String(err && err.stack || err)); }
   S = saveS; A = saveA; UI.open = JSON.parse(saveUI); Store.disabled = false; if (!A) Wake.rel();
   window.__LVLUP_TEST__ = R;
@@ -1344,6 +1359,101 @@ function selfTestsV2(ok) {
   ok('MIG v1 state: unit lb + sleptH 7.75 + wake/gym/routine preserved; new keys filled; schemaVersion 1', mg.schemaVersion === 1 && mg.settings.unit === 'lb' && mg.settings.wake === '06:40' && mg.daylog['2030-01-03'].sleptH === 7.75 && mg.settings.defaultGymTime === '13:00' && mg.settings.workRoutineTime === '12:15' && mg.mind && mg.nutrition && mg.reading && mg.chats.items.length === 7);
   ok('MIG keeps the schedule untouched + idempotent', JSON.stringify(mg.schedule.days) === JSON.stringify(real.schedule.days) && JSON.stringify(migrate(clone(mg))) === JSON.stringify(mg));
   ok('MIG public seed is generic (no schedule days)', Object.keys(defaultState().schedule.days).length === 0);
+}
+
+/* ===== SELF-TESTS v3.3 (FUEL: tag caps, MY FOODS, plate by grams, micros, slim sync, Lower preview hint) ===== */
+function selfTestsV33(ok) {
+  const EXD = nutValidate(NUTRITION_EXAMPLE).doc, real = () => Object.assign(clone(EXD), { example: false, updatedAt: '2030-01-01T10:00:00Z' }), dt = '2030-01-04';
+  const tunaDoc = cap => { const d = real(); d.recipes.forEach(r => { r.tags = (r.tags || []).concat(['tuna']); }); d.ingredients.find(i => i.id === 'greek_yogurt').tags.push('tuna'); if (cap != null) d.rules.maxPerDayByTag = { tuna: cap }; return d; };
+  const cx = over => nutCtx(Object.assign({ doc: real(), plans: {}, log: {}, prefs: { libraryToday: {} }, custom: [] }, over || {}));
+  const tunaFills = (p, ctx) => p.slots.filter(s => s.fill && (ctx.recipe[s.fill.recipeId].tags || []).includes('tuna')).length;
+  S = testState();
+  // T1 validator
+  const d1 = real(); d1.rules.maxPerDayByTag = { tuna: 2, 'Bad!': 1, x: 25, y: 1.5 }; const v1 = nutValidate(d1);
+  ok('V33-T1 rules.maxPerDayByTag: valid kept, bad tag / >20 / non-integer dropped with 3 warnings', v1.ok && JSON.stringify(v1.doc.rules.maxPerDayByTag) === '{"tuna":2}' && v1.warnings.filter(w => /maxPerDayByTag/.test(w)).length === 3, v1.warnings.join(' | '));
+  // T2 cap binds on planned fills; absent / non-binding rule = identical plan
+  let c2 = cx({ doc: tunaDoc(1) }), p2 = nutPlanDay(dt, c2);
+  const base = JSON.stringify(nutPlanDay(dt, cx())), dz = real(); dz.rules.maxPerDayByTag = { zzz: 0 };
+  ok('V33-T2 every recipe tagged tuna + cap 1 → ≤ 1 tuna fill; no rule / non-binding rule → identical plan', tunaFills(p2, c2) === 1 && p2.slots.filter(s => !s.fill).length >= 1 && JSON.stringify(nutPlanDay(dt, cx({ doc: dz }))) === base && JSON.stringify(nutPlanDay(dt, cx({ doc: tunaDoc() }))).length > 0 && tunaFills(nutPlanDay(dt, cx({ doc: tunaDoc() })), c2) > 1, p2.slots.map(s => s.kind + ':' + (s.fill ? s.fill.recipeId : '-')).join(' '));
+  // T3 eaten items count (units)
+  const lg3 = {}; lg3[dt] = [{ status: 'extra', kind: 'snack', time: '09:00', items: [{ id: 'greek_yogurt', units: 2 }], macros: { kcal: 100 }, at: '2030-01-04T09:00:00Z' }];
+  const c3 = cx({ doc: tunaDoc(2), log: lg3 }), p3 = nutPlanDay(dt, c3);
+  ok('V33-T3 eaten plate with 2 units of a tuna-tagged ingredient + cap 2 → 0 tuna fills', nutTagCount(c3, dt, { tuna: 2 }).tuna === 2 && tunaFills(p3, c3) === 0 && nutTagHits({ items: [{ id: 'banana', g: 200 }] }, nutCtx({ doc: (() => { const d = real(); d.ingredients.find(i => i.id === 'banana').tags.push('tuna'); return d; })(), custom: [] }), 'tuna') === 2);
+  // T16 servings count as cans: one eaten tuna entry at 2 servings + cap 2 → 0 tuna fills
+  const tr16 = tunaDoc(2).recipes[0].id, lg16 = {}; lg16[dt] = [{ status: 'extra', kind: 'snack', time: '09:00', recipeId: tr16, servings: 2, macros: { kcal: 100 }, at: '2030-01-04T09:00:00Z' }];
+  const c16 = cx({ doc: tunaDoc(2), log: lg16 });
+  ok('V33-T16 a tuna recipe logged at 2 servings counts 2 toward the cap → no more tuna planned', nutTagCount(c16, dt, { tuna: 2 }).tuna === 2 && tunaFills(nutPlanDay(dt, c16), c16) === 0);
+  // T17 locks (his swap picks) are counted first; a lock that would break the cap is dropped with a note
+  const c17 = cx({ doc: tunaDoc(1) }), p17a = nutPlanDay(dt, cx({ doc: tunaDoc() })), fs17 = p17a.slots.filter(x => x.fill).sort((x, y) => x.t - y.t), lk17 = {};
+  fs17.slice(0, 2).forEach(x => { lk17[x.id] = { recipeId: x.fill.recipeId, servings: 1 }; });
+  const p17 = nutPlanDay(dt, c17, { locks: lk17 }), dropped = p17.slots.find(x => x.id === fs17[1].id);
+  ok('V33-T17 two tuna locks + cap 1 → first lock kept, second replaced with a "cap reached" note; ≤ 1 tuna in the plan', fs17.length >= 2 && tunaFills(p17, c17) <= 1 && p17.slots.find(x => x.id === fs17[0].id).fill.recipeId === fs17[0].fill.recipeId && dropped.notes.some(n => /cap reached/.test(n)));
+  // T4 swap: other slots' fills count, this slot's own does not
+  const c4 = cx({ doc: tunaDoc(1) }), p4 = nutPlanDay(dt, cx({ doc: tunaDoc() })), sl = p4.slots.find(s => s.fill), other = p4.slots.find(s => s.fill && s.id !== sl.id);
+  const a4 = nutCandidates(sl, c4, dt, [other.fill.recipeId]), b4 = nutCandidates(sl, c4, dt, []);
+  ok('V33-T4 swap: another slot already tuna (cap 1) → tuna recipes hidden; only this slot\'s own fill → shown', !a4.list.length && a4.hidden > 0 && a4.hidTags.tuna === 1 && b4.list.length > 0 && b4.hidden === 0, a4.hidden + ' / ' + b4.list.length);
+  // T5 hint
+  const lg5 = {}; lg5[dt] = [1, 2].map(k => ({ status: 'eaten', slotId: 's' + k, kind: 'snack', time: '0' + k + ':00', recipeId: 'overnight_oats', servings: 1, macros: {}, at: '2030-01-04T0' + k + ':00:00Z' }));
+  const c5 = cx({ doc: tunaDoc(2), log: lg5 });
+  ok('V33-T5 cap hint: 2 eaten + 1 more → "3rd tuna today (cap 2)"; under the cap → none', nutCapHint(dt, 'yogurt_berry_bowl', null, c5) === '3rd tuna today (cap 2)' && nutCapHint(dt, 'yogurt_berry_bowl', null, cx({ doc: tunaDoc(3), log: lg5 })) === '' && nutCapHint(dt, 'yogurt_berry_bowl', null, cx({ log: lg5 })) === '', nutCapHint(dt, 'yogurt_berry_bowl', null, c5));
+  // T6 nutCheckIng
+  const ci = (p100, o) => nutCheckIng({ id: 'u_t', name: 'T', per100g: p100 }, o);
+  const m6 = { id: 'u_m', name: 'M', per100g: { kcal: 10, micros: { foo: 1, sodium_mg: 60000, iron_mg: 2 } } }, w6 = nutCheckIng(m6);
+  const vh = nutValidate(Object.assign(real(), { ingredients: real().ingredients.map(i => i.id === 'oats' ? Object.assign(clone(i), { per100g: Object.assign({}, i.per100g, { micros: { foo: 1, iron_mg: 4 } }) }) : i) }));
+  ok('V33-T6 nutCheckIng: negative / protein > 100 / kcal > 900 = errors; kcal vs 4P+4C+9F soft; unknown micro dropped; sodium > cap: hub warn+drop, form error', ci({ fat: -1 }).errs.length && ci({ protein: 120 }).errs.length && ci({ kcal: 950 }).errs.length && !ci({ kcal: 500, protein: 10, carbs: 10, fat: 10 }).errs.length && ci({ kcal: 500, protein: 10, carbs: 10, fat: 10 }).warns.some(w => /^soft/.test(w.msg))
+    && !w6.errs.length && w6.warns.length === 2 && JSON.stringify(m6.per100g.micros) === '{"iron_mg":2}' && nutCheckIng({ id: 'u_f', name: 'F', per100g: { micros: { sodium_mg: 60000 } } }, { form: true }).errs[0].k === 'sodium_mg'
+    && vh.ok && vh.doc.ingredients.find(i => i.id === 'oats').per100g.micros.iron_mg === 4 && !('foo' in vh.doc.ingredients.find(i => i.id === 'oats').per100g.micros), w6.warns.map(w => w.msg).join(' | '));
+  // T7 label → per100g
+  const t7 = mfToIng({ name: 'Bar', category: 'sweet', unit: 'g', per100: false, servingG: 30, vals: { kcal: 120, protein: 6, micros: { sodium_mg: 90 } } }), t7b = mfToIng({ name: 'X', unit: 'g', per100: false, vals: { kcal: 10, micros: {} } });
+  ok('V33-T7 MY FOODS label: 30 g serving 120 kcal / 6 P → per100g 400 / 20 (micros too), label kept; no serving → error; per-100 toggle passes through', t7.ing.per100g.kcal === 400 && t7.ing.per100g.protein === 20 && t7.ing.per100g.micros.sodium_mg === 300 && t7.ing.label.servingG === 30 && t7.ing.label.perServing.kcal === 120 && !t7.errs.length && t7b.errs.some(e => e.k === 'servingG')
+    && mfToIng({ name: 'Y', unit: 'g', per100: true, vals: { kcal: 52, micros: {} } }).ing.per100g.kcal === 52 && !mfToIng({ name: 'Z', unit: 'g', per100: true, vals: { micros: {} } }).ing.per100g, JSON.stringify(t7));
+  // T8 plate macros
+  const honey = { id: 'u_honey_t1', name: 'Honey', category: 'sweet', unit: 'g', per100g: { kcal: 300, protein: 0.3, carbs: 80, fat: 0, micros: { sodium_mg: 4 } } }, can = { id: 'u_can_t1', name: 'Can', category: 'protein', unit: 'unit', gramsPerUnit: 100, per100g: { kcal: 110, protein: 24, micros: {} } };
+  const c8 = cx({ custom: [honey, can] }), m8 = plateMacros([{ id: honey.id, g: 30 }, { id: can.id, units: 2 }], c8).m, m8b = plateMacros([{ id: honey.id, g: 30 }, { id: 'white_rice', g: 200 }], c8);
+  ok('V33-T8 plate: grams + units×gramsPerUnit, micros summed, a line without micros → microsPartial', Math.abs(m8.kcal - 310) < 1e-9 && Math.abs(m8.protein - 48.09) < 1e-9 && Math.abs(m8.micros.sodium_mg - 1.2) < 1e-9 && m8.microsPartial === true && m8b.m.kcal > 90 && !m8b.partial, JSON.stringify(m8));
+  // T9 recipe micros + scaleM nested; fixture unchanged
+  const d9 = real(); d9.ingredients.find(i => i.id === 'oats').per100g.micros = { iron_mg: 4 }; const c9 = cx({ doc: d9 }), m9 = recipeMacros(c9.recipe.overnight_oats, c9).m, s9 = scaleM(m9, 2);
+  ok('V33-T9 recipe micros summed (+partial), scaleM scales micros; example fixture recipes carry no micros key', m9.micros.iron_mg > 0 && m9.microsPartial === true && Math.abs(s9.micros.iron_mg - 2 * m9.micros.iron_mg) < 1e-9 && s9.microsPartial === true && Math.abs(s9.kcal - 2 * m9.kcal) < 1e-9 && cx().recipes.every(r => !('micros' in recipeMacros(r, cx()).m)));
+  // T10 eat editor grams lines
+  S = testState(); S.nutrition.hubCache = { doc: real(), source: 'github', fetchedAt: iso() }; S.nutrition.customIngredients = [clone(honey)];
+  const sp = nutGetPlan(dt).slots.find(s => s.fill), e10 = nutEatLog(dt, sp, { items: [{ id: honey.id, g: 30 }] });
+  ok('V33-T10 eat editor "+ add ingredient (grams)": entry.items stored, macros = recipe + items, micros partial', e10.items.length === 1 && e10.items[0].g === 30 && Math.abs(e10.macros.kcal - (sp.fill.macros.kcal + 90)) < 1e-6 && Math.abs(e10.macros.carbs - ((sp.fill.macros.carbs || 0) + 24)) < 1e-6 && e10.macros.micros.sodium_mg > 0 && e10.macros.microsPartial === true, JSON.stringify(e10.macros));
+  // T11 hash tracks MY FOODS
+  const h0 = nutInputsHash('2030-01-05', nutCtx()); S.nutrition.customIngredients[0].per100g.kcal = 304; const h1 = nutInputsHash('2030-01-05', nutCtx());
+  ok('V33-T11 plan hash changes when a MY FOODS per100g is edited', h0 !== h1);
+  // T12 slim sync carries micros + items
+  nutLog(D.today(), { status: 'extra', kind: 'snack', time: '10:00', items: [{ id: honey.id, g: 30 }], macros: plateMacros([{ id: honey.id, g: 30 }], nutCtx()).m });
+  const sl12 = JSON.parse(JSON.stringify(nutSlim()));
+  ok('V33-T12 nutSlim: customIngredients keep per100g.micros; log entries keep items + macros.micros', sl12.customIngredients[0].per100g.micros.sodium_mg === 4 && sl12.log[D.today()].slice(-1)[0].items[0].id === honey.id && sl12.log[D.today()].slice(-1)[0].macros.micros.sodium_mg > 0);
+  // T13 legacy pAdd item
+  S.nutrition.customIngredients.push({ id: 'u_salt_thing_abc', name: 'Salt thing', category: 'condiment', unit: 'g', inStock: true, addedAt: iso() }); UI.pantryQ = ''; UI.pantryUsed = false;
+  UI.plate = { items: [], q: 'salt', note: '', sel: null, ret: 'extra' }; const pl13 = plateSheet(); UI.plate.q = 'honey'; const pl13b = plateSheet(); UI.plate = null;
+  ok('V33-T13 legacy item (no per100g): pantry shows NO NUTRITION YET + editable; plate search skips it, finds MY FOODS honey', /Salt thing<\/button> <span class="badge">YOURS<\/span> <span class="badge a">NO NUTRITION YET/.test(pantryList(false)) && !/Salt thing/.test(pl13) && /Honey/.test(pl13b) && /data-a="mfEdit" data-v="u_salt_thing_abc"/.test(pantryList(false)));
+  // T15 micros card + EXTRAS plate text
+  UI.fuelSeg = 'today'; UI.open.nutmicros = true; const f15 = renderFuel(); UI.open.nutmicros = false;
+  ok('V33-T15 FUEL TODAY: MICROS card shows the day\'s sodium; EXTRAS shows "Plate: 30 g Honey"', /id="micros"/.test(f15) && /SODIUM MG/.test(f15) && /Plate: 30 g Honey/.test(f15) && /data-a="mfOpen"/.test(pantryList(false)), f15.slice(0, 0));
+  // T14 Lower preview hint
+  S = testState(); A = null; S.schedule.days[D.today()] = { date: D.today(), dayType: 'off', session: 'lower', gymTime: '16:00', events: [] }; const tl = renderTrain();
+  S.schedule.days[D.today()].session = 'upper'; const tu = renderTrain();
+  ok('V33-T14 TRAIN Lower preview: Smith-squat hint under TODAY\'S LIST (no "+ ADD OPTIONAL EXERCISE"); Upper: no hint', /Optional: Smith squat — add it after you start \(tap the optional-exercise card\)/.test(tl) && !/\+ ADD OPTIONAL EXERCISE/.test(tl) && !/Optional: Smith squat/.test(tu));
+  // V33 Training: SETS 1 | 2 on 1–2 exercises
+  S = testState(); S.settings.examWeek = false; startSession('upper');
+  const pi = A.entries.findIndex(e => EX[e.exerciseId].sets === '1-2'), qi = A.entries.findIndex((e, k) => k > pi && EX[e.exerciseId].sets === '1-2');
+  A.entries[pi].pending[0].loadKg = 50; logSet(pi, 0);
+  const before = entryComplete(A.entries[pi]) === false && rowsVisible(A.entries[pi]) === 2 && /data-a="setsCh"/.test(exCard(A.entries[pi], pi, true));
+  ACT.setsCh({ dataset: { e: String(pi), v: '1' } });
+  const e1 = A.entries[pi];
+  ok('V33-S1 1-2 exercise, set 1 ≥ last → SETS 1 → complete after 1 set, never skipped; toggle on the card', before && entryComplete(e1) && !e1.skipped && rowsVisible(e1) === 1 && /1 set — your pick/.test(exCard(e1, pi, true)));
+  ACT.setsCh({ dataset: { e: String(pi), v: '2' } }); const two = !entryComplete(A.entries[pi]) && rowsVisible(A.entries[pi]) === 2;
+  ACT.setsCh({ dataset: { e: String(pi), v: '1' } });
+  A.entries[qi].pending[0].loadKg = 30; logSet(qi, 0); ACT.skip({ dataset: { e: String(qi) } });
+  const fs = finalizeSession(), fp = fs.entries.find(x => x.exerciseId === A.entries[pi].exerciseId), fq = fs.entries.find(x => x.exerciseId === A.entries[qi].exerciseId);
+  ok('V33-S2 switch 2 ↔ 1 works; SKIP after a logged set keeps it as complete (not skipped); finished entries save setsChoice', two && fp.sets.length === 1 && fp.setsChoice === 1 && !A.entries[qi].skipped && entryComplete(A.entries[qi]) && fq && fq.sets.length === 1 && fq.setsChoice === 1);
+  const dry = clone(S); runEngines(dry, fs); const slp = dry.slots.find(x => x.id === A.entries[pi].slotId);
+  ok('V33-S3 1 set by choice: no regression / pain / skip flags from the engines', !!slp && slp.state.regressionStreak === 0 && !dry.flags.some(f => f.exerciseId === A.entries[pi].exerciseId && /regress/i.test(f.kind + ' ' + f.detail)));
+  const li = A.entries.findIndex(e => EX[e.exerciseId].sets === '2'); A.entries[li].pending[0].loadKg = 10; logSet(li, 0); ACT.skip({ dataset: { e: String(li) } });
+  ok('V33-S4 SKIP after 1 logged set on a 2-set exercise → kept + complete (not stuck, not skipped)', li >= 0 && !A.entries[li].skipped && entryComplete(A.entries[li]) && finalizeSession().entries.find(x => x.exerciseId === A.entries[li].exerciseId).sets.length === 1);
+  A = null;
 }
 
 /* ===== SELF-TESTS v3.1 (load-example guard, MIND adapt + boss, servings, recipes split, shift, Smith squat, gym by weekday, trip home, patches) ===== */

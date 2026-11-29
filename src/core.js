@@ -1,5 +1,5 @@
 /* ===== CORE: utils, dates, units, store, schedule, morning, engine ===== */
-const VERSION = '3.2.0';
+const VERSION = '3.3.0';
 const KEY = 'lvlup.v1', KEY_PREV = 'lvlup.v1.prev', KEY_ACTIVE = 'lvlup.v1.activeSession';
 const LBK = 0.45359237;
 const $ = (s, r = document) => r.querySelector(s);
