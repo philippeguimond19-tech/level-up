@@ -1,5 +1,5 @@
 /* ===== CORE: utils, dates, units, store, schedule, morning, engine ===== */
-const VERSION = '3.3.0';
+const VERSION = '3.4.0';
 const KEY = 'lvlup.v1', KEY_PREV = 'lvlup.v1.prev', KEY_ACTIVE = 'lvlup.v1.activeSession';
 const LBK = 0.45359237;
 const $ = (s, r = document) => r.querySelector(s);
@@ -65,7 +65,8 @@ function defaultSettings() {
     weekdayDefault: { 0: 'off', 1: 'off', 2: 'off', 3: 'off', 4: 'off', 5: 'off', 6: 'off' },
     themeUrl: '', moveArmsToLower: false, fifthLowerSlot: null, haptic: false, rdlUndulation: false, // master: OFF by default (opt-in in Settings)
     wake: '07:00', bed: '23:00', windDown: '21:00', defaultGymTime: '16:00', workRoutineTime: '13:00', shiftStart: '09:00', shiftEnd: '17:00', installDismissed: false, planHorizon: 14, persist: null,
-    gymByDow: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, baselineDates: [], bwUnit: 'lb' };
+    gymByDow: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, baselineDates: [], bwUnit: 'lb',
+    baselineStart: null, routineV34From: null };   // workRoutineTime / baselineDates / windDown: v3.3 settings, kept readable (inert in v3.4)
 }
 function ev(title, start, end, kind, locked, note) { return { id: uid(), title, start, end, kind, locked: !!locked, note: note || '' }; }
 /* Public build: no personal schedule is seeded. A real schedule arrives with the synced state (private data repo) or is built in PLAN. */
@@ -115,6 +116,11 @@ function migrate(st) {
   if (!st.nutrition.prefs.libraryToday) st.nutrition.prefs.libraryToday = {};
   if (!Array.isArray(st.chats.items)) st.chats.items = defaultChats().items;
   migrateWeight(st);
+  // v3.4 routine cut-over: days before this date keep their v3.3 completion (LEGACY_MORNING_V33)
+  // cut-over date: never moves forward over days already logged with v3.4-only items (e.g. importing an old backup)
+  if (!isYmd(st.settings.routineV34From)) { const v34 = /^(b0_lights|b1_(hops|golf|squat|seiza|breath)|b2_toeyoga|b4_bearcrawl|b6_cold)$/;
+    const first = Object.keys(st.daylog || {}).sort().find(d => Object.keys((st.daylog[d] || {}).checks || {}).some(id => v34.test(id)));
+    st.settings.routineV34From = first && first < D.today() ? first : D.today(); }
   if (!(st.seedRev >= SEED_REV)) st.seedRev = SEED_REV;
   return st;
 }
@@ -180,7 +186,6 @@ function getDay(date) {
   if (!base.flexTime) base.flexTime = '20:30';
   if (!base.gymTime) base.gymTime = gd;
   if (!base.events) base.events = [];
-  if (base.dayType === 'work' && !base.routineTime) base.routineTime = S.settings.workRoutineTime || '12:15';
   return base;
 }
 function materialize(date) {
@@ -206,7 +211,8 @@ const isYmd = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && D.ymd
 const PATCH_KEYS = {
   workRoutineTime: v => HHMM_RE.test(v), shiftStart: v => HHMM_RE.test(v), shiftEnd: v => HHMM_RE.test(v), defaultGymTime: v => HHMM_RE.test(v),
   gymByDow: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every(k => /^[0-6]$/.test(k) && (v[k] === '' || HHMM_RE.test(v[k]))),
-  baselineDates: v => Array.isArray(v) && v.length <= 60 && v.every(isYmd)
+  baselineDates: v => Array.isArray(v) && v.length <= 60 && v.every(isYmd),
+  wake: v => HHMM_RE.test(v), bed: v => HHMM_RE.test(v), baselineStart: v => isYmd(v)
 };
 function patchDocOk(doc) { return !!doc && typeof doc === 'object' && doc.schemaVersion === 1 && typeof doc.updatedAt === 'string' && /^\d{4}-\d\d-\d\dT/.test(doc.updatedAt) && !isNaN(Date.parse(doc.updatedAt)) && Array.isArray(doc.patches); }
 function applyPatchOp(op) {
@@ -254,19 +260,17 @@ function dayLog(date) { if (!S.daylog[date]) S.daylog[date] = { checks: {} }; if
 function peekLog(date) { const l = S.daylog[date]; return l ? (l.checks ? l : Object.assign({ checks: {} }, l)) : { checks: {} }; }
 function hasPresentation(day) { return day.events.some(e => /PRESENTATION/i.test(e.title)); }
 
-/* --- Morning (full routine every day: 07:15 on off days, AFTER WORK at day.routineTime on work days) --- */
+/* --- Morning (v3.4: ONE routine every day at settings.wake — 45 min, short 20; dayType never changes it) --- */
 const HOLD_CAP_S = 30, LIFT_SOON_MIN = 120, CAP_CUE = 'Lifting soon — keep holds short';
 function isWork(day) { return day.dayType === 'work'; }
-/* trip-home days: Block 0 (3 min, at work) + trip home as Block 1 (20 min) → 56; every other day 60; short version 35 */
-function routineMins(day) { return S.settings.shortRoutine ? 35 : day && tripHome(day) ? 56 : 60; }
-function routineStart(day) { return isWork(day) ? (day.routineTime || S.settings.workRoutineTime || '12:15') : S.settings.wake; }
+function routineMins() { return S.settings.shortRoutine ? 20 : 45; }
+function routineStart() { return S.settings.wake; }
 function routineEnd(day) { return m2hm(hm2m(routineStart(day)) + routineMins(day)); }
+function dressEnd(day) { return m2hm(hm2m(routineEnd(day)) + DRESS_MIN); }
 function shiftEnd() { return S.settings.shiftEnd || '17:00'; }
 function shiftStart() { return S.settings.shiftStart || '09:00'; }
-/* the day's lift comes BEFORE the routine (e.g. gym right after a class, routine later) */
+/* the day's lift comes BEFORE the routine (gym before wake — practically never in v3.4; kept for the cold guard) */
 function gymFirst(day) { return day.session !== 'rest' && !!day.gymTime && !!routineStart(day) && hm2m(day.gymTime) < hm2m(routineStart(day)); }
-/* trip-home variant: the routine starts right after the shift (≤30 min) → Block 0 at work, Block 1 = the trip home */
-function tripHome(day) { return isWork(day) && hm2m(routineStart(day)) - hm2m(shiftEnd()) <= 30; }
 const hh = t => String(t || '').slice(0, 2);
 /* gym starts within 2 h AFTER the routine ends → Block 4 static holds capped (dynamic emphasis); a gym before the routine never caps */
 function liftSoon(day) {
@@ -274,54 +278,66 @@ function liftSoon(day) {
   const g = hm2m(day.gymTime), e = hm2m(routineStart(day)) + routineMins(day);
   return g >= hm2m(routineStart(day)) && g - e <= LIFT_SOON_MIN;   // a gym that starts during or ≤2 h after the routine
 }
-function microItems(date) {
-  const day = getDay(date);
-  if (!isWork(day)) return [];
-  return MICRO.filter(i => !i.present || hasPresentation(day)).map(i => Object.assign({}, i));
+function hasLockedPresentation(day) { return day.events.some(e => e && e.locked && /PRESENT/i.test(e.title || '')); }
+/* block clock times for the day (only blocks that have timed items) → [{n, s, e}] in HH:MM */
+function blockTimes(date, items) {
+  items = items || morningItems(date); const short = S.settings.shortRoutine;
+  let t = hm2m(routineStart(getDay(date))); const out = [];
+  BLOCKS.forEach(bl => { if (!items.some(i => i.b === bl.n && !i.untimed)) return; const m = short ? (bl.shortMins || 0) : bl.mins; out.push({ n: bl.n, s: m2hm(t), e: m2hm(t + m) }); t += m; });
+  return out;
 }
-function afterWorkText(t) { return typeof t === 'string' ? t.replace(/tonight's/g, "today's").replace(/\btonight\b/g, 'today').replace(/this morning/g, 'today') : t; }
-function morningItems(date) {
+function morningItems(date, shortOverride) {
   const day = getDay(date), st = S.settings;
   const sess = day.session === 'lower' ? 'lower' : 'upper';
-  const short = st.shortRoutine, aw = isWork(day), trip = tripHome(day), cap = liftSoon(day);
-  const start = hm2m(routineStart(day)), mode = peekLog(date).tripMode === 'bike' ? 'bike' : 'walk';
+  const short = shortOverride != null ? !!shortOverride : st.shortRoutine, cap = liftSoon(day), pres = hasLockedPresentation(day);
   return MORNING.filter(i => {
-    if (i.only && i.only !== (trip ? 'trip' : 'notrip')) return false;
-    if (i.offOnly && aw) return false;   // weigh-in belongs at waking: on work days it lives in the micro checklist
+    if (i.only === 'present' && !pres) return false;
     if (i.phase && i.phase !== st.balancePhase) return false;
     if (i.sess && i.sess !== sess) return false;
-    if (short && (i.b === 2 || i.b === 4)) return false;
+    if (short && !i.short && !i.untimed) return false;
     return true;
   }).map(i => {
     const o = Object.assign({}, i);
     if (i.textBySession && i.textBySession[sess]) o.text = i.textBySession[sess];
-    if (i.textByMode) o.text = i.textByMode[mode];
     if (i.durBySession && i.durBySession[sess]) o.dur = i.durBySession[sess];
     if (i.secsBySession && i.secsBySession[sess] != null) o.secs = i.secsBySession[sess];
     if (i.cuesBySession && i.cuesBySession[sess]) o.cues = i.cuesBySession[sess].concat(i.cues);
-    if (short && i.shortSecs != null) { o.secs = i.shortSecs; o.dur = i.shortDur || o.dur; }
-    if (aw && i.aw) {
-      Object.keys(i.aw).forEach(k => { if (k !== 'cuesPre' && k !== 'sunsetCue') o[k] = i.aw[k]; });
-      if (i.aw.cuesPre) o.cues = i.aw.cuesPre.concat(o.cues || []);
-      if (i.aw.sunsetCue && start >= hm2m('14:30')) o.cues = [i.aw.sunsetCue].concat(o.cues || []);
-    }
-    if (trip && i.trip) {
-      Object.keys(i.trip).forEach(k => { if (k !== 'cuesPre') o[k] = i.trip[k]; });
-      if (i.trip.cuesPre) o.cues = i.trip.cuesPre.concat(o.cues || []);
-    }
+    if (short && i.short && typeof i.short === 'object') Object.keys(i.short).forEach(k => { o[k] = i.short[k]; });
     if (cap && i.cap) { o.text = i.cap.text || o.text; o.dur = i.cap.dur; o.secs = i.cap.secs; o.holdCap = HOLD_CAP_S; o.capCue = CAP_CUE;
       o.cues = [CAP_CUE].concat(i.cap.cues || [], (o.cues || []).filter(c => !/45–60 s|≤30 s/.test(c))); }
-    if (aw) { o.text = afterWorkText(o.text); o.why = afterWorkText(o.why); o.cues = (o.cues || []).map(afterWorkText); }
     return o;
   });
 }
-/* Full routine at ≥80% claims the day — off AND work days (work-day micro checklist is separate/optional) */
-function morningDone(date) {
-  const items = morningItems(date), c = peekLog(date).checks;
-  if (!items.length) return false;
-  return items.filter(i => c[i.id]).length / items.length >= 0.8;
+/* v3.3 item list for a day logged before the v3.4 cut-over (ids only) */
+function legacyMorningIds(date, short) {
+  const day = getDay(date), st = S.settings, sess = day.session === 'lower' ? 'lower' : 'upper', aw = isWork(day);
+  const trip = aw && hm2m(day.routineTime || st.workRoutineTime || '12:15') - hm2m(shiftEnd()) <= 30;
+  return LEGACY_MORNING_V33.filter(i => !(i.only && i.only !== (trip ? 'trip' : 'notrip')) && !(i.offOnly && aw) && !(i.phase && i.phase !== st.balancePhase) && !(i.sess && i.sess !== sess) && !(short && !i.s)).map(i => i.id);
 }
-function microDone(date) { const it = microItems(date), c = peekLog(date).checks; return it.length > 0 && it.every(i => c[i.id]); }
+function isLegacyDay(date) { const c = S.settings.routineV34From; return !!c && date < c; }
+/* Routine at ≥80% claims the day (full OR short list — toggling SHORT later never rewrites history). Untimed items don't count. */
+function morningDone(date) {
+  const c = peekLog(date).checks, r = ids => ids.length > 0 && ids.filter(id => c[id]).length / ids.length >= 0.8;
+  if (isLegacyDay(date)) return r(legacyMorningIds(date, false)) || r(legacyMorningIds(date, true));
+  const ids = sh => morningItems(date, sh).filter(i => !i.untimed).map(i => i.id);
+  return r(ids(false)) || r(ids(true));
+}
+/* baseline test (v3.1 fields): first routine on/after settings.baselineStart, retest 14 days after the capture */
+function baselineCaptured(lg) { return !!lg && (lg.eyesClosedHoldL != null || lg.eyesClosedHoldR != null || lg.deepSquatHeelsDown != null); }
+function baselineDue(date) {
+  const bs = S.settings.baselineStart; if (!isYmd(bs) || date < bs) return null;
+  const caps = Object.keys(S.daylog).filter(d => d >= bs && baselineCaptured(S.daylog[d])).sort();
+  if (!caps.length) return 'test';
+  const t = caps[0]; if (date <= t) return 'test';
+  const re = D.add(t, 14); if (date < re) return null;
+  const r2 = caps.find(d => d >= re); return !r2 || date <= r2 ? 'retest' : null;
+}
+/* --- Evening (v3.4: derived from settings.bed — reading = the 45 min before bed, wind-down starts 2 h before) --- */
+function wdTime(w) { return w.t || m2hm(hm2m(S.settings.bed) + (w.rel || 0)); }
+function readStart() { return m2hm(hm2m(S.settings.bed) - READ_MIN); }
+function windStart() { return m2hm(hm2m(S.settings.bed) - WIND_MIN); }
+function wdFill(t) { return typeof t === 'string' ? t.replace(/\{bed\}/g, S.settings.bed).replace(/\{wake\}/g, S.settings.wake).replace(/\{read\}/g, readStart()) : t; }
+function windItems() { return WINDDOWN.map(w => Object.assign({}, w, { t: wdTime(w), text: wdFill(w.text), dur: wdFill(w.dur), cues: (w.cues || []).map(wdFill) })); }
 function lastLiftEndMs() {
   let t = 0;
   S.sessions.forEach(s => { const f = Date.parse(s.finishedAt || s.startedAt); if (f > t) t = f; });
@@ -346,7 +362,7 @@ function sessionDates() { const s = new Set(); S.sessions.forEach(x => s.add(x.d
 function streaks() {
   const sd = sessionDates();
   return {
-    morning: streakBack(d => morningDone(d)), // work days count too (after-work routine)
+    morning: streakBack(d => morningDone(d)), // v3.4: same routine every day; pre-cut-over days use the v3.3 list
     training: streakBack(d => sd.has(d)),
     wake: streakBack(d => !!peekLog(d).wake715),
     sleep: streakBack(d => !!peekLog(d).bedOnTime),

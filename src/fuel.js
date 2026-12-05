@@ -62,7 +62,7 @@ function nutValidate0(raw, opts) {
     if (F.eatStart && F.eatEnd && hm2m(F.eatStart) >= hm2m(F.eatEnd)) { W.push(where + ': eatStart ≥ eatEnd — fasting disabled'); F.enabled = false; } };
   if (doc.fasting) { chkF(doc.fasting, 'fasting'); Object.keys(doc.fasting.overrides || {}).forEach(k => chkF(doc.fasting.overrides[k], 'fasting.' + k)); }
   const T = doc.timing; if (T && T.preGym && T.preGym.minBeforeMin != null && T.preGym.maxBeforeMin != null && T.preGym.minBeforeMin > T.preGym.maxBeforeMin) { W.push('timing.preGym min > max — pre-gym dropped'); delete T.preGym; }
-  if (doc.fasting && doc.fasting.mode === 'window' && doc.fasting.eatEnd) { const cut = hm2m('23:00') - 60 * ((T && T.lastMealBeforeBedH) || 3); if (cut - hm2m(doc.fasting.eatStart || '00:00') < 120) W.push('soft: fasting window leaves < 2 h before the last-meal cutoff'); }
+  if (doc.fasting && doc.fasting.mode === 'window' && doc.fasting.eatEnd) { const cut = hm2m((S && S.settings && S.settings.bed) || '23:00') - 60 * ((T && T.lastMealBeforeBedH) || 3); if (cut - hm2m(doc.fasting.eatStart || '00:00') < 120) W.push('soft: fasting window leaves < 2 h before the last-meal cutoff'); }
   return { ok: true, doc, warnings: W };
 }
 
@@ -154,7 +154,7 @@ function nutResolve(base, ov, keys) {
 }
 function nutBusy(date, day) {
   const B = [], away = []; let shift = null, gym = null;
-  const rs = hm2m(routineStart(day)), routine = { s: rs, e: rs + routineMins(day), title: isWork(day) ? 'After-work routine' : 'Morning routine', kind: 'routine' };
+  const rs = hm2m(routineStart(day)), routine = { s: rs, e: rs + routineMins(day) + DRESS_MIN, title: 'Morning routine + dress', kind: 'routine' };   // no meal while dressing
   B.push(routine);
   if (isWork(day)) { shift = { s: hm2m(shiftStart()), e: hm2m(shiftEnd()), title: 'Shift', kind: 'shift' }; B.push(shift); }
   if (day.session !== 'rest' && day.gymTime) { gym = { s: hm2m(day.gymTime), e: hm2m(day.gymTime) + estMinutes(day.session), title: 'Gym', kind: 'gym' }; B.push(gym); }
@@ -171,7 +171,7 @@ function nutBuildSlots(date, day, keys, F, T, R, settings) {
   const bz = nutBusy(date, day), B = bz.B, gym = bz.gym, notes = [];
   const free = t => !B.some(b => inside(t, b)), busyAt = t => B.find(b => inside(t, b));
   let winStart = wake + 15, winEnd = cutoff;
-  if (!isWork(day) && T.firstMealAfterRoutine !== false && bz.routine) winStart = Math.max(winStart, bz.routine.e);
+  if (T.firstMealAfterRoutine !== false && bz.routine) winStart = Math.max(winStart, bz.routine.e);   // v3.4: routine at wake on every day
   let fastLine = null;
   if (F.enabled) {
     if (F.mode === 'window') { if (F.eatStart) winStart = Math.max(winStart, hm2m(F.eatStart)); if (F.eatEnd) winEnd = Math.min(winEnd, hm2m(F.eatEnd)); }

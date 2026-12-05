@@ -144,7 +144,8 @@ function bwStrength(date) {
 }
 
 /* --- logging --- */
-function weighItemId(date) { return isWork(getDay(date)) ? 'w_weigh' : 'b0_weigh'; }
+/* v3.4: the weigh-in lives in Block 0 every day; work days logged before the cut-over keep the old micro id */
+function weighItemId(date) { return isLegacyDay(date) && isWork(getDay(date)) ? 'w_weigh' : 'b0_weigh'; }
 function bwLog(date, kg, std) {
   const W = S.weight, lg = dayLog(date), id = weighItemId(date);
   if (kg == null) { delete W.log[date]; delete lg.checks[id]; }

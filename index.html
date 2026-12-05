@@ -2284,90 +2284,72 @@ const NUTRITION_EXAMPLE = {"schemaVersion":1,"example":true,"updatedAt":"2026-11
 /* ---- data.js ---- */
 /* ===== CONTENT DATA (from research 01 §B, 05, 02, 03) ===== */
 const BLOCKS = [
-  {n:0, name:'WAKE & PRIME', mins:5, awMins:3},
-  {n:1, name:'OUTDOOR LIGHT + GOATA GAIT', mins:22, shortMins:15, awMins:20, awShortMins:15,
-    note:'Windchill ≥−20 °C: normal · −21 to −27: 10–15 min, skin covered, stands indoors · ≤−28: 10 min max or stay in',
-    awNote:'Trip under 15 min → add a loop to reach 15–20 min · Windchill ≥−20 °C: normal · −21 to −27: 10–15 min, skin covered, stands indoors · ≤−28: 10 min max or stay in · Bike: winter tires, front + rear lights, reflective layer, brake early, watch snowbanks'},
-  {n:2, name:'FEET & FLOOR', mins:10, note:'Barefoot on the mat. GOATA-inspired groundwork.'},
-  {n:3, name:'BALANCE', mins:12},
-  {n:4, name:'MOBILITY', mins:6},
-  {n:5, name:'MIND & INTENT', mins:5}
+  {n:0, name:'PRIME', mins:4, shortMins:3, note:'Coffee whenever you like.'},
+  {n:1, name:'WAKE-UP FLOW (FROM THE REEL)', mins:5, shortMins:5, note:'Fixed order. Barefoot on a mat or carpet.'},
+  {n:2, name:'FEET & FLOOR', mins:5, note:'Barefoot on the mat. GOATA-inspired groundwork.'},
+  {n:3, name:'BALANCE', mins:12, shortMins:5},
+  {n:4, name:'CRAWL + MOBILITY', mins:8, shortMins:2},
+  {n:5, name:'MIND', mins:5, shortMins:1},
+  {n:6, name:'SHOWER', mins:6, shortMins:4}
 ];
+const DRESS_MIN = 10;
 
-/* show: phase (1|2), sess ('upper'|'lower'), only ('trip' = trip-home days only | 'notrip' = every other day) ; secs = guided timer; shortSecs used in 35-min version
-   aw = overrides on every work day (routine after the shift). trip = overrides on trip-home days (tripHome(day): routine starts ≤30 min after the shift):
-   Block 0 runs at work, Block 1 IS the trip home (textByMode walk|bike, from the day log), Blocks 2–5 at home. */
+/* v3.4: ONE routine every day, starting at settings.wake (45 min; short version 20 min via settings.shortRoutine).
+   show: phase (1|2), sess ('upper'|'lower'); secs = guided timer.
+   short: true = kept in the short version as is; {text,dur,secs,cues} = kept with these overrides; absent = full version only.
+   untimed: outside the routine minutes (only:'present' = days with a locked PRESENTATION event). */
 const MORNING = [
-  // Block 0
-  {id:'b0_up', b:0, only:'notrip', text:'Get up at the alarm; lights on full brightness', dur:'1 min', secs:60,
-    cues:['Alarm across the room','Feet on the floor within 60 s','Every overhead light on'],
-    why:'Bright light speeds the shift out of sleep mode while it is still dim outside.',
-    aw:{text:'Home from the shift: lights on full, phone on DND', cues:['Shoes off, bottle refilled','Phone on DND until the end (music/timer app allowed)'], why:'A clean switch from work mode into training mode.'}},
-  {id:'b0_weigh', b:0, offOnly:true, weigh:true, text:'Bathroom, then weigh in', dur:'1 min', secs:0,
+  // Block 0 — Prime
+  {id:'b0_lights', b:0, short:true, text:'Lights on full — brightest room', dur:'30 s', secs:0,
+    cues:['Every overhead light on','Go to the brightest room in the home'],
+    why:'Bright light speeds the shift out of sleep mode while it is still dim outside.'},
+  {id:'b0_weigh', b:0, short:true, weigh:true, text:'Bathroom, then weigh in', dur:'1 min', secs:0,
     cues:['Pee (and poop if you need to) first','Before ANY water, coffee or food','Same scale, same spot, hard floor (carpet misreads)','Same minimal clothing every day','Step on once, type the number. No re-weighs.'],
     why:'Waking, after the bathroom and before eating or drinking is the most repeatable moment of the day, so the number reflects tissue, not breakfast or water. The app turns these numbers into a trend that sets your calories and reads your training.'},
-  {id:'b0_water', b:0, text:'Drink 400–500 mL of water (+ a pinch of salt, optional)', dur:'2 min', secs:120,
+  {id:'b0_water', b:0, short:true, text:'Drink 400–500 mL of water (+ a pinch of salt, optional)', dur:'2 min', secs:120,
     cues:['Bottle filled the night before','Finish it before leaving the kitchen'],
-    why:'Replaces water lost overnight; mild dehydration raises fatigue.',
-    trip:{text:'400–500 mL water + change clothes', dur:'2–3 min', secs:150, cues:['Bottle at your locker / bag, finish it before you leave','Work clothes off, outdoor layers on: toque, gloves, no sunglasses','Phone on DND until the end (music/timer app allowed)'], why:'A clean switch from work mode into training mode, and out the door ready for the light.'}},
-  {id:'b0_caff', b:0, only:'notrip', text:'Caffeine decision: now, or after the walk (T+40)', dur:'0 min', secs:0,
-    cues:['Your choice — the evidence for waiting is weak','Hard rule: no caffeine after ~14:00'],
-    why:'Bed at 23:00 and caffeine half-life ~6 h: the afternoon cutoff matters far more than the morning delay.',
-    aw:{text:'Caffeine check: last cup by 14:00', cues:['Already had lots at work? Skip it','Hard rule: no caffeine after ~14:00']}},
-  {id:'b0_layers', b:0, only:'notrip', text:'Put on outdoor layers', dur:'2 min', secs:120,
-    cues:['Toque, gloves, warm jacket','Minimalist / flat shoes if you own them','No sunglasses'],
-    why:'Out the door fast — and nothing between your eyes and the morning light.'},
-  // Block 1
-  {id:'b1_walk', b:1, only:'notrip', text:'Nasal-breathing walk outside, face toward the brightest part of the sky', dur:'20 min', shortDur:'15 min', secs:900, shortSecs:600,
-    cues:['Mouth closed, breathe through the nose (if you need your mouth, slow down)','Eyes up toward the horizon/sky, never at the sun','No sunglasses, no phone screen','20–25 min on overcast days; 10–15 min on clear days if short on time'],
-    why:'Outdoor light, even overcast, is several times brighter than indoors and is the main signal that sets the body clock. Regular morning light is linked to earlier melatonin and better grades in students.',
-    aw:{text:'Nasal-breathing outside walk — midday light', cues:['Mouth closed, breathe through the nose (if you need your mouth, slow down)','Eyes up toward the horizon/sky, never at the sun','No sunglasses, no phone screen','20–25 min on overcast days; 10–15 min on clear days if short on time'],
-      sunsetCue:'Before sunset ~16:20 — walk first, while it is still light',
-      why:'Midday outdoor light, even overcast, is several times brighter than the library or the office. Bright daytime light reinforces the body-clock signal from your morning walk and supports sleep at bedtime.'}},
-  {id:'b1_goata', b:1, only:'notrip', text:'GOATA gait practice during the walk', dur:'5 of those 20 min', shortDur:'3 min', secs:300, shortSecs:180,
-    cues:['Feet pointing straight ahead (not ducked out)','Feel pressure on the outside edges, lift the inside ankle bone ("arch up")','Arms swing forward and slightly across the body; head level, eyes steady'],
-    why:'Practises the public GOATA principles at zero extra time cost (anecdotal evidence; harmless).'},
-  {id:'b1_sl', b:1, only:'notrip', text:'Single-leg stand at a bench or post', dur:'2 min · 30 s/leg × 2', secs:120,
-    cues:['Stand tall, standing knee soft','Grip the ground with your toes, keep the arch up','Eyes on one fixed point','Ice or below −20 °C windchill: walk 10–15 min, then balance indoors next to the brightest window, lights on'],
-    why:'An outdoor balance rep; balance work has strong evidence for ankle-sprain prevention.'},
-  // Block 1 — trip-home days: the trip home IS the outdoor-light block
-  {id:'b1t_trip', b:1, only:'trip', text:'Trip home', dur:'15–20 min', secs:900,
-    textByMode:{walk:'Walk home: nasal breathing, face the brightest sky (never the sun), 5 min GOATA gait', bike:'Bike home: eyes on the road, then a 5-min GOATA gait walk around the block at home'},
-    cues:['No sunglasses, no phone screen','GOATA gait: feet straight ahead, arch up, arms swing slightly across the body','Trip under 15 min? Add a loop to reach 15–20 min outside','Before sunset ~16:20 the light is still worth it — go straight home'],
-    why:'Daytime outdoor light, even overcast, is several times brighter than the office. Making the trip home the light block costs zero extra time and reinforces the body-clock signal for bedtime.'},
-  {id:'b1t_sl', b:1, only:'trip', text:'Single-leg stands 2×30 s/leg at a post near home (dry, non-icy, hand near the post)', dur:'2 min', secs:120,
-    cues:['Stand tall, standing knee soft','Arch up, eyes on one fixed point','Ice or below −20 °C windchill: do them indoors by a bright window'],
-    why:'An outdoor balance rep; balance work has strong evidence for ankle-sprain prevention.'},
-  // Block 2
+    why:'Replaces water lost overnight; mild dehydration raises fatigue.'},
+  // Block 1 — Wake-up flow (from the reel), fixed order
+  {id:'b1_hops', b:1, short:true, text:'Pogo hops', dur:'1–2 min', secs:90, durBySession:{lower:'60 s'}, secsBySession:{lower:60},
+    cues:['1–3 cm bounces on the balls of the feet','Soft knees; on a mat or carpet','Quiet option: heel drops, toes down','Stop if the Achilles or shins are sore'],
+    cuesBySession:{lower:['LOWER DAY: 60 s only — save the legs for today\'s session']},
+    why:'Low-amplitude hops wake up the ankle spring (Achilles + calf) and raise the heart rate gently.'},
+  {id:'b1_golf', b:1, short:true, text:'20–30 golf swings', dur:'~1 min · 20–30 swings', secs:60,
+    cues:['Arms loose','Pivot on the back foot','Let the hips turn','Build the range swing by swing'],
+    why:'Rotational warm-up for hips and thoracic spine, straight from the reel.'},
+  {id:'b1_squat', b:1, short:true, baseSquat:true, text:'Deep squat hold', dur:'30 s', secs:30,
+    cues:['Feet about hip-width, toes out only as far as needed','Heels down (a book under the heels is OK at first)','Elbows push the knees out, breathe slowly'],
+    why:'Natural resting posture that trains ankle dorsiflexion and hip depth.'},
+  {id:'b1_seiza', b:1, short:true, text:'Seiza', dur:'1 min', secs:60,
+    cues:['Sit back on your heels, tops of the feet flat','Spine tall','Cushion under the hips if it hurts'],
+    why:'GOATA\'s "sit on the floor more" principle; stretches the front of the ankles and knees.'},
+  {id:'b1_breath', b:1, short:true, text:'5 cyclic sighs', dur:'~1 min', secs:60,
+    cues:['Inhale through the nose → short top-up inhale → long, slow exhale through the mouth','Exhale ~2× longer than the inhale'],
+    why:'Closes the flow calm and alert; best-evidenced short breath practice.'},
+  // Block 2 — Feet & floor
   {id:'b2_shortfoot', b:2, text:'Short-foot holds', dur:'2 min · 5 × 5 s/foot, standing', secs:120,
     cues:['Pull the ball of the foot toward the heel without curling the toes','Arch rises, toes stay long','Big toe stays down'],
     why:'Strengthens the small foot muscles that hold the arch ("inside ankle bone high").'},
-  {id:'b2_toes', b:2, text:'Toe yoga + toe spreads', dur:'1 min', secs:60,
+  {id:'b2_toeyoga', b:2, text:'Toe yoga + toe spreads', dur:'1 min', secs:60,
     cues:['Big toe up while the others stay down, then reverse','Spread all toes wide for 5 s'],
     why:'Independent toe control and foot awareness.'},
-  {id:'b2_floor', b:2, text:'Floor sitting cycle: seiza → cross-legged → 90/90', dur:'3 min · ~1 min each', secs:180,
-    cues:['Seiza: sit back on your heels, tops of the feet flat, spine tall (cushion under the hips if it hurts)','90/90: both knees bent at 90°, chest over the front shin','Switch sides by rotating at the hips, without hands if you can'],
-    why:'GOATA\'s "sit on the floor more" principle; mobilises ankles, knees and hip rotation.'},
-  {id:'b2_squat', b:2, text:'Deep squat hold ("resting squat")', dur:'2 min total', secs:120,
-    cues:['Feet about hip-width, toes out only as far as needed','Heels down (a book under the heels is OK at first)','Elbows push the knees out, breathe slowly'],
-    why:'Natural resting posture that trains ankle dorsiflexion and hip depth.'},
-  {id:'b2_crawl', b:2, text:'Hands-and-knees crawl / bear crawl', dur:'2 min · 4 × 20 s fwd/back', secs:120,
-    cues:['Knees 2–3 cm off the floor','Move opposite hand and foot together','Head neutral, slow and quiet'],
-    why:'The developmental cross-body pattern GOATA is built on; works coordination and the core.'},
-  // Block 3 — Phase 1
+  {id:'b2_floor', b:2, text:'Floor sitting: cross-legged → 90/90', dur:'2 min · ~1 min each', secs:120,
+    cues:['Cross-legged: sit tall, knees relaxed toward the floor','90/90: both knees bent at 90°, chest over the front shin','Switch sides by rotating at the hips, without hands if you can'],
+    why:'GOATA\'s "sit on the floor more" principle; mobilises knees and hip rotation.'},
+// Block 3 — Phase 1
   {id:'b3_eo', b:3, phase:1, text:'Single-leg stand, eyes open + head turns', dur:'2 × 30 s/leg = 2 min', secs:120,
     cues:['Hips level (do not hang off one hip)','Slow head turns left/right while the body stays still','Arch up'],
     why:'Vestibular + ankle control.'},
-  {id:'b3_ec', b:3, phase:1, text:'Single-leg stand, eyes closed (next to a wall)', dur:'2 × 20–30 s/leg = 2 min', secs:120,
+  {id:'b3_ec', b:3, phase:1, short:true, baseEC:true, text:'Single-leg stand, eyes closed (next to a wall)', dur:'2 × 20–30 s/leg = 2 min', secs:120,
     cues:['Set the position first, then close the eyes','Fingertip touch to the wall allowed','Reset if you hop'],
     why:'Removes vision so the ankle and inner ear do the work; the biggest balance challenge without equipment.'},
-  {id:'b3_clock', b:3, phase:1, text:'Single-leg "clock reaches"', dur:'2 × 30 s/leg = 2 min', secs:120,
+  {id:'b3_clock', b:3, phase:1, short:{dur:'1 × 30 s/leg = 1 min', secs:60}, text:'Single-leg "clock reaches"', dur:'2 × 30 s/leg = 2 min', secs:120,
     cues:['Stand on one leg, tap the free foot to 12, 3 and 6 o\'clock','Standing knee tracks over the toes','Slow, no crash landings'],
     why:'Dynamic balance (effect size 0.92 in the meta-analysis).'},
-  {id:'b3_slrdl', b:3, phase:1, text:'Single-leg RDL, bodyweight, slow', dur:'2 × 5/leg = 3 min', secs:180,
+  {id:'b3_slrdl', b:3, phase:1, short:{text:'Single-leg RDL, bodyweight — 1 × 5/leg', dur:'1 × 5/leg', secs:90}, text:'Single-leg RDL, bodyweight, slow', dur:'2 × 5/leg = 3 min', secs:180,
     textBySession:{lower:'Single-leg RDL, bodyweight — 1 × 5/leg, easy'}, durBySession:{lower:'1 × 5/leg · easy'}, secsBySession:{lower:90},
     cues:['Hips push back, back flat','Arch up, outside-edge pressure','3 s down, pause, stand'],
-    cuesBySession:{lower:['LOWER DAY: 1 × 5/leg, slow but easy — do not tire the hamstrings before tonight\'s RDLs']},
+    cuesBySession:{lower:['LOWER DAY: 1 × 5/leg, slow but easy — do not tire the hamstrings before today\'s RDLs']},
     why:'Balance plus posterior chain ("back chain dominant"); a rehearsal for heavy RDLs.'},
   {id:'b3_toss', b:3, phase:1, text:'Self-toss on one leg (rolled sock until the tennis balls arrive)', dur:'3 min · 30 s/leg, switch', secs:180,
     cues:['Toss from one hand to the other at eye height','Eyes track the object, body stays still','30 s per leg, then switch'],
@@ -2382,77 +2364,88 @@ const MORNING = [
   {id:'b3p2_throw', b:3, phase:2, text:'Board + tennis-ball wall throws (the "reel" drill)', dur:'4 × 60 s = 6 min', secs:360,
     cues:['Start 2 m from a wall, underhand toss, catch with the same hand → alternate hands → overhand, faster, closer','Eyes on the ball, hips quiet','Lose the board? Step off, reset, keep going','Progression: 1 ball same hand → alternating → bounce off the floor first → 2 balls → single leg on the floor + throws'],
     why:'Dual-task balance + reaction trains both skills (RCT). The exact drill from the reels.'},
-  {id:'b3p2_ec', b:3, phase:2, text:'Single-leg floor stand, eyes closed', dur:'2 × 20–30 s/leg = 2 min', secs:120,
+  {id:'b3p2_ec', b:3, phase:2, short:true, baseEC:true, text:'Single-leg floor stand, eyes closed', dur:'2 × 20–30 s/leg = 2 min', secs:120,
     cues:['Set the position first, then close the eyes','Fingertip touch to the wall allowed'],
     why:'Keeps a no-gear vestibular challenge in the mix.'},
-  {id:'b3p2_slrdl', b:3, phase:2, text:'Single-leg RDL, bodyweight — 1 × 5/leg', dur:'1 × 5/leg', secs:60,
+  {id:'b3p2_slrdl', b:3, phase:2, short:true, text:'Single-leg RDL, bodyweight — 1 × 5/leg', dur:'1 × 5/leg', secs:60,
     textBySession:{lower:'Single-leg RDL, bodyweight — 1 × 5/leg, easy'},
     cues:['Hips push back, back flat','3 s down, pause, stand'],
     why:'Posterior chain + balance; same Lower-day rule — keep it easy before RDLs.'},
-  // Block 4 — Upper-day variant (legs free tonight). Dead hang REMOVED (opted out) → wall slides.
-  {id:'b4u_cars', b:4, sess:'upper', text:'Shoulder CARs (controlled articular rotations)', dur:'1 min · 3 slow circles/arm each way', secs:60,
+  // Block 4 — bear crawl first, then the Upper/Lower mobility split by today's session
+  {id:'b4_bearcrawl', b:4, text:'Bear crawl', dur:'2 min · 4 × 20 s fwd/back', secs:120,
+    cues:['Knees 2–3 cm off the floor','Move opposite hand and foot together','Head neutral, slow and quiet'],
+    why:'The developmental cross-body pattern GOATA is built on; works coordination and the core.'},
+  // Block 4 — Upper-day variant (legs free today). Dead hang REMOVED (opted out) → wall slides.
+  {id:'b4u_cars', b:4, sess:'upper', short:{secs:40, dur:'40 s · 2 slow circles/arm each way'}, text:'Shoulder CARs (controlled articular rotations)', dur:'1 min · 3 slow circles/arm each way', secs:60,
     cues:['Largest pain-free circle','Rib cage stays down','5 s per circle'],
-    why:'Dynamic shoulder prep for tonight\'s pressing — wakes the joint without fatiguing it.'},
-  {id:'b4u_books', b:4, sess:'upper', text:'Thoracic open-books', dur:'1 min · 5/side', secs:60,
+    why:'Dynamic shoulder prep for today\'s pressing — wakes the joint without fatiguing it.'},
+  {id:'b4u_books', b:4, sess:'upper', short:{secs:40, dur:'40 s · 3/side'}, text:'Thoracic open-books', dur:'1 min · 5/side', secs:60,
     cues:['Lie on your side, knees stacked at 90°','Top arm opens like a book, eyes follow the hand','Exhale as you rotate'],
     why:'T-spine rotation — keeps the upper back mobile for bench and rows.'},
-  {id:'b4u_wall', b:4, sess:'upper', text:'Wall slides', dur:'2 × 8', secs:60,
+  {id:'b4u_wall', b:4, sess:'upper', short:{secs:40, dur:'1 × 8'}, text:'Wall slides', dur:'2 × 8', secs:60,
     cues:['Back, head and forearms against the wall','Slide up slowly without losing contact; ribs down','Exhale at the top'],
     why:'Replaces the dead hang (opted out): scapular upward rotation and control, zero equipment.'},
   {id:'b4u_stretch', b:4, sess:'upper', text:'Static hamstring + hip-flexor stretch', dur:'3 min · 45–60 s/side each', secs:180,
-    cues:['Hip flexor: tuck the pelvis under (glute squeezed)','Hamstring: hinge with a flat back, not a rounded one','Breathe out into the stretch','No long pec/lat holds this morning (≤30 s)'],
-    why:'Legs are not loaded tonight, so longer holds cost nothing; holds under 60 s are safe for upper muscles.',
+    cues:['Hip flexor: tuck the pelvis under (glute squeezed)','Hamstring: hinge with a flat back, not a rounded one','Breathe out into the stretch','No long pec/lat holds before pressing (≤30 s)'],
+    why:'Legs are not loaded today, so longer holds cost nothing; holds under 60 s are safe for upper muscles.',
     cap:{text:'Hamstring + hip-flexor stretch — short holds', dur:'2 min · ≤30 s/side each, then 5 slow leg swings', secs:120, cues:['≤30 s per hold, then dynamic reps — keep the muscles springy for the gym']}},
-  // Block 4 — Lower-day variant (heavy RDL tonight)
-  {id:'b4l_hips', b:4, sess:'lower', text:'Hip CARs + leg swings', dur:'2 min · 5 circles/side, 10+10 swings/leg', secs:120,
+  // Block 4 — Lower-day variant (heavy RDL today)
+  {id:'b4l_hips', b:4, sess:'lower', short:{secs:60, dur:'1 min · 3 circles/side, 8+8 swings/leg'}, text:'Hip CARs + leg swings', dur:'2 min · 5 circles/side, 10+10 swings/leg', secs:120,
     cues:['Hold onto the wall','Swings stay in a comfortable range, gradually bigger','Keep the trunk still'],
     why:'Dynamic hips/hamstrings only — no long static hamstring holds before heavy RDLs.'},
-  {id:'b4l_ankle', b:4, sess:'lower', text:'Ankle knee-to-wall rocks', dur:'1 min · 10/side', secs:60,
+  {id:'b4l_ankle', b:4, sess:'lower', short:{secs:30, dur:'30 s · 5/side'}, text:'Ankle knee-to-wall rocks', dur:'1 min · 10/side', secs:60,
     cues:['Front foot about a hand\'s length from the wall','Knee tracks over the middle toes','Heel stays down'],
     why:'Ankle dorsiflexion for squat depth and balance.'},
-  {id:'b4l_books', b:4, sess:'lower', text:'T-spine open-books', dur:'1 min · 5/side', secs:60,
+  {id:'b4l_books', b:4, sess:'lower', short:{secs:30, dur:'30 s · 3/side'}, text:'T-spine open-books', dur:'1 min · 5/side', secs:60,
     cues:['Knees stacked and pinned','Eyes follow the top hand','Exhale as you rotate'],
-    why:'Upper-back rotation; the upper body is free tonight.'},
+    why:'Upper-back rotation; the upper body is free today.'},
   {id:'b4l_pec', b:4, sess:'lower', text:'Static pec doorway + lat stretch', dur:'2 min · 45–60 s/side', secs:120,
     cues:['Elbow at shoulder height in the doorway, step through','Lat: hands on a counter, sit hips back','Exhale and relax'],
-    why:'The upper body is free tonight; no long static hamstring holds before heavy RDLs.',
+    why:'The upper body is free today; no long static hamstring holds before heavy RDLs.',
     cap:{text:'Pec doorway + lat stretch — short holds', dur:'2 min · ≤30 s/side, then 8 slow arm circles', secs:120, cues:['≤30 s per hold, then dynamic reps — keep the muscles springy for the gym']}},
-  // Block 5
+  // Block 5 — Mind
   {id:'b5_sigh', b:5, text:'Cyclic sighing', dur:'3 min · seated or in seiza', secs:180,
     cues:['Inhale through the nose → second short "top-up" inhale → long, slow exhale through the mouth','Exhale ~2× longer than the inhale','Eyes closed, shoulders down'],
     why:'The best-evidenced 5-min breath practice; it beat mindfulness on mood in a Stanford RCT.'},
-  {id:'b5_journal', b:5, text:'3-line journal in iPhone Notes', dur:'2 min', secs:120,
+  {id:'b5_journal', b:5, short:{text:'1-line journal: today\'s #1 task', dur:'1 min', secs:60, cues:['Line 1 only: today\'s #1 task']}, text:'3-line journal in iPhone Notes', dur:'2 min', secs:120,
     cues:['Line 1: today\'s #1 task','Line 2: if-then plan ("If my afternoon study block ends, then I walk straight to the gym")','Line 3: one thing I noticed in my body / am grateful for'],
     why:'Implementation intentions have a medium-to-large effect on actually following through.'},
-  {id:'b5_done', b:5, text:'Done = T+60. Caffeine now if deferred. Phone off DND.', dur:'—', secs:0, cues:['Phone stays on DND until here (music/timer app allowed)'], why:'Close the loop. The day starts on your terms.',
-    aw:{text:'Done = T+60. Phone off DND.', cues:['Phone stays on DND until here (music/timer app allowed)','Caffeine only if it is before 14:00'], why:'Close the loop. The rest of the day runs on your terms.'}},
-  {id:'b5_cold', b:5, cold:true, text:'Cold shower finish', dur:'30–60 s', secs:60,
+  // untimed, outside the routine minutes: only on days with a locked PRESENTATION event
+  {id:'b5_present', b:5, only:'present', untimed:true, text:'Before the presentation: 3 min cyclic sighing (wherever you are)', dur:'3 min · before it starts', secs:180,
+    cues:['3 min, eyes closed, shoulders down','Double inhale through the nose, long exhale through the mouth','Then walk in.'],
+    why:'Lowers arousal fast; cyclic sighing beat mindfulness on mood.'},
+  // Block 6 — Shower
+  {id:'b6_cold', b:6, cold:true, short:{dur:'4 min · last 30 s cold', secs:30}, text:'Shower, cold finish', dur:'6 min · last 30–60 s cold', secs:60,
     cues:['Normal shower, then the last 30–60 s cold','Slow nasal exhales; stay calm','Cold BEFORE lifting is fine — warm up as usual at the gym','Never within 4–6 h AFTER lifting'],
-    why:'Cold exposure lowered stress for ~12 h in a meta-analysis; benefits are weak but the risk is low. Kept far from lifting so it can\'t blunt hypertrophy.',
-    trip:{cuesPre:['Skip if chilled or windchill was below −20']},
-    aw:{why:'Cold exposure lowered stress for ~12 h in a meta-analysis; benefits are weak but the risk is low. Cold before lifting is fine; cold in the hours AFTER lifting can blunt hypertrophy, so the 6 h post-lift guard stays.'}}
+    why:'Cold exposure lowered stress for ~12 h in a meta-analysis; benefits are weak but the risk is low. Cold before lifting is fine; cold in the hours AFTER lifting can blunt hypertrophy, so the 6 h post-lift guard stays.'}
 ];
 
-const MICRO = [
-  {id:'w_weigh', b:'W', weigh:true, text:'Bathroom, then weigh in', dur:'1 min', secs:0, cues:['Pee first, then the scale','Before any water or coffee','Same scale, hard floor, minimal clothing'], why:'Same moment as off days (waking, empty bladder, nothing eaten), so work-day numbers line up with the rest of the week.'},
-  {id:'w_water', b:'W', text:'Drink 400 mL of water', dur:'1 min', secs:60, cues:['Bottle filled the night before'], why:'Replaces water lost overnight.'},
-  {id:'w_lights', b:'W', text:'Lights on, full brightness', dur:'—', secs:0, cues:['Every overhead light on'], why:'Bright light speeds the shift out of sleep mode.'},
-  {id:'w_walk', b:'W', text:'Walk outside to work — no sunglasses', dur:'commute', secs:0, cues:['Daylight from ~7:20','Eyes up toward the sky, never at the sun','Nose breathing'], why:'Even a grey winter morning outside beats indoor light several times over.'},
-  {id:'w_sigh', b:'W', text:'3 rounds of cyclic sighing on arrival', dur:'1 min', secs:60, cues:['Double inhale through the nose, long exhale through the mouth'], why:'Best-evidenced short breath practice for mood.'},
-  {id:'w_present', b:'W', present:true, text:'Cyclic sighing before presenting', dur:'3 min', secs:180, cues:['3 min, eyes closed, shoulders down','Then walk in.'], why:'Lowers arousal fast; cyclic sighing beat mindfulness on mood.'}
+/* v3.3 routine (retired in v3.4): ids + filters only, so days logged BEFORE settings.routineV34From keep their old completion.
+   only: 'trip' | 'notrip' (trip-home work days); offOnly: not on work days; short35: kept in the old 35-min version. */
+const LEGACY_MORNING_V33 = [
+  {id:'b0_up', b:0, only:'notrip', s:1}, {id:'b0_weigh', b:0, offOnly:true, s:1}, {id:'b0_water', b:0, s:1}, {id:'b0_caff', b:0, only:'notrip', s:1}, {id:'b0_layers', b:0, only:'notrip', s:1},
+  {id:'b1_walk', b:1, only:'notrip', s:1}, {id:'b1_goata', b:1, only:'notrip', s:1}, {id:'b1_sl', b:1, only:'notrip', s:1}, {id:'b1t_trip', b:1, only:'trip', s:1}, {id:'b1t_sl', b:1, only:'trip', s:1},
+  {id:'b2_shortfoot', b:2}, {id:'b2_toes', b:2}, {id:'b2_floor', b:2}, {id:'b2_squat', b:2}, {id:'b2_crawl', b:2},
+  {id:'b3_eo', b:3, phase:1, s:1}, {id:'b3_ec', b:3, phase:1, s:1}, {id:'b3_clock', b:3, phase:1, s:1}, {id:'b3_slrdl', b:3, phase:1, s:1}, {id:'b3_toss', b:3, phase:1, s:1},
+  {id:'b3p2_hold', b:3, phase:2, s:1}, {id:'b3p2_squat', b:3, phase:2, s:1}, {id:'b3p2_throw', b:3, phase:2, s:1}, {id:'b3p2_ec', b:3, phase:2, s:1}, {id:'b3p2_slrdl', b:3, phase:2, s:1},
+  {id:'b4u_cars', b:4, sess:'upper'}, {id:'b4u_books', b:4, sess:'upper'}, {id:'b4u_wall', b:4, sess:'upper'}, {id:'b4u_stretch', b:4, sess:'upper'},
+  {id:'b4l_hips', b:4, sess:'lower'}, {id:'b4l_ankle', b:4, sess:'lower'}, {id:'b4l_books', b:4, sess:'lower'}, {id:'b4l_pec', b:4, sess:'lower'},
+  {id:'b5_sigh', b:5, s:1}, {id:'b5_journal', b:5, s:1}, {id:'b5_done', b:5, s:1}, {id:'b5_cold', b:5, s:1}
 ];
 
+/* times: t = fixed clock time; rel = minutes relative to settings.bed (wdTime() in core.js). {bed} / {wake} / {read} in text/dur are filled from settings. */
 const WINDDOWN = [
   {id:'wd_caff', t:'14:00', text:'Caffeine cutoff', cues:['Last coffee by 14:00, period','After 14:00: water / OJ + dark chocolate pre-gym','≤400 mg/day (~3 cups); big work mugs count double'], why:'400 mg even 6 h before bed cost >1 h of sleep — and subjects didn\'t notice.'},
-  {id:'wd_train', t:'21:00', text:'Hard training done (ideally by 20:00)', cues:['Training ~17:30 = fine','Late session? Make the last hour talk-pace'], why:'Only vigorous exercise <1 h before bed hurt sleep.'},
-  {id:'wd_setup', t:'21:00', text:'Set up tomorrow', dur:'5 min', cues:['Fill water bottle → fridge/door','Lay out clothes + pack library/gym bag'], why:'Removes morning decisions so 07:15 goes straight into the routine.'},
-  {id:'wd_dim', t:'21:30', text:'Lights dim + warm', cues:['Overhead lights off, lamps only','iPhone Night Shift + Wind Down on'], why:'Ordinary room light delayed melatonin onset by ~1 h 45 min.'},
-  {id:'wd_shower', t:'21:30', text:'Warm shower (no cold finish)', dur:'5–10 min', cues:['Warm 40–43 °C, relaxing not scalding','No cold blast at night (cold = AM only)'], why:'Warm water ~90 min before bed → ~10 min faster sleep onset.'},
-  {id:'wd_room', t:'22:00', text:'Room cool', dur:'1 min', cues:['Thermostat ~18 °C (65 °F)','Light blanket; crack the window if stuffy'], why:'A cool room helps core temperature drop.'},
-  {id:'wd_phone', t:'22:15', text:'Phone across the room, then into bed', dur:'1 min', cues:['Charger on the far side of the room, alarm set','Sleep Focus on; no phone back in bed'], why:'Ends scrolling + forces you out of bed at wake time.'},
-  {id:'wd_read', t:'22:15', read:true, text:'Read in bed (45 min)', dur:'22:15–23:00', cues:['Paper book or e-ink, dim warm lamp','Phone already across the room — no screens','Log the book + minutes below; pages optional'], why:'A fixed, low-arousal pre-sleep ritual; paper + dim light keeps melatonin on schedule.'},
-  {id:'wd_out', t:'23:00', text:'Lights out 23:00', cues:['Same time every night','Wake 07:15, no snooze'], why:'Regularity drives the circadian clock.', bed:true}
+  {id:'wd_train', rel:-120, text:'Hard training done (ideally 3 h before bed)', cues:['Training in the afternoon = fine','Late session? Make the last hour talk-pace'], why:'Only vigorous exercise <1 h before bed hurt sleep.'},
+  {id:'wd_setup', rel:-120, text:'Set up tomorrow', dur:'5 min', cues:['Fill water bottle → fridge/door','Lay out clothes + pack library/gym bag'], why:'Removes morning decisions so the alarm goes straight into the routine.'},
+  {id:'wd_dim', rel:-90, text:'Lights dim + warm', cues:['Overhead lights off, lamps only','iPhone Night Shift + Wind Down on'], why:'Ordinary room light delayed melatonin onset by ~1 h 45 min.'},
+  {id:'wd_shower', rel:-90, text:'Warm shower (no cold finish)', dur:'5–10 min', cues:['Warm 40–43 °C, relaxing not scalding','No cold blast at night (cold = AM only)'], why:'Warm water ~90 min before bed → ~10 min faster sleep onset.'},
+  {id:'wd_room', rel:-60, text:'Room cool', dur:'1 min', cues:['Thermostat ~18 °C (65 °F)','Light blanket; crack the window if stuffy'], why:'A cool room helps core temperature drop.'},
+  {id:'wd_phone', rel:-45, text:'Phone across the room, then into bed', dur:'1 min', cues:['Charger on the far side of the room, alarm set','Sleep Focus on; no phone back in bed'], why:'Ends scrolling + forces you out of bed at wake time.'},
+  {id:'wd_read', rel:-45, read:true, text:'Read in bed (45 min)', dur:'{read}–{bed}', cues:['Paper book or e-ink, dim warm lamp','Phone already across the room — no screens','Log the book + minutes below; pages optional'], why:'A fixed, low-arousal pre-sleep ritual; paper + dim light keeps melatonin on schedule.'},
+  {id:'wd_out', rel:0, text:'Lights out {bed}', cues:['Same time every night','Wake {wake}, no snooze'], why:'Regularity drives the circadian clock.', bed:true}
 ];
+const READ_MIN = 45, WIND_MIN = 120;
 
 const FLEX = [
   {id:'fx1', text:'Legs-up-the-wall breathing', dur:'60 s', secs:60, cues:['Long exhale through the mouth (cyclic sigh)','Let the low back sink']},
@@ -2549,13 +2542,13 @@ const CHAT_SEED = [
   {id:'training', name:'Training', purpose:'Upper/Lower split, progression, swaps'},
   {id:'nutrition', name:'Nutrition', purpose:'Goals, ingredients, fasting → writes hub/nutrition'},
   {id:'study_mind', name:'Study & Mind', purpose:'Exam blocks, MIND games, focus'},
-  {id:'sleep_recovery', name:'Sleep & Recovery', purpose:'Bed 23:00, reading, recovery'},
+  {id:'sleep_recovery', name:'Sleep & Recovery', purpose:'Bedtime, reading, recovery'},
   {id:'app_dev', name:'App Dev (Claude Code)', purpose:'LEVEL UP app code + GitHub'}
 ];
 
 /* ---- core.js ---- */
 /* ===== CORE: utils, dates, units, store, schedule, morning, engine ===== */
-const VERSION = '3.3.0';
+const VERSION = '3.4.0';
 const KEY = 'lvlup.v1', KEY_PREV = 'lvlup.v1.prev', KEY_ACTIVE = 'lvlup.v1.activeSession';
 const LBK = 0.45359237;
 const $ = (s, r = document) => r.querySelector(s);
@@ -2621,7 +2614,8 @@ function defaultSettings() {
     weekdayDefault: { 0: 'off', 1: 'off', 2: 'off', 3: 'off', 4: 'off', 5: 'off', 6: 'off' },
     themeUrl: '', moveArmsToLower: false, fifthLowerSlot: null, haptic: false, rdlUndulation: false, // master: OFF by default (opt-in in Settings)
     wake: '07:00', bed: '23:00', windDown: '21:00', defaultGymTime: '16:00', workRoutineTime: '13:00', shiftStart: '09:00', shiftEnd: '17:00', installDismissed: false, planHorizon: 14, persist: null,
-    gymByDow: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, baselineDates: [], bwUnit: 'lb' };
+    gymByDow: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, baselineDates: [], bwUnit: 'lb',
+    baselineStart: null, routineV34From: null };   // workRoutineTime / baselineDates / windDown: v3.3 settings, kept readable (inert in v3.4)
 }
 function ev(title, start, end, kind, locked, note) { return { id: uid(), title, start, end, kind, locked: !!locked, note: note || '' }; }
 /* Public build: no personal schedule is seeded. A real schedule arrives with the synced state (private data repo) or is built in PLAN. */
@@ -2671,6 +2665,11 @@ function migrate(st) {
   if (!st.nutrition.prefs.libraryToday) st.nutrition.prefs.libraryToday = {};
   if (!Array.isArray(st.chats.items)) st.chats.items = defaultChats().items;
   migrateWeight(st);
+  // v3.4 routine cut-over: days before this date keep their v3.3 completion (LEGACY_MORNING_V33)
+  // cut-over date: never moves forward over days already logged with v3.4-only items (e.g. importing an old backup)
+  if (!isYmd(st.settings.routineV34From)) { const v34 = /^(b0_lights|b1_(hops|golf|squat|seiza|breath)|b2_toeyoga|b4_bearcrawl|b6_cold)$/;
+    const first = Object.keys(st.daylog || {}).sort().find(d => Object.keys((st.daylog[d] || {}).checks || {}).some(id => v34.test(id)));
+    st.settings.routineV34From = first && first < D.today() ? first : D.today(); }
   if (!(st.seedRev >= SEED_REV)) st.seedRev = SEED_REV;
   return st;
 }
@@ -2736,7 +2735,6 @@ function getDay(date) {
   if (!base.flexTime) base.flexTime = '20:30';
   if (!base.gymTime) base.gymTime = gd;
   if (!base.events) base.events = [];
-  if (base.dayType === 'work' && !base.routineTime) base.routineTime = S.settings.workRoutineTime || '12:15';
   return base;
 }
 function materialize(date) {
@@ -2762,7 +2760,8 @@ const isYmd = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && D.ymd
 const PATCH_KEYS = {
   workRoutineTime: v => HHMM_RE.test(v), shiftStart: v => HHMM_RE.test(v), shiftEnd: v => HHMM_RE.test(v), defaultGymTime: v => HHMM_RE.test(v),
   gymByDow: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every(k => /^[0-6]$/.test(k) && (v[k] === '' || HHMM_RE.test(v[k]))),
-  baselineDates: v => Array.isArray(v) && v.length <= 60 && v.every(isYmd)
+  baselineDates: v => Array.isArray(v) && v.length <= 60 && v.every(isYmd),
+  wake: v => HHMM_RE.test(v), bed: v => HHMM_RE.test(v), baselineStart: v => isYmd(v)
 };
 function patchDocOk(doc) { return !!doc && typeof doc === 'object' && doc.schemaVersion === 1 && typeof doc.updatedAt === 'string' && /^\d{4}-\d\d-\d\dT/.test(doc.updatedAt) && !isNaN(Date.parse(doc.updatedAt)) && Array.isArray(doc.patches); }
 function applyPatchOp(op) {
@@ -2810,19 +2809,17 @@ function dayLog(date) { if (!S.daylog[date]) S.daylog[date] = { checks: {} }; if
 function peekLog(date) { const l = S.daylog[date]; return l ? (l.checks ? l : Object.assign({ checks: {} }, l)) : { checks: {} }; }
 function hasPresentation(day) { return day.events.some(e => /PRESENTATION/i.test(e.title)); }
 
-/* --- Morning (full routine every day: 07:15 on off days, AFTER WORK at day.routineTime on work days) --- */
+/* --- Morning (v3.4: ONE routine every day at settings.wake — 45 min, short 20; dayType never changes it) --- */
 const HOLD_CAP_S = 30, LIFT_SOON_MIN = 120, CAP_CUE = 'Lifting soon — keep holds short';
 function isWork(day) { return day.dayType === 'work'; }
-/* trip-home days: Block 0 (3 min, at work) + trip home as Block 1 (20 min) → 56; every other day 60; short version 35 */
-function routineMins(day) { return S.settings.shortRoutine ? 35 : day && tripHome(day) ? 56 : 60; }
-function routineStart(day) { return isWork(day) ? (day.routineTime || S.settings.workRoutineTime || '12:15') : S.settings.wake; }
+function routineMins() { return S.settings.shortRoutine ? 20 : 45; }
+function routineStart() { return S.settings.wake; }
 function routineEnd(day) { return m2hm(hm2m(routineStart(day)) + routineMins(day)); }
+function dressEnd(day) { return m2hm(hm2m(routineEnd(day)) + DRESS_MIN); }
 function shiftEnd() { return S.settings.shiftEnd || '17:00'; }
 function shiftStart() { return S.settings.shiftStart || '09:00'; }
-/* the day's lift comes BEFORE the routine (e.g. gym right after a class, routine later) */
+/* the day's lift comes BEFORE the routine (gym before wake — practically never in v3.4; kept for the cold guard) */
 function gymFirst(day) { return day.session !== 'rest' && !!day.gymTime && !!routineStart(day) && hm2m(day.gymTime) < hm2m(routineStart(day)); }
-/* trip-home variant: the routine starts right after the shift (≤30 min) → Block 0 at work, Block 1 = the trip home */
-function tripHome(day) { return isWork(day) && hm2m(routineStart(day)) - hm2m(shiftEnd()) <= 30; }
 const hh = t => String(t || '').slice(0, 2);
 /* gym starts within 2 h AFTER the routine ends → Block 4 static holds capped (dynamic emphasis); a gym before the routine never caps */
 function liftSoon(day) {
@@ -2830,54 +2827,66 @@ function liftSoon(day) {
   const g = hm2m(day.gymTime), e = hm2m(routineStart(day)) + routineMins(day);
   return g >= hm2m(routineStart(day)) && g - e <= LIFT_SOON_MIN;   // a gym that starts during or ≤2 h after the routine
 }
-function microItems(date) {
-  const day = getDay(date);
-  if (!isWork(day)) return [];
-  return MICRO.filter(i => !i.present || hasPresentation(day)).map(i => Object.assign({}, i));
+function hasLockedPresentation(day) { return day.events.some(e => e && e.locked && /PRESENT/i.test(e.title || '')); }
+/* block clock times for the day (only blocks that have timed items) → [{n, s, e}] in HH:MM */
+function blockTimes(date, items) {
+  items = items || morningItems(date); const short = S.settings.shortRoutine;
+  let t = hm2m(routineStart(getDay(date))); const out = [];
+  BLOCKS.forEach(bl => { if (!items.some(i => i.b === bl.n && !i.untimed)) return; const m = short ? (bl.shortMins || 0) : bl.mins; out.push({ n: bl.n, s: m2hm(t), e: m2hm(t + m) }); t += m; });
+  return out;
 }
-function afterWorkText(t) { return typeof t === 'string' ? t.replace(/tonight's/g, "today's").replace(/\btonight\b/g, 'today').replace(/this morning/g, 'today') : t; }
-function morningItems(date) {
+function morningItems(date, shortOverride) {
   const day = getDay(date), st = S.settings;
   const sess = day.session === 'lower' ? 'lower' : 'upper';
-  const short = st.shortRoutine, aw = isWork(day), trip = tripHome(day), cap = liftSoon(day);
-  const start = hm2m(routineStart(day)), mode = peekLog(date).tripMode === 'bike' ? 'bike' : 'walk';
+  const short = shortOverride != null ? !!shortOverride : st.shortRoutine, cap = liftSoon(day), pres = hasLockedPresentation(day);
   return MORNING.filter(i => {
-    if (i.only && i.only !== (trip ? 'trip' : 'notrip')) return false;
-    if (i.offOnly && aw) return false;   // weigh-in belongs at waking: on work days it lives in the micro checklist
+    if (i.only === 'present' && !pres) return false;
     if (i.phase && i.phase !== st.balancePhase) return false;
     if (i.sess && i.sess !== sess) return false;
-    if (short && (i.b === 2 || i.b === 4)) return false;
+    if (short && !i.short && !i.untimed) return false;
     return true;
   }).map(i => {
     const o = Object.assign({}, i);
     if (i.textBySession && i.textBySession[sess]) o.text = i.textBySession[sess];
-    if (i.textByMode) o.text = i.textByMode[mode];
     if (i.durBySession && i.durBySession[sess]) o.dur = i.durBySession[sess];
     if (i.secsBySession && i.secsBySession[sess] != null) o.secs = i.secsBySession[sess];
     if (i.cuesBySession && i.cuesBySession[sess]) o.cues = i.cuesBySession[sess].concat(i.cues);
-    if (short && i.shortSecs != null) { o.secs = i.shortSecs; o.dur = i.shortDur || o.dur; }
-    if (aw && i.aw) {
-      Object.keys(i.aw).forEach(k => { if (k !== 'cuesPre' && k !== 'sunsetCue') o[k] = i.aw[k]; });
-      if (i.aw.cuesPre) o.cues = i.aw.cuesPre.concat(o.cues || []);
-      if (i.aw.sunsetCue && start >= hm2m('14:30')) o.cues = [i.aw.sunsetCue].concat(o.cues || []);
-    }
-    if (trip && i.trip) {
-      Object.keys(i.trip).forEach(k => { if (k !== 'cuesPre') o[k] = i.trip[k]; });
-      if (i.trip.cuesPre) o.cues = i.trip.cuesPre.concat(o.cues || []);
-    }
+    if (short && i.short && typeof i.short === 'object') Object.keys(i.short).forEach(k => { o[k] = i.short[k]; });
     if (cap && i.cap) { o.text = i.cap.text || o.text; o.dur = i.cap.dur; o.secs = i.cap.secs; o.holdCap = HOLD_CAP_S; o.capCue = CAP_CUE;
       o.cues = [CAP_CUE].concat(i.cap.cues || [], (o.cues || []).filter(c => !/45–60 s|≤30 s/.test(c))); }
-    if (aw) { o.text = afterWorkText(o.text); o.why = afterWorkText(o.why); o.cues = (o.cues || []).map(afterWorkText); }
     return o;
   });
 }
-/* Full routine at ≥80% claims the day — off AND work days (work-day micro checklist is separate/optional) */
-function morningDone(date) {
-  const items = morningItems(date), c = peekLog(date).checks;
-  if (!items.length) return false;
-  return items.filter(i => c[i.id]).length / items.length >= 0.8;
+/* v3.3 item list for a day logged before the v3.4 cut-over (ids only) */
+function legacyMorningIds(date, short) {
+  const day = getDay(date), st = S.settings, sess = day.session === 'lower' ? 'lower' : 'upper', aw = isWork(day);
+  const trip = aw && hm2m(day.routineTime || st.workRoutineTime || '12:15') - hm2m(shiftEnd()) <= 30;
+  return LEGACY_MORNING_V33.filter(i => !(i.only && i.only !== (trip ? 'trip' : 'notrip')) && !(i.offOnly && aw) && !(i.phase && i.phase !== st.balancePhase) && !(i.sess && i.sess !== sess) && !(short && !i.s)).map(i => i.id);
 }
-function microDone(date) { const it = microItems(date), c = peekLog(date).checks; return it.length > 0 && it.every(i => c[i.id]); }
+function isLegacyDay(date) { const c = S.settings.routineV34From; return !!c && date < c; }
+/* Routine at ≥80% claims the day (full OR short list — toggling SHORT later never rewrites history). Untimed items don't count. */
+function morningDone(date) {
+  const c = peekLog(date).checks, r = ids => ids.length > 0 && ids.filter(id => c[id]).length / ids.length >= 0.8;
+  if (isLegacyDay(date)) return r(legacyMorningIds(date, false)) || r(legacyMorningIds(date, true));
+  const ids = sh => morningItems(date, sh).filter(i => !i.untimed).map(i => i.id);
+  return r(ids(false)) || r(ids(true));
+}
+/* baseline test (v3.1 fields): first routine on/after settings.baselineStart, retest 14 days after the capture */
+function baselineCaptured(lg) { return !!lg && (lg.eyesClosedHoldL != null || lg.eyesClosedHoldR != null || lg.deepSquatHeelsDown != null); }
+function baselineDue(date) {
+  const bs = S.settings.baselineStart; if (!isYmd(bs) || date < bs) return null;
+  const caps = Object.keys(S.daylog).filter(d => d >= bs && baselineCaptured(S.daylog[d])).sort();
+  if (!caps.length) return 'test';
+  const t = caps[0]; if (date <= t) return 'test';
+  const re = D.add(t, 14); if (date < re) return null;
+  const r2 = caps.find(d => d >= re); return !r2 || date <= r2 ? 'retest' : null;
+}
+/* --- Evening (v3.4: derived from settings.bed — reading = the 45 min before bed, wind-down starts 2 h before) --- */
+function wdTime(w) { return w.t || m2hm(hm2m(S.settings.bed) + (w.rel || 0)); }
+function readStart() { return m2hm(hm2m(S.settings.bed) - READ_MIN); }
+function windStart() { return m2hm(hm2m(S.settings.bed) - WIND_MIN); }
+function wdFill(t) { return typeof t === 'string' ? t.replace(/\{bed\}/g, S.settings.bed).replace(/\{wake\}/g, S.settings.wake).replace(/\{read\}/g, readStart()) : t; }
+function windItems() { return WINDDOWN.map(w => Object.assign({}, w, { t: wdTime(w), text: wdFill(w.text), dur: wdFill(w.dur), cues: (w.cues || []).map(wdFill) })); }
 function lastLiftEndMs() {
   let t = 0;
   S.sessions.forEach(s => { const f = Date.parse(s.finishedAt || s.startedAt); if (f > t) t = f; });
@@ -2902,7 +2911,7 @@ function sessionDates() { const s = new Set(); S.sessions.forEach(x => s.add(x.d
 function streaks() {
   const sd = sessionDates();
   return {
-    morning: streakBack(d => morningDone(d)), // work days count too (after-work routine)
+    morning: streakBack(d => morningDone(d)), // v3.4: same routine every day; pre-cut-over days use the v3.3 list
     training: streakBack(d => sd.has(d)),
     wake: streakBack(d => !!peekLog(d).wake715),
     sleep: streakBack(d => !!peekLog(d).bedOnTime),
@@ -3648,7 +3657,7 @@ function nutValidate0(raw, opts) {
     if (F.eatStart && F.eatEnd && hm2m(F.eatStart) >= hm2m(F.eatEnd)) { W.push(where + ': eatStart ≥ eatEnd — fasting disabled'); F.enabled = false; } };
   if (doc.fasting) { chkF(doc.fasting, 'fasting'); Object.keys(doc.fasting.overrides || {}).forEach(k => chkF(doc.fasting.overrides[k], 'fasting.' + k)); }
   const T = doc.timing; if (T && T.preGym && T.preGym.minBeforeMin != null && T.preGym.maxBeforeMin != null && T.preGym.minBeforeMin > T.preGym.maxBeforeMin) { W.push('timing.preGym min > max — pre-gym dropped'); delete T.preGym; }
-  if (doc.fasting && doc.fasting.mode === 'window' && doc.fasting.eatEnd) { const cut = hm2m('23:00') - 60 * ((T && T.lastMealBeforeBedH) || 3); if (cut - hm2m(doc.fasting.eatStart || '00:00') < 120) W.push('soft: fasting window leaves < 2 h before the last-meal cutoff'); }
+  if (doc.fasting && doc.fasting.mode === 'window' && doc.fasting.eatEnd) { const cut = hm2m((S && S.settings && S.settings.bed) || '23:00') - 60 * ((T && T.lastMealBeforeBedH) || 3); if (cut - hm2m(doc.fasting.eatStart || '00:00') < 120) W.push('soft: fasting window leaves < 2 h before the last-meal cutoff'); }
   return { ok: true, doc, warnings: W };
 }
 
@@ -3740,7 +3749,7 @@ function nutResolve(base, ov, keys) {
 }
 function nutBusy(date, day) {
   const B = [], away = []; let shift = null, gym = null;
-  const rs = hm2m(routineStart(day)), routine = { s: rs, e: rs + routineMins(day), title: isWork(day) ? 'After-work routine' : 'Morning routine', kind: 'routine' };
+  const rs = hm2m(routineStart(day)), routine = { s: rs, e: rs + routineMins(day) + DRESS_MIN, title: 'Morning routine + dress', kind: 'routine' };   // no meal while dressing
   B.push(routine);
   if (isWork(day)) { shift = { s: hm2m(shiftStart()), e: hm2m(shiftEnd()), title: 'Shift', kind: 'shift' }; B.push(shift); }
   if (day.session !== 'rest' && day.gymTime) { gym = { s: hm2m(day.gymTime), e: hm2m(day.gymTime) + estMinutes(day.session), title: 'Gym', kind: 'gym' }; B.push(gym); }
@@ -3757,7 +3766,7 @@ function nutBuildSlots(date, day, keys, F, T, R, settings) {
   const bz = nutBusy(date, day), B = bz.B, gym = bz.gym, notes = [];
   const free = t => !B.some(b => inside(t, b)), busyAt = t => B.find(b => inside(t, b));
   let winStart = wake + 15, winEnd = cutoff;
-  if (!isWork(day) && T.firstMealAfterRoutine !== false && bz.routine) winStart = Math.max(winStart, bz.routine.e);
+  if (T.firstMealAfterRoutine !== false && bz.routine) winStart = Math.max(winStart, bz.routine.e);   // v3.4: routine at wake on every day
   let fastLine = null;
   if (F.enabled) {
     if (F.mode === 'window') { if (F.eatStart) winStart = Math.max(winStart, hm2m(F.eatStart)); if (F.eatEnd) winEnd = Math.min(winEnd, hm2m(F.eatEnd)); }
@@ -4571,7 +4580,8 @@ function bwStrength(date) {
 }
 
 /* --- logging --- */
-function weighItemId(date) { return isWork(getDay(date)) ? 'w_weigh' : 'b0_weigh'; }
+/* v3.4: the weigh-in lives in Block 0 every day; work days logged before the cut-over keep the old micro id */
+function weighItemId(date) { return isLegacyDay(date) && isWork(getDay(date)) ? 'w_weigh' : 'b0_weigh'; }
 function bwLog(date, kg, std) {
   const W = S.weight, lg = dayLog(date), id = weighItemId(date);
   if (kg == null) { delete W.log[date]; delete lg.checks[id]; }
@@ -5143,59 +5153,49 @@ function cuesBox(cues, why) {
 }
 function blockName(b, date) {
   const day = getDay(date), bl = BLOCKS[b];
-  if (b === 0 && isWork(day)) return 'RESET & PRIME';
-  if (b === 1 && tripHome(day)) return 'TRIP HOME = OUTDOOR LIGHT';
-  if (b === 1 && isWork(day)) return gymFirst(day) ? 'OUTDOOR LIGHT + GOATA GAIT' : 'MIDDAY LIGHT + GOATA GAIT';
   if (b === 3) return 'BALANCE · PHASE ' + S.settings.balancePhase;
-  if (b === 4) return 'MOBILITY · ' + (day.session === 'lower' ? 'LOWER' : 'UPPER') + (liftSoon(day) ? ' · SHORT HOLDS' : ' VARIANT');
+  if (b === 4) return 'CRAWL + MOBILITY · ' + (day.session === 'lower' ? 'LOWER' : 'UPPER') + (liftSoon(day) ? ' · SHORT HOLDS' : '');
   return bl.name;
 }
+/* baseline test inputs (v3.1 fields) under b1_squat (heels down) and b3 eyes-closed (best of 2 per leg) — only when baselineDue(date) */
+function baselineField(date, it) {
+  const due = baselineDue(date); if (!due || !(it.baseSquat || it.baseEC)) return '';
+  const lg = peekLog(date), tag = `<div class="lbl amber">${due === 'retest' ? 'BASELINE RETEST (14 DAYS)' : 'BASELINE TEST'}</div>`;
+  if (it.baseSquat) return `<div class="baseline" data-base="squat" style="margin-top:6px">${tag}<div class="row" style="gap:6px;margin-top:4px"><span class="small grow">Deep squat, heels down?</span><button class="chip ${lg.deepSquatHeelsDown === true ? 'on' : ''}" data-a="baseSquat" data-d="${date}" data-v="1">YES</button><button class="chip ${lg.deepSquatHeelsDown === false ? 'on' : ''}" data-a="baseSquat" data-d="${date}" data-v="0">NO</button></div></div>`;
+  return `<div class="baseline" data-base="ec" style="margin-top:6px">${tag}<div class="row" style="gap:6px;margin-top:4px"><span class="small grow">Eyes closed, best of 2 per leg (s, max 30)</span><input class="inp" style="width:64px" data-in="baseline" data-v="eyesClosedHoldL" data-d="${date}" inputmode="numeric" value="${lg.eyesClosedHoldL != null ? lg.eyesClosedHoldL : ''}" placeholder="L"><input class="inp" style="width:64px" data-in="baseline" data-v="eyesClosedHoldR" data-d="${date}" inputmode="numeric" value="${lg.eyesClosedHoldR != null ? lg.eyesClosedHoldR : ''}" placeholder="R"></div></div>`;
+}
 function routineCard(date, items, log) {
-  const st = S.settings, claimed = morningDone(date), day = getDay(date), aw = isWork(day), trip = tripHome(day), lg = peekLog(date);
-  const total = routineMins(day), t0 = routineStart(day);
-  const locked = aw && date === D.today() && D.nowMin() < hm2m(shiftEnd()) && !claimed;
-  let h = `<div class="card" id="routine"><div class="row between"><h2>${aw ? 'AFTER-WORK ROUTINE' : 'MORNING ROUTINE'}</h2><span class="mono small muted">${t0}–${routineEnd(day)} · ${total} MIN</span></div>
-  ${aw ? `<div class="small muted" style="margin:2px 0 6px">${trip ? 'Starts at work: water + change, then the trip home is your light block.' : (gymFirst(day) ? 'Full routine after the gym today.' : 'Same full routine — moved after the shift.')}${liftSoon(day) ? ` Gym ${esc(day.gymTime)}: <span class="amber">short holds in Block 4.</span>` : ''}</div>` : ''}
-  <div class="toggles"><button class="chip ${st.balancePhase === 1 ? 'on' : ''}" data-a="phase" data-v="1">PHASE 1</button><button class="chip ${st.balancePhase === 2 ? 'on' : ''}" data-a="phase" data-v="2">PHASE 2 · BOARD</button><button class="chip ${st.shortRoutine ? 'on' : ''}" data-a="short">SHORT 35</button></div>`;
+  const st = S.settings, claimed = morningDone(date), day = getDay(date);
+  const total = routineMins(day), t0 = routineStart(day), BT = blockTimes(date, items);
+  let h = `<div class="card" id="routine"><div class="row between"><h2>MORNING ROUTINE</h2><span class="mono small muted">${t0}–${routineEnd(day)} · ${total} MIN</span></div>
+  ${liftSoon(day) ? `<div class="small muted" style="margin:2px 0 6px">Gym ${esc(day.gymTime)}: <span class="amber">short holds in Block 4.</span></div>` : ''}
+  <div class="toggles"><button class="chip ${st.balancePhase === 1 ? 'on' : ''}" data-a="phase" data-v="1">PHASE 1</button><button class="chip ${st.balancePhase === 2 ? 'on' : ''}" data-a="phase" data-v="2">PHASE 2 · BOARD</button><button class="chip ${st.shortRoutine ? 'on' : ''}" data-a="short">SHORT 20</button></div>`;
   if (claimed) h += `<div class="claimed" style="margin-top:10px">${SIG.replace('class="sig"', 'width="22" height="22"')} DAY CLAIMED.</div>`;
   // cold finish: never within 6 h after lifting — logged lifts (coldGuard) or a gym planned before today's routine
   const cgLog = coldGuard(), gf = gymFirst(day) ? (hm2m(t0) - hm2m(day.gymTime)) / 60 : null, cg = cgLog != null ? cgLog : (gf != null && gf < 6 ? gf : null);
+  const row = it => {
+    let extra = '';
+    if (it.cold) extra = cg != null ? (cgLog != null ? `<div class="warn">Lifted ${U.n(cg)} h ago — skip cold (≥6 h rule).</div>` : `<div class="warn">Gym at ${esc(day.gymTime)}, before this routine — skip the cold finish today (≥6 h rule).</div>`) : `<div class="m">Before lifting = fine · never within 6 h after</div>`;
+    if (it.capCue) extra += `<div class="m amber">⚡ ${esc(it.capCue)}</div>`;
+    if (it.weigh) extra += weighField(date);
+    extra += baselineField(date, it);
+    return itemRow(it, !!log.checks[it.id], 'm:' + it.id, extra);
+  };
   BLOCKS.forEach(bl => {
-    const its = items.filter(i => i.b === bl.n); if (!its.length) return;
+    const its = items.filter(i => i.b === bl.n && !i.untimed); if (!its.length) return;
+    const bt = BT.find(x => x.n === bl.n), tm = bt ? bt.s + '–' + bt.e : '';
     const dn = its.filter(i => log.checks[i.id]).length, all = dn === its.length, key = 'blk' + bl.n;
-    const mins = trip && bl.awMins ? (st.shortRoutine && bl.awShortMins ? bl.awShortMins : bl.awMins) : st.shortRoutine && bl.shortMins ? bl.shortMins : bl.mins;
     if (all && !UI.open[key]) { h += `<div class="blk done"><button class="blk-h" data-a="exp" data-v="${key}"><span class="n">BLOCK ${bl.n} — DONE.</span><span class="f">${dn}/${its.length}</span></button></div>`; return; }
-    h += `<div class="blk ${all ? 'done' : ''}"><button class="blk-h" data-a="exp" data-v="${key}"><span class="n">BLOCK ${bl.n} · ${blockName(bl.n, date)} · ${mins} MIN</span><span class="f">${dn}/${its.length}</span></button>`;
-    const nt = trip && bl.awNote ? bl.awNote : bl.note;
-    if (nt) h += `<div class="dim small blk-note" style="margin:4px 2px 6px">${esc(nt)}</div>`;
-    if (bl.n === 1 && trip) { const md = lg.tripMode === 'bike' ? 'bike' : 'walk';
-      h += `<div class="row wrap" style="gap:6px;margin:4px 0 6px" id="tripCtl">${['walk', 'bike'].map(m => `<button class="chip ${md === m ? 'on' : ''}" data-a="tripMode" data-d="${date}" data-v="${m}">${m.toUpperCase()}</button>`).join('')}
-        <input class="inp" style="width:84px" data-in="tripMin" data-d="${date}" inputmode="numeric" value="${lg.tripMin != null ? lg.tripMin : ''}" placeholder="min" aria-label="minutes outside"><span class="dim small">min outside</span></div>`; }
-    if (bl.n === 3 && (st.baselineDates || []).includes(date)) {
-      h += `<div class="card flat" id="baseline" style="margin:4px 0 6px"><div class="lbl">BASELINE TEST · TODAY</div>
-        <div class="row" style="gap:6px;margin-top:6px"><span class="small grow">Eyes-closed hold L / R (s, max 30)</span><input class="inp" style="width:64px" data-in="baseline" data-v="eyesClosedHoldL" data-d="${date}" inputmode="numeric" value="${lg.eyesClosedHoldL != null ? lg.eyesClosedHoldL : ''}" placeholder="L"><input class="inp" style="width:64px" data-in="baseline" data-v="eyesClosedHoldR" data-d="${date}" inputmode="numeric" value="${lg.eyesClosedHoldR != null ? lg.eyesClosedHoldR : ''}" placeholder="R"></div>
-        <div class="row" style="gap:6px;margin-top:6px"><span class="small grow">Deep squat, heels down?</span><button class="chip ${lg.deepSquatHeelsDown === true ? 'on' : ''}" data-a="baseSquat" data-d="${date}" data-v="1">YES</button><button class="chip ${lg.deepSquatHeelsDown === false ? 'on' : ''}" data-a="baseSquat" data-d="${date}" data-v="0">NO</button></div></div>`; }
-    its.forEach(it => {
-      let extra = '';
-      if (it.cold) extra = cg != null ? (cgLog != null ? `<div class="warn">Lifted ${U.n(cg)} h ago — skip cold (≥6 h rule).</div>` : `<div class="warn">Gym at ${esc(day.gymTime)}, before this routine — skip the cold finish today (≥6 h rule).</div>`) : `<div class="m">Before lifting = fine · never within 6 h after</div>`;
-      if (it.capCue) extra += `<div class="m amber">⚡ ${esc(it.capCue)}</div>`;
-      if (it.weigh) extra += weighField(date);
-      h += itemRow(it, !!log.checks[it.id], 'm:' + it.id, extra);
-    });
+    h += `<div class="blk ${all ? 'done' : ''}"><button class="blk-h" data-a="exp" data-v="${key}"><span class="n">BLOCK ${bl.n} · ${blockName(bl.n, date)} · ${tm}</span><span class="f">${dn}/${its.length}</span></button>`;
+    if (bl.note) h += `<div class="dim small blk-note" style="margin:4px 2px 6px">${esc(bl.note)}</div>`;
+    its.forEach(it => { h += row(it); });
     h += '</div>';
   });
-  h += locked ? `<div style="margin-top:12px"><button class="btn big" disabled aria-disabled="true" style="opacity:.55">AFTER THE SHIFT · ${t0}</button></div></div>`
-    : `<div style="margin-top:12px"><button class="btn primary big" data-a="begin" data-v="morning">${claimed ? 'RUN IT AGAIN' : aw ? 'BEGIN AFTER-WORK ROUTINE' : 'BEGIN ROUTINE'}</button></div></div>`;
+  h += `<div class="dim small mono" id="dressNote" style="margin-top:8px">DRESS ${routineEnd(day)}–${dressEnd(day)}</div>`;
+  const later = items.filter(i => i.untimed);
+  if (later.length) { h += `<div class="blk" id="routineLater"><div class="lbl" style="margin:8px 2px 4px">LATER TODAY · NOT IN THE ${total} MIN</div>`; later.forEach(it => { h += row(it); }); h += '</div>'; }
+  h += `<div style="margin-top:12px"><button class="btn primary big" data-a="begin" data-v="morning">${claimed ? 'RUN IT AGAIN' : 'BEGIN ROUTINE'}</button></div></div>`;
   return h;
-}
-function microCard(date, items, log) {
-  const all = microDone(date), day = getDay(date), key = 'micro';
-  let h = `<div class="card"><div class="row between"><h2>WORK MORNING · MICRO</h2><span class="mono small muted">${all ? 'DONE ✓' : '~5 MIN · OPTIONAL'}</span></div>`;
-  if (all && !UI.open[key]) return h + `<button class="link" data-a="exp" data-v="${key}">Micro done — show</button></div>`;
-  // review v2: after the shift the morning micro is history — collapse it so the after-work routine is the first thing on screen
-  if (!all && !UI.open[key] && date === D.today() && D.nowMin() >= hm2m(shiftEnd())) return h + `<button class="link" data-a="exp" data-v="${key}" style="min-height:36px">Shift's over — show the micro checklist</button></div>`;
-  items.forEach(it => { h += itemRow(it, !!log.checks[it.id], 'm:' + it.id, it.weigh ? weighField(date) : ''); });
-  return h + `<div class="dim small" style="margin-top:6px">Weigh, light, water, breath. Go. Full routine after the shift at ${routineStart(day)}.</div>${UI.open[key] ? `<button class="link" data-a="exp" data-v="${key}" style="min-height:36px">Hide</button>` : ''}</div>`;
 }
 function evRow(e, sub) {
   return `<div class="ev ${e.locked ? 'locked' : ''}">${e.locked ? LOCK : ''}<div class="grow"><div class="tt">${esc(e.title)}</div><div class="sub">${e.start}${e.end ? '–' + e.end : ''}${e.note ? ' · ' + esc(e.note) : ''}${sub ? ' · ' + sub : ''}</div></div></div>`;
@@ -5229,27 +5229,25 @@ function flexCard(date, day, log) {
   return h + `<button class="btn big" style="margin-top:8px" data-a="begin" data-v="flex">BEGIN FLEX</button></div>`;
 }
 function windCard(date, log) {
-  const dn = WINDDOWN.filter(w => log.checks[w.id]).length, key = 'wind';
-  let h = `<div class="card"><div class="row between"><h2>WIND-DOWN</h2><span class="mono small muted">${dn}/${WINDDOWN.length}</span></div>`;
-  if (!UI.open[key] && dn < WINDDOWN.length) {
-    const nm = D.nowMin(); const next = WINDDOWN.filter(w => !log.checks[w.id]).slice(0, 3);
-    next.forEach(w => { h += itemRow(w, false, 'w:' + w.id); });
-    h += `<button class="link" data-a="exp" data-v="${key}">All ${WINDDOWN.length} items</button>`;
-    void nm;
-  } else { WINDDOWN.forEach(w => { h += itemRow(w, !!log.checks[w.id], 'w:' + w.id); }); if (UI.open[key]) h += `<button class="link" data-a="exp" data-v="${key}">Less</button>`; }
+  const W = windItems(), dn = W.filter(w => log.checks[w.id]).length, key = 'wind';
+  let h = `<div class="card" id="windCard"><div class="row between"><h2>WIND-DOWN</h2><span class="mono small muted">${dn}/${W.length}</span></div>`;
+  if (!UI.open[key] && dn < W.length) {
+    W.filter(w => !log.checks[w.id]).slice(0, 3).forEach(w => { h += itemRow(w, false, 'w:' + w.id); });
+    h += `<button class="link" data-a="exp" data-v="${key}">All ${W.length} items</button>`;
+  } else { W.forEach(w => { h += itemRow(w, !!log.checks[w.id], 'w:' + w.id); }); if (UI.open[key]) h += `<button class="link" data-a="exp" data-v="${key}">Less</button>`; }
   return h + '</div>';
 }
-/* study card slot: off days 08:45; work days right after the after-work routine, or 15 min after the shift if the routine is ≥1 h after it (e.g. a class right after work) */
+/* study card slot: off days 08:45; work days 15 min after the shift (v3.4: the routine is always at wake, before the shift) */
 function studyStart(day) {
   if (!isWork(day)) return '08:45';
-  return hm2m(routineStart(day)) - hm2m(shiftEnd()) >= 60 ? m2hm(hm2m(shiftEnd()) + 15) : m2hm(Math.ceil((hm2m(routineEnd(day)) + 15) / 5) * 5);   // round up to :x0/:x5
+  return m2hm(hm2m(shiftEnd()) + 15);
 }
 /* MIND (12 min) is suggested right before the first study block */
 function mindTime(day) { return m2hm(hm2m(studyStart(day)) - 15); }
 function readingCard(date) {
   const r = (S.reading.log[date]) || null, sk = streaks().read, key = 'read';
   return `<div class="card" id="reading"><div class="row between"><h2 style="margin:0">READ IN BED · 45 MIN</h2>${r && r.min ? `<span class="badge a">${r.min} MIN ✓</span>` : `<span class="mono small muted">STREAK ${sk}</span>`}</div>
-    <div class="mono small muted">22:15–23:00 · phone across the room · lights out 23:00</div>
+    <div class="mono small muted">${readStart()}–${esc(S.settings.bed)} · phone across the room · lights out ${esc(S.settings.bed)}</div>
     <div class="field"><span class="lbl">BOOK</span><input class="inp" data-in="readBook" value="${esc(S.reading.book || '')}" placeholder="title" autocomplete="off"></div>
     <div class="row between"><div class="stepper"><button data-a="readMin" data-v="-5">−</button><span class="val" style="display:grid;place-items:center;width:70px">${r ? r.min : 0}<span class="dim" style="font-size:11px">min</span></span><button data-a="readMin" data-v="5">+</button></div>
     <input class="inp" style="width:96px" data-in="readPages" inputmode="numeric" value="${r && r.pages != null ? r.pages : ''}" placeholder="pages"><button class="btn primary sm" data-a="readLog">${r && r.min ? 'LOGGED' : 'LOG 45'}</button></div>
@@ -5257,13 +5255,13 @@ function readingCard(date) {
 }
 function renderToday() {
   const date = D.today(), day = getDay(date), st = S.settings, log = peekLog(date);
-  const items = morningItems(date), claimed = morningDone(date), aw = isWork(day), postShift = D.nowMin() >= hm2m(shiftEnd());
+  const items = morningItems(date), claimed = morningDone(date), aw = isWork(day);
   const f = fuelRule(day), tmr = getDay(D.add(date, 1)), bedEm = tmr.dayType === 'work';
   const np = nutDoc() ? nutGetPlan(date) : null, pre = np && np.slots ? np.slots.find(x => x.kind === 'pre-gym' && x.fill) : null;
   if (pre) { f.k = 'FUEL · ' + pre.time; f.v = recipeName(pre.fill.recipeId); }
   const sessL = day.session === 'rest' ? 'REST' : day.session.toUpperCase() + (day.dayType === 'off' ? ' TONIGHT' : ' TODAY');
   const meta = `${D.label(date)} · ${day.dayType === 'off' ? 'OFF DAY' : 'WORK ' + hh(shiftStart()) + '–' + hh(shiftEnd())} · ${sessL}`;
-  const title = claimed ? `${SIG}DAY CLAIMED.` : !aw ? `${st.wake} — BEGIN.` : postShift ? `${routineStart(day)} — BEGIN.` : `${st.wake} — MOVE.`;
+  const title = claimed ? `${SIG}DAY CLAIMED.` : `${st.wake} — BEGIN.`;
   const fastL = np && np.fasting && np.fasting.enabled ? (np.fastDay ? ' · FAST DAY' : ' · EAT ' + m2hm(np.win.s) + '–' + m2hm(np.win.e)) : '';
   let h = `<header class="hdr">${SKY}<div class="meta">${meta}${fastL}</div><div class="row"><h1>${title}</h1>${st.themeUrl ? '<button class="btn sm ghost" data-a="theme">▶ THEME</button>' : ''}</div></header>`;
   h += `<div class="rules">
@@ -5276,17 +5274,17 @@ function renderToday() {
   // timeline
   const E = [];
   E.push({ t: routineStart(day), h: routineCard(date, items, log) });
-  if (aw) { E.push({ t: st.wake, h: microCard(date, microItems(date), log) }); E.push({ t: shiftStart(), h: evRow({ title: 'SHIFT', start: shiftStart(), end: shiftEnd(), locked: true }) }); }
+  if (aw) E.push({ t: shiftStart(), h: evRow({ title: 'SHIFT', start: shiftStart(), end: shiftEnd(), locked: true }) });
   day.events.forEach(e => E.push({ t: e.start, h: evRow(e) }));
   if (day.note) E.push({ t: '12:00', h: `<div class="ev"><div class="sub">⚑ ${esc(day.note)}</div></div>` });
   E.push({ t: mindTime(day), h: mindTodayCard(date) });
   E.push({ t: studyStart(day), h: studyCard(date, day) });
   if (np && np.slots) np.slots.forEach(sl => E.push({ t: sl.time, h: mealRowHtml(date, sl, true) }));
   sleepOnDue(date).forEach(x => E.push({ t: '18:00', h: sleepOnCard(x) }));
-  E.push({ t: '22:15', h: readingCard(date) });
+  E.push({ t: readStart(), h: readingCard(date) });
   if (day.session !== 'rest') E.push({ t: day.gymTime, h: gymCard(date, day) });
   if (day.flex) E.push({ t: day.flexTime, h: flexCard(date, day, log) });
-  E.push({ t: st.windDown, h: windCard(date, log) });
+  E.push({ t: windStart(), h: windCard(date, log) });
   E.push({ t: st.bed, h: `<div class="ev locked">${LOCK}<div class="grow"><div class="tt">${bedEm ? 'LIGHTS OUT. WORK TOMORROW.' : 'LIGHTS OUT.'}</div><div class="sub">${st.bed} · wake ${st.wake} · no snooze</div></div></div>` });
   E.forEach((e, i) => { e.i = i; });
   E.sort((a, b) => hm2m(a.t) - hm2m(b.t) || a.i - b.i);
@@ -5573,19 +5571,17 @@ function timelineEntries(date) {
   const day = getDay(date), st = S.settings, L = [];
   L.push({ start: st.wake, title: 'Wake', kind: 'sleep' });
   const sh = st.shortRoutine ? ' (short)' : '', cap = liftSoon(day) ? 'Short holds — lifting soon' : '';
-  if (!isWork(day)) L.push({ start: st.wake, end: routineEnd(day), title: 'Morning routine' + sh, kind: 'routine', note: cap });
-  else {
-    L.push({ start: st.wake, title: 'Micro: water · lights · walk · sighs', kind: 'routine' }); L.push({ start: shiftStart(), end: shiftEnd(), title: 'Shift', kind: 'shift', locked: true });
-    L.push({ start: routineStart(day), end: routineEnd(day), title: 'AFTER-WORK routine' + sh, kind: 'routine', note: cap, main: true });
-  }
+  L.push({ start: routineStart(day), end: routineEnd(day), title: 'Morning routine' + sh, kind: 'routine', note: cap, main: true });
+  L.push({ start: routineEnd(day), end: dressEnd(day), title: 'Dress', kind: 'other' });
+  if (isWork(day)) L.push({ start: shiftStart(), end: shiftEnd(), title: 'Shift', kind: 'shift', locked: true });
   day.events.forEach(e => L.push(Object.assign({ ev: true }, e)));
   L.push({ start: mindTime(day), end: m2hm(hm2m(mindTime(day)) + 12), title: 'MIND · 12 min', kind: 'other' });
   L.push({ start: studyStart(day), title: 'Deep study blocks · 50/10', kind: 'study' });
   if (nutDoc()) { const np = nutGetPlan(date); (np.slots || []).forEach(sl => L.push({ start: sl.time, title: (sl.kind || '').toUpperCase() + ' · ' + (sl.logged && sl.logged.recipeId ? recipeName(sl.logged.recipeId) + ' ✓' : sl.logged ? 'skipped' : sl.fill ? recipeName(sl.fill.recipeId) : sl.missing ? 'missing ' + sl.missing.missing.join(', ') : '—'), kind: 'meal', note: isExample() ? 'EXAMPLE DATA' : '' })); }
   if (day.session !== 'rest') L.push({ start: day.gymTime, title: 'Gym — ' + day.session.toUpperCase(), kind: 'gym', note: fuelRule(day).v });
   if (day.flex) L.push({ start: day.flexTime, end: m2hm(hm2m(day.flexTime) + 25), title: 'Deep flexibility 25 min', kind: 'other' });
-  L.push({ start: st.windDown, title: 'Wind-down', kind: 'sleep' });
-  L.push({ start: '22:15', end: st.bed, title: 'Read in bed (45 min)', kind: 'sleep' });
+  L.push({ start: windStart(), title: 'Wind-down', kind: 'sleep' });
+  L.push({ start: readStart(), end: st.bed, title: 'Read in bed (45 min)', kind: 'sleep' });
   L.push({ start: st.bed, title: 'Lights out', kind: 'sleep', locked: true });
   return L.map((x, i) => Object.assign({ i }, x)).sort((a, b) => hm2m(a.start) - hm2m(b.start) || a.i - b.i);
 }
@@ -5643,7 +5639,6 @@ function editDayHtml() {
   let h = `<div class="grab"></div><h2>EDIT · ${D.label(d)}</h2>
   <div class="set-row"><span class="k">Day type</span><div class="seg"><button class="${day.dayType === 'off' ? 'on' : ''}" data-a="dayType" data-v="off">OFF</button><button class="${day.dayType === 'work' ? 'on' : ''}" data-a="dayType" data-v="work">WORK</button></div></div>
   <div class="set-row"><span class="k">Session</span><div class="seg">${['upper', 'lower', 'rest'].map(s => `<button class="${day.session === s ? 'on' : ''}" data-a="daySess" data-v="${s}">${s.toUpperCase()}</button>`).join('')}</div></div>
-  ${day.dayType === 'work' ? `<div class="set-row"><span class="k">Routine time<small>Full 60-min routine after the shift (ends ${shiftEnd()})</small></span><input type="time" class="inp" data-in="routineTime" value="${day.routineTime}"></div>` : ''}
   <div class="set-row"><span class="k">Gym time<small>Fuel rule: ≤14:00 coffee OK, else OJ + dark chocolate</small></span><input type="time" class="inp" data-in="gymTime" value="${day.gymTime}"></div>
   <div class="set-row"><span class="k">Deep flexibility 25 min</span>${sw(day.flex, 'dayFlex')}</div>
   ${day.flex ? `<div class="set-row"><span class="k">Flex time</span><input type="time" class="inp" data-in="flexTime" value="${day.flexTime}"></div>` : ''}
@@ -5673,12 +5668,11 @@ function renderSettings() {
     <div class="set-row"><span class="k">Plates lb</span><span class="mono small muted">${st.platesLb.join(' · ')}</span></div></div>`;
   h += `<div class="card"><h2>ROUTINE</h2>
     <div class="set-row"><span class="k">Balance phase<small>Phase 2 after buying ball + wobble board (≥2 wk of Phase 1)</small></span><div class="seg"><button class="${st.balancePhase === 1 ? 'on' : ''}" data-a="phase" data-v="1">1</button><button class="${st.balancePhase === 2 ? 'on' : ''}" data-a="phase" data-v="2">2</button></div></div>
-    <div class="set-row"><span class="k">Short routine (35 min)<small>Blocks 0 + 1 (15 min) + 3 + 5</small></span>${sw(st.shortRoutine, 'short')}</div>
+    <div class="set-row"><span class="k">Short routine (20 min)<small>Prime + wake-up flow + balance core + 3 mobility moves + 1 journal line + quick shower</small></span>${sw(st.shortRoutine, 'short')}</div>
     <div class="set-row"><span class="k">Theme link<small>Spotify / TikTok sound / IG audio — "▶ THEME" button</small></span></div>
     <input class="inp" style="width:100%" data-in="theme" value="${esc(st.themeUrl)}" placeholder="https://…" inputmode="url">
     <div class="set-row" style="margin-top:6px"><span class="k">Default day type (days not in your plan)<small>Tap a weekday to flip OFF/WORK</small></span></div>
     <div class="row gap6 wrap">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="chip ${st.weekdayDefault[d] === 'work' ? 'on' : ''}" data-a="wkday" data-v="${d}">${DOW[d]} ${st.weekdayDefault[d] === 'work' ? 'W' : 'OFF'}</button>`).join('')}</div>
-    <div class="set-row" style="margin-top:6px"><span class="k">Work-day routine time<small>Full 60-min routine after the shift (ends ${shiftEnd()}) · per day in Plan → Edit</small></span><input type="time" class="inp" data-in="workRt" value="${st.workRoutineTime}"></div>
     <div class="set-row" style="margin-top:6px"><span class="k">Shift<small>Start – end on work days</small></span><span class="row gap6"><input type="time" class="inp" data-in="shiftS" value="${esc(shiftStart())}"><input type="time" class="inp" data-in="shiftE" value="${esc(shiftEnd())}"></span></div>
     <div class="set-row" style="margin-top:6px"><span class="k">Default gym time (generated days)</span><input type="time" class="inp" data-in="defGym" value="${st.defaultGymTime}"></div>
     <div class="set-row" style="margin-top:6px"><span class="k">Gym time by weekday<small>Blank = default. Used for new days; APPLY re-times planned future days you haven't edited</small></span></div>
@@ -5722,8 +5716,8 @@ function renderDock() {
   } else if (UI.tab === 'today' && !S.runtime.run) {
     const d = D.today(), day = getDay(d);
     const nm = D.nowMin();
-    if (!isWork(day) && !morningDone(d) && nm < 12 * 60) h += `<button class="btn primary big" data-a="begin" data-v="morning">${S.settings.wake} — BEGIN.</button>`;
-    else if (isWork(day) && !morningDone(d) && nm >= hm2m(shiftEnd()) && nm < hm2m(S.settings.windDown)) h += `<button class="btn primary big" data-a="begin" data-v="morning">${routineStart(day)} — BEGIN.</button>`;
+    if (!morningDone(d) && nm < 12 * 60) h += `<button class="btn primary big" data-a="begin" data-v="morning">${S.settings.wake} — BEGIN.</button>`;
+    void day;
   }
   dock.innerHTML = h;
 }
@@ -5731,8 +5725,7 @@ function renderDock() {
 /* ----- ROUTINE RUNNER ----- */
 function runList(key, date) {
   if (key === 'flex') return FLEX.map(f => Object.assign({ blk: 'DEEP FLEXIBILITY', b: 'F' }, f));
-  if (key === 'micro') return microItems(date).map(i => Object.assign({ blk: 'WORK MORNING' }, i));
-  return morningItems(date).map(i => Object.assign({ blk: 'BLOCK ' + i.b + ' · ' + blockName(i.b, date) }, i));
+  return morningItems(date).filter(i => !i.untimed).map(i => Object.assign({ blk: 'BLOCK ' + i.b + ' · ' + blockName(i.b, date) }, i));
 }
 function renderRun() {
   const el = $('#run'), r = S.runtime.run;
@@ -5747,9 +5740,10 @@ function renderRun() {
     <div class="cd ${it.secs ? (left > 0 ? 'pulse' : 'zero') : 'zero'}" data-tick="run">${it.secs ? fmtClock(left) : 'GO.'}</div>
     ${it.cues ? `<ul>${it.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
     ${it.weigh ? weighField(r.date, true) : ''}
+    ${r.key === 'morning' ? baselineField(r.date, it) : ''}
     ${it.cold && coldGuard() != null ? `<div class="warn">Lifted ${U.n(coldGuard())} h ago — skip cold.</div>` : ''}
     ${it.capCue ? `<div class="warn" style="color:var(--accent)">⚡ ${esc(it.capCue)} · ≤${it.holdCap} s</div>` : ''}
-    <div class="nx">${nx ? 'NEXT · ' + esc(nx.text) : 'LAST ITEM.'}</div></div>
+    <div class="nx">${nx ? 'NEXT · ' + esc(nx.text) : r.key === 'morning' ? 'LAST ITEM. Then dress ' + routineEnd(getDay(r.date)) + '–' + dressEnd(getDay(r.date)) + '.' : 'LAST ITEM.'}</div></div>
     <div class="ctrl"><button class="btn" data-a="runBack">BACK</button>${it.secs ? `<button class="btn" data-a="runPause">${r.endsAt ? 'PAUSE' : 'GO'}</button>` : '<span></span>'}<button class="btn primary" data-a="runNext">${nx ? 'NEXT ›' : 'DONE.'}</button></div>
     ${S.settings.themeUrl ? '<button class="link" data-a="theme" style="justify-content:center">▶ PLAY THE THEME</button>' : ''}`;
 }
@@ -6032,7 +6026,6 @@ const ACT = {
   armsLower() { S.settings.moveArmsToLower = !S.settings.moveArmsToLower; Store.save(); render(); },
   haptic() { S.settings.haptic = !S.settings.haptic; Store.save(); render(); },
   applyGymDow() { const n = applyGymDow(); Store.save(); render(); toast('UPDATED ' + n + ' DAY' + (n === 1 ? '' : 'S')); },
-  tripMode(t) { const lg = dayLog(t.dataset.d); lg.tripMode = t.dataset.v === 'bike' ? 'bike' : 'walk'; Store.save(); render(); },
   baseSquat(t) { const lg = dayLog(t.dataset.d), v = t.dataset.v === '1'; if (lg.deepSquatHeelsDown === v) delete lg.deepSquatHeelsDown; else lg.deepSquatHeelsDown = v; Store.save(); render(); },
   wkday(t) { const d = t.dataset.v; S.settings.weekdayDefault[d] = S.settings.weekdayDefault[d] === 'work' ? 'off' : 'work'; Store.save(); render(); },
   export() { exportData(); },
@@ -6045,7 +6038,7 @@ const ACT = {
   closeSheet() { closeSheet(); },
   /* reading */
   readMin(t) { const d = today(), r = S.reading.log[d] || { min: 0, book: S.reading.book || '' }; r.min = Math.max(0, Math.min(240, (r.min || 0) + (+t.dataset.v))); r.at = iso(); S.reading.log[d] = r; if (!r.min && r.pages == null) delete S.reading.log[d]; Store.save(); render(); },
-  readLog() { const d = today(), r = S.reading.log[d] || {}; if (!r.min) { S.reading.log[d] = Object.assign(r, { min: 45, book: S.reading.book || '', at: iso() }); dayLog(d).checks.wd_read = iso(); haptic(); Store.save(); toast('LOGGED. LIGHTS OUT 23:00.'); } render(); },
+  readLog() { const d = today(), r = S.reading.log[d] || {}; if (!r.min) { S.reading.log[d] = Object.assign(r, { min: 45, book: S.reading.book || '', at: iso() }); dayLog(d).checks.wd_read = iso(); haptic(); Store.save(); toast('LOGGED. LIGHTS OUT ' + S.settings.bed + '.'); } render(); },
   /* chats */
   chatEdit(t) { UI.sheet = 'chat'; openSheet(chatSheet(t.dataset.v || '')); },
   chatSave(t) { const id = t.dataset.v, name = ($('#chN').value || '').trim(); if (!name) { toast('NAME?'); return; }
@@ -6077,14 +6070,11 @@ const INPUTS = {
   incr(t) { const v = parseFloat(t.value); if (v > 0) S.settings.incrementOverrideKg[t.dataset.v] = v; else delete S.settings.incrementOverrideKg[t.dataset.v]; Store.save(); },
   gymTime(t) { if (t.value) { const d = materialize(UI.planDate); d.gymTime = t.value; d.gymTimeEdited = true; Store.save(); } },
   flexTime(t) { if (t.value) { materialize(UI.planDate).flexTime = t.value; Store.save(); } },
-  routineTime(t) { if (t.value) { materialize(UI.planDate).routineTime = t.value; Store.save(); if (UI.sheet === 'editDay') openSheet(editDayHtml()); } },
-  workRt(t) { if (t.value) { S.settings.workRoutineTime = t.value; Store.save(); } },
   bar(t) { const v = parseFloat(t.value); if (v >= 0) { S.settings.barKg[t.dataset.v] = v; Store.save(); } },
   theme(t) { S.settings.themeUrl = t.value.trim(); Store.save(); },
   shiftS(t) { if (HM_RE.test(t.value)) { S.settings.shiftStart = t.value; Store.save(); } },
   shiftE(t) { if (HM_RE.test(t.value)) { S.settings.shiftEnd = t.value; Store.save(); } },
   gymDow(t) { const v = t.value || ''; if (v === '' || HM_RE.test(v)) { S.settings.gymByDow = Object.assign({ 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, S.settings.gymByDow); S.settings.gymByDow[t.dataset.v] = v; Store.save(); } },
-  tripMin(t) { const v = parseInt(t.value, 10), lg = dayLog(t.dataset.d); if (isNaN(v)) delete lg.tripMin; else lg.tripMin = Math.max(0, Math.min(120, v)); Store.save(); },
   baseline(t) { const k = t.dataset.v; if (!['eyesClosedHoldL', 'eyesClosedHoldR'].includes(k)) return; const v = parseInt(t.value, 10), lg = dayLog(t.dataset.d); if (isNaN(v)) delete lg[k]; else lg[k] = Math.max(0, Math.min(30, v)); Store.save(); },
   defGym(t) { if (t.value) { S.settings.defaultGymTime = t.value; Store.save(); } },
   fifth(t) { S.settings.fifthLowerSlot = t.value || null; Store.save(); },
@@ -6199,7 +6189,7 @@ function testDays() {
 }
 function testState() {
   const st = defaultState();
-  Object.assign(st.settings, { wake: '07:15', workRoutineTime: '12:15', shiftStart: '07:30', shiftEnd: '11:45', examWeek: true, examWeekUntil: '2099-12-31' });
+  Object.assign(st.settings, { wake: '07:15', workRoutineTime: '12:15', shiftStart: '07:30', shiftEnd: '11:45', examWeek: true, examWeekUntil: '2099-12-31', routineV34From: '2000-01-01' });
   st.schedule = { days: testDays(), anchor: { date: '2030-01-04', session: 'upper' } };
   return st;
 }
@@ -6213,20 +6203,22 @@ function runSelfTests(show) {
     S = testState(); A = null; S.settings.rdlUndulation = false;
     let d = getDay('2030-01-04'), it = morningItems('2030-01-04');
     ok('T1 D1 = OFF DAY · UPPER', d.dayType === 'off' && d.session === 'upper');
-    ok('T1 full routine, Upper Block 4, no dead hang, wall slides', it.length >= 20 && it.some(i => i.id === 'b4u_wall') && !it.some(i => i.sess === 'lower') && !it.some(i => /dead hang/i.test(i.text)), it.length + ' items');
-    ok('T1 cold shower finish at end of Block 5', it[it.length - 1].id === 'b5_cold');
+    ok('T1 full routine (24 items), Upper Block 4 = bear crawl first + Upper split, no dead hang, wall slides', it.length === 24 && it.filter(i => i.b === 4).map(i => i.id).join() === 'b4_bearcrawl,b4u_cars,b4u_books,b4u_wall,b4u_stretch' && !it.some(i => i.sess === 'lower') && !it.some(i => /dead hang/i.test(i.text)), it.length + ' items');
+    ok('T1 cold shower finish = last item, Block 6', it[it.length - 1].id === 'b6_cold' && it[it.length - 1].b === 6 && it[it.length - 1].cold);
     ok('T1 fuel = OJ + dark chocolate (gym 16:00)', /OJ/.test(fuelRule(d).v) && d.gymTime === '16:00');
     d = getDay('2030-01-05'); it = morningItems('2030-01-05');
-    // v3.1: routine right after the shift = trip-home variant (56 min: Block 0 at work 3 + trip home 20) → ends 13:11
-    ok('T2 D2 = WORK · LOWER: FULL routine after the shift (12:15–13:11 trip home) + 5-item micro before it (weigh-in first)', d.dayType === 'work' && d.session === 'lower' && it.length >= 20 && it.some(i => i.b === 5) && routineStart(d) === '12:15' && routineEnd(d) === '13:11' && microItems('2030-01-05').length === 5, it.length + ' items · ' + routineStart(d));
+    // v3.4: the work day runs the SAME routine at wake (07:15–08:00), weigh-in first thing in Block 0; no micro checklist
+    ok('T2 D2 = WORK · LOWER: same full routine at wake (07:15–08:00 · 45 min), weigh-in in Block 0, no micro / w_ items', d.dayType === 'work' && d.session === 'lower' && it.length === 24 && it.some(i => i.b === 6) && routineStart(d) === '07:15' && routineEnd(d) === '08:00' && it.find(i => i.weigh).id === 'b0_weigh' && !it.some(i => /^w_|^b1t_/.test(i.id)) && typeof microItems === 'undefined', it.length + ' items · ' + routineStart(d));
     ok('T2 work-day mobility keyed to the day session (Lower variant, no Upper items)', it.some(i => i.id === 'b4l_hips') && !it.some(i => i.sess === 'upper'));
-    ok('T2 gym 14:00 soon after routine → Block 4 short holds only', liftSoon(d) && it.filter(i => i.b === 4).some(i => i.holdCap === 30) && !it.some(i => /45–60 s/.test(i.dur || '')), it.filter(i => i.b === 4).map(i => i.dur).join(' | '));
-    ok('T2 after-work copy (no "tonight"/"this morning")', !it.some(i => /tonight|this morning/i.test(i.text + ' ' + (i.why || '') + ' ' + (i.cues || []).join(' '))));
+    const dCap = Object.assign({}, d, { gymTime: '09:30' }); S.schedule.days['2030-01-05'].gymTime = '09:30'; const itCap = morningItems('2030-01-05'); S.schedule.days['2030-01-05'].gymTime = '14:00';
+    ok('T2 gym 09:30 (≤2 h after the 08:00 end) → Block 4 short holds only; gym 14:00 → full holds', liftSoon(dCap) && itCap.filter(i => i.b === 4).some(i => i.holdCap === 30) && !itCap.some(i => /45–60 s/.test(i.dur || '')) && !liftSoon(d) && it.some(i => i.id === 'b4l_pec' && !i.holdCap), itCap.filter(i => i.b === 4).map(i => i.dur).join(' | '));
+    ok('T2 copy is day-neutral on every day (no "tonight"/"this morning")', ['2030-01-04', '2030-01-05', '2030-01-13'].every(k => !morningItems(k).some(i => /tonight|this morning/i.test(i.text + ' ' + (i.why || '') + ' ' + (i.cues || []).join(' ')))));
     ok('T2 D4 gym 18:10 → full holds (not lifting soon)', !liftSoon(getDay('2030-01-07')) && morningItems('2030-01-07').some(i => i.id === 'b4l_pec' && !i.holdCap));
-    ok('T2 study blocks after the routine (+MIND 13:15, study 13:30); locked class day → routine 15:00, study 12:00', studyStart(d) === '13:30' && mindTime(d) === '13:15' && getDay('2030-01-08').routineTime === '15:00' && studyStart(getDay('2030-01-08')) === '12:00', studyStart(d) + ' / ' + mindTime(d));
-    ok('T2 default routine time 12:15 in Settings; generated work day uses it', S.settings.workRoutineTime === '12:15' && (() => { S.settings.weekdayDefault[1] = 'work'; const g = getDay('2030-01-14'); S.settings.weekdayDefault[1] = 'off'; return g.routineTime === '12:15'; })());
+    ok('T2 study blocks 15 min after the shift (MIND 11:45, study 12:00); old routineTime 15:00 on the locked class day is inert (routine 07:15, study 12:00)', studyStart(d) === '12:00' && mindTime(d) === '11:45' && getDay('2030-01-08').routineTime === '15:00' && routineStart(getDay('2030-01-08')) === '07:15' && studyStart(getDay('2030-01-08')) === '12:00', studyStart(d) + ' / ' + mindTime(d));
+    ok('T2 work-day routine time setting kept readable (12:15) but a generated work day gets no routineTime and starts at wake', S.settings.workRoutineTime === '12:15' && (() => { S.settings.weekdayDefault[1] = 'work'; const g = getDay('2030-01-14'); S.settings.weekdayDefault[1] = 'off'; return g.dayType === 'work' && g.routineTime === undefined && routineStart(g) === S.settings.wake; })());
     ok('T2 bed emphasized (work tomorrow)', getDay('2030-01-06').dayType === 'work');
-    ok('T2b D4 micro has pre-presentation sighs', microItems('2030-01-07').some(i => i.present));
+    const pr = morningItems('2030-01-07').find(i => i.id === 'b5_present');
+    ok('T2b D4 (locked PRESENTATION) has the untimed pre-presentation sighs b5_present, outside the 45 min and the runner; other days none', pr && pr.untimed && /Before the presentation: 3 min cyclic sighing/.test(pr.text) && !runList('morning', '2030-01-07').some(i => i.id === 'b5_present') && !morningItems('2030-01-05').some(i => i.id === 'b5_present') && blockTimes('2030-01-07').slice(-1)[0].e === '08:00');
     d = getDay('2030-01-13'); it = morningItems('2030-01-13');
     ok('T3 D10 deep flex 20:30 + Lower Block 4', d.flex && d.flexTime === '20:30' && it.some(i => i.id === 'b4l_pec') && !it.some(i => i.sess === 'upper'));
     ok('T3 Lower SL-RDL text "1 × 5/leg, easy"', /1 × 5\/leg, easy/.test(it.find(i => i.id === 'b3_slrdl').text));
@@ -6234,8 +6226,8 @@ function runSelfTests(show) {
     const SEED = { '2030-01-04': ['off', 'upper'], '2030-01-05': ['work', 'lower'], '2030-01-06': ['work', 'upper'], '2030-01-07': ['work', 'lower'], '2030-01-08': ['work', 'upper'], '2030-01-09': ['off', 'lower'], '2030-01-10': ['off', 'upper'], '2030-01-11': ['off', 'lower'], '2030-01-12': ['off', 'upper'], '2030-01-13': ['off', 'lower'] };
     const bad = Object.keys(SEED).filter(k => { const g = getDay(k); return g.dayType !== SEED[k][0] || g.session !== SEED[k][1]; });
     ok('Test schedule D1–D10: day types, strict U/L alternation', !bad.length, bad.join(','));
-    const wk = Object.keys(SEED).filter(k => SEED[k][0] === 'work'), noFull = wk.filter(k => !(morningItems(k).length >= 20 && hm2m(routineStart(getDay(k))) >= hm2m(shiftEnd())));
-    ok('Test schedule: work days HAVE the full routine, after the shift', !noFull.length, wk.map(k => k.slice(5) + ' ' + routineStart(getDay(k))).join(', '));
+    const wk = Object.keys(SEED).filter(k => SEED[k][0] === 'work'), sig = k => morningItems(k).filter(i => !i.untimed).map(i => i.id).join(), noFull = wk.filter(k => !(morningItems(k).filter(i => !i.untimed).length === 24 && routineStart(getDay(k)) === S.settings.wake && sig(k) === sig(SEED[k][1] === 'lower' ? '2030-01-09' : '2030-01-10')));
+    ok('Test schedule: work days have the SAME full routine as off days, at wake, before the shift', !noFull.length, wk.map(k => k.slice(5) + ' ' + routineStart(getDay(k))).join(', '));
     ok('Test schedule: D4 + D6 Lower ~18:10; D6 three Class/Study slots', getDay('2030-01-07').gymTime === '18:10' && getDay('2030-01-09').gymTime === '18:10' && getDay('2030-01-09').events.length === 3);
     ok('Test schedule: locked class D5 13:20 + D7 10:40; presentation D4 16:10 locked', getDay('2030-01-08').events.some(e => /LOCKED CLASS/.test(e.title) && e.start === '13:20' && e.locked) && getDay('2030-01-10').events.some(e => /LOCKED CLASS/.test(e.title) && e.start === '10:40' && e.locked) && getDay('2030-01-07').events.some(e => /PRESENTATION/.test(e.title) && e.start === '16:10' && e.locked));
     ok('Fuel D9 gym 14:00 → Coffee OK',fuelRule(getDay('2030-01-12')).coffee === true);
@@ -6305,6 +6297,7 @@ function runSelfTests(show) {
     selfTestsV31(ok);
     selfTestsV32(ok);
     selfTestsV33(ok);
+    selfTestsV34(ok);
   } catch (err) { ok('runner exception', false, String(err && err.stack || err)); }
   S = saveS; A = saveA; UI.open = JSON.parse(saveUI); Store.disabled = false; if (!A) Wake.rel();
   window.__LVLUP_TEST__ = R;
@@ -6319,8 +6312,8 @@ function runSelfTests(show) {
 function selfTestsV2(ok) {
   // --- reading
   S = testState();
-  const rd = WINDDOWN.find(w => w.id === 'wd_read'), lo = WINDDOWN.find(w => w.id === 'wd_out');
-  ok('R1 22:15 Read in bed (45 min) replaces the analog wind-down; lights out 23:00', rd && rd.t === '22:15' && /Read in bed \(45 min\)/.test(rd.text) && !WINDDOWN.some(w => w.id === 'wd_analog') && lo.t === '23:00' && WINDDOWN.find(w => w.id === 'wd_phone').t === '22:15');
+  const WI = windItems(), rd = WI.find(w => w.id === 'wd_read'), lo = WI.find(w => w.id === 'wd_out');
+  ok('R1 22:15 Read in bed (45 min) replaces the analog wind-down; lights out 23:00 (bed 23:00, times derived from settings.bed)', rd && rd.t === '22:15' && rd.dur === '22:15–23:00' && /Read in bed \(45 min\)/.test(rd.text) && !WINDDOWN.some(w => w.id === 'wd_analog') && lo.t === '23:00' && lo.text === 'Lights out 23:00' && WI.find(w => w.id === 'wd_phone').t === '22:15' && WINDDOWN.find(w => w.id === 'wd_read').rel === -45 && !WINDDOWN.some(w => w.id !== 'wd_caff' && w.t));
   S.createdDate = '2029-12-28'; S.reading.book = 'Meditations';
   ['2030-01-03', '2030-01-02'].forEach(d => { S.reading.log[d] = { min: 45, book: 'Meditations' }; });
   ok('R2 reading streak counts consecutive days (today pending)', streaks().read === (D.today() === '2030-01-03' ? 2 : streaks().read), 'streak ' + streaks().read);
@@ -6573,23 +6566,26 @@ function selfTestsV31(ok) {
   S.schedule.days['2030-01-11'].gymTimeEdited = true; const before11 = getDay('2030-01-11').gymTime;
   const nG = applyGymDow();
   ok('G1 gym by weekday: generated Mondays use it; planned future days re-timed unless hand-edited', getDay('2030-01-14').gymTime === '07:30' && getDay('2030-01-15').gymTime === S.settings.defaultGymTime && getDay('2030-01-04').gymTime === '09:00' && getDay('2030-01-11').gymTime === before11 && nG === 2, 'n=' + nG);
-  // 6. trip home
+  // 6. v3.4: trip home retired — work days run the same morning routine at wake (old routineTime / tripMode / baselineDates inert)
   S = testState();
   const put = (date, extra) => { S.schedule.days[date] = Object.assign({ date, dayType: 'work', session: 'upper', gymTime: '18:00', events: [] }, extra); };
-  put('2030-02-04', { routineTime: '12:00' }); put('2030-02-05', { routineTime: '16:00', gymTime: '14:30' });
+  put('2030-02-04', { routineTime: '12:00' }); put('2030-02-05', { routineTime: '16:00', gymTime: '06:30' });
   const tw = morningItems('2030-02-04'), tl = morningItems('2030-02-05'), off = morningItems('2030-01-04');
-  ok('TR1 routine ≤30 min after the shift = trip home: Block 0 water + change clothes, no layers/coffee; trip + post stands; 56 min', tripHome(getDay('2030-02-04')) && routineMins(getDay('2030-02-04')) === 56 && tw.filter(i => i.b === 0).length === 1 && /change clothes/.test(tw.find(i => i.id === 'b0_water').text) && !tw.some(i => ['b0_up', 'b0_caff', 'b0_layers', 'b1_walk', 'b1_goata', 'b1_sl'].includes(i.id)) && tw.some(i => i.id === 'b1t_trip') && tw.some(i => i.id === 'b1t_sl'));
-  ok('TR1c gym before the routine (14:30 → routine 16:00): gymFirst, cold finish flagged to skip, "after the gym" copy', gymFirst(getDay('2030-02-05')) && !gymFirst(getDay('2030-02-04')) && (() => { const h = routineCard('2030-02-05', tl, peekLog('2030-02-05')); return /after the gym today/.test(h) && /skip the cold finish today/.test(h) && /OUTDOOR LIGHT/.test(h); })());
-  ok('TR1b work day with a later routine (16:00, gym 14:30 first) = normal walk, 60 min, not liftSoon; off day unchanged', !tripHome(getDay('2030-02-05')) && tl.some(i => i.id === 'b1_walk') && !tl.some(i => i.only === 'trip') && routineMins(getDay('2030-02-05')) === 60 && !liftSoon(getDay('2030-02-05')) && /Home from the shift/.test(tl.find(i => i.id === 'b0_up').text)
-    && off.some(i => i.id === 'b1_walk') && off.some(i => i.id === 'b0_layers') && !off.some(i => i.only === 'trip') && routineMins(getDay('2030-01-04')) === 60);
-  dayLog('2030-02-04').tripMode = 'bike'; const tb = morningItems('2030-02-04').find(i => i.id === 'b1t_trip'); delete dayLog('2030-02-04').tripMode;
-  ok('TR2 walk/bike toggle swaps the trip text, same item id', /^Walk home/.test(tw.find(i => i.id === 'b1t_trip').text) && /^Bike home/.test(tb.text) && tb.id === 'b1t_trip');
-  S.settings.shortRoutine = true; const sh35 = routineMins(getDay('2030-02-04')); S.settings.shortRoutine = false;
-  ok('TR3 trip blocks 3 + 20 (sum 56, short 35); awNote loop + bike safety; cold cue only on trip days', sum(BLOCKS.map(b => b.awMins || b.mins)) === 56 && sh35 === 35 && /add a loop/.test(BLOCKS[1].awNote) && /winter tires/.test(BLOCKS[1].awNote) && /−28/.test(BLOCKS[1].note)
-    && /windchill was below −20/.test(tw.find(i => i.id === 'b5_cold').cues.join()) && !/windchill was below −20/.test(tl.find(i => i.id === 'b5_cold').cues.join()));
-  const rcT = routineCard('2030-02-04', tw, peekLog('2030-02-04')), rcL = routineCard('2030-02-05', tl, peekLog('2030-02-05'));
-  S.settings.baselineDates = ['2030-02-04']; const rcB = routineCard('2030-02-04', tw, peekLog('2030-02-04'));
-  ok('TR4 routine card: trip day has WALK/BIKE + minutes field + "TRIP HOME = OUTDOOR LIGHT"; baseline inputs only on baseline dates', /data-a="tripMode"/.test(rcT) && /data-in="tripMin"/.test(rcT) && /TRIP HOME = OUTDOOR LIGHT · 20 MIN/.test(rcT) && /BLOCK 0 · RESET & PRIME · 3 MIN/.test(rcT) && !/data-a="tripMode"/.test(rcL) && !/data-in="baseline"/.test(rcT) && /data-v="eyesClosedHoldL"/.test(rcB) && /data-a="baseSquat"/.test(rcB));
+  const RETIRED = ['b0_up', 'b0_caff', 'b0_layers', 'b1_walk', 'b1_goata', 'b1_sl', 'b1t_trip', 'b1t_sl', 'b2_toes', 'b2_squat', 'b2_crawl', 'b5_done', 'b5_cold'];
+  ok('TR1 work day with routineTime 12:00 (old trip-home day) = same routine at wake: Block 0 lights → weigh → water, no retired/trip ids; 45 min', routineStart(getDay('2030-02-04')) === '07:15' && routineMins(getDay('2030-02-04')) === 45 && tw.filter(i => i.b === 0).map(i => i.id).join() === 'b0_lights,b0_weigh,b0_water' && !tw.some(i => RETIRED.includes(i.id) || /change clothes/.test(i.text)) && typeof tripHome === 'undefined');
+  ok('TR1c gym before wake (06:30 → routine 07:15): gymFirst, cold finish flagged to skip; a 07:15+ gym is never gymFirst', gymFirst(getDay('2030-02-05')) && !gymFirst(getDay('2030-02-04')) && (() => { const h = routineCard('2030-02-05', tl, peekLog('2030-02-05')); return /skip the cold finish today/.test(h) && /WAKE-UP FLOW/.test(h) && !/after the gym today/.test(h); })());
+  ok('TR1b work day (old routineTime 16:00) = off-day item list exactly, 45 min, not liftSoon at 18:00; off day 45 min', tw.map(i => i.id).join() === morningItems('2030-01-10').map(i => i.id).join() && !liftSoon(getDay('2030-02-04')) && routineMins(getDay('2030-01-04')) === 45
+    && off.some(i => i.id === 'b1_hops') && !off.some(i => RETIRED.includes(i.id)) && !MORNING.some(i => i.aw || i.trip || i.textByMode || i.offOnly));
+  dayLog('2030-02-04').tripMode = 'bike'; const tb = morningItems('2030-02-04'); delete dayLog('2030-02-04').tripMode;
+  ok('TR2 a stored daylog.tripMode changes nothing (no walk/bike text, same ids)', tb.map(i => i.id + i.text).join() === tw.map(i => i.id + i.text).join() && !tb.some(i => /^Walk home|^Bike home/.test(i.text)));
+  S.settings.shortRoutine = true; const sh20 = routineMins(getDay('2030-02-04')); S.settings.shortRoutine = false;
+  ok('TR3 blocks 0–6 = 4+5+5+12+8+5+6 (sum 45, short 3+5+0+5+2+1+4 = 20); no trip/windchill notes', BLOCKS.map(b => b.mins).join() === '4,5,5,12,8,5,6' && sum(BLOCKS.map(b => b.mins)) === 45 && sum(BLOCKS.map(b => b.shortMins || 0)) === 20 && sh20 === 20 && !BLOCKS.some(b => b.awMins || b.awNote || /−28/.test(b.note || ''))
+    && !/windchill/.test(tw.find(i => i.id === 'b6_cold').cues.join()));
+  const rcT = routineCard('2030-02-04', tw, peekLog('2030-02-04'));
+  S.settings.baselineDates = ['2030-02-04']; const rcD = routineCard('2030-02-04', tw, peekLog('2030-02-04'));
+  S.settings.baselineStart = '2030-02-04'; const rcB = routineCard('2030-02-04', tw, peekLog('2030-02-04'));
+  ok('TR4 routine card: no WALK/BIKE / minutes field, block clock times (BLOCK 0 · PRIME · 07:15–07:19), DRESS 08:00–08:10; old baselineDates ignored; baselineStart → inputs under b1_squat + b3_ec', !/data-a="tripMode"/.test(rcT) && !/data-in="tripMin"/.test(rcT) && /BLOCK 0 · PRIME · 07:15–07:19/.test(rcT) && /BLOCK 6 · SHOWER · 07:54–08:00/.test(rcT) && /DRESS 08:00–08:10/.test(rcT) && !/data-in="baseline"/.test(rcT) && !/data-in="baseline"/.test(rcD)
+    && /data-id="b1_squat"[\s\S]*?data-a="baseSquat"[\s\S]*?data-id="b1_seiza"/.test(rcB) && /data-id="b3_ec"[\s\S]*?data-v="eyesClosedHoldL"[\s\S]*?data-id="b3_clock"/.test(rcB));
   // 7. patches
   S = testState();
   const pd = ps => ({ schemaVersion: 1, updatedAt: '2030-01-01T00:00:00Z', patches: ps });
@@ -6601,9 +6597,9 @@ function selfTestsV31(ok) {
   S.schedule.days['2030-01-07'].gymTimeEdited = true;
   const n3 = applyPatches(pd([{ id: 'p3', ops: [{ op: 'setDay', date: '2030-01-07', field: 'gymTime', value: '19:00', ifEquals: '18:10' }, { op: 'setDay', date: '2030-01-07', field: 'routineTime', value: '12:30', ifEquals: '12:15' }] }]));
   ok('P3 hand-edited gym time skipped (routineTime op on the same day still applies)', n3 === 1 && getDay('2030-01-07').gymTime === '18:10' && getDay('2030-01-07').routineTime === '12:30');
-  const n4 = applyPatches(pd([{ id: 'p4', ops: [{ op: 'setSetting', key: 'shiftStart', value: '25:00' }, { op: 'setSetting', key: 'wake', value: '05:00' }, { op: 'nuke' }, { op: 'setSetting', key: 'shiftEnd', value: '12:30', ifEquals: '11:45' },
+  const n4 = applyPatches(pd([{ id: 'p4', ops: [{ op: 'setSetting', key: 'shiftStart', value: '25:00' }, { op: 'setSetting', key: 'wake', value: '5am' }, { op: 'setSetting', key: 'windDown', value: '20:00' }, { op: 'nuke' }, { op: 'setSetting', key: 'shiftEnd', value: '12:30', ifEquals: '11:45' },
     { op: 'setSetting', key: 'gymByDow', value: { 2: '17:00' } }, { op: 'setSetting', key: 'baselineDates', value: ['2030-01-04', 'bad'] }, { op: 'setSetting', key: 'defaultGymTime', value: '10:00', ifEquals: '99:99' }] }]));
-  ok('P4 setSetting: whitelist + type checks + JSON ifEquals; unknown ops ignored', n4 === 2 && S.settings.shiftEnd === '12:30' && S.settings.gymByDow[2] === '17:00' && S.settings.gymByDow[0] === '' && S.settings.wake === '07:15' && S.settings.shiftStart === '07:30' && S.settings.baselineDates.length === 0 && S.settings.defaultGymTime === '16:00', 'n=' + n4);
+  ok('P4 setSetting: whitelist + type checks + JSON ifEquals; unknown ops ignored', n4 === 2 && S.settings.shiftEnd === '12:30' && S.settings.gymByDow[2] === '17:00' && S.settings.gymByDow[0] === '' && S.settings.wake === '07:15' && S.settings.windDown === '21:00' && S.settings.shiftStart === '07:30' && S.settings.baselineDates.length === 0 && S.settings.defaultGymTime === '16:00', 'n=' + n4);
   const k0 = Object.keys(S.appliedPatches).length;
   const n5 = applyPatches({ schemaVersion: 2, updatedAt: '2030-01-01T00:00:00Z', patches: [{ id: 'p5', ops: [] }] }) + applyPatches({ schemaVersion: 1, updatedAt: 'yesterday', patches: [{ id: 'p5', ops: [] }] })
     + applyPatches(pd([{ id: 'bad id!', ops: [] }, { id: 'p5b' }, null]));
@@ -6615,21 +6611,95 @@ function selfTestsV31(ok) {
   ok('P6 setEvent: matching ifEquals applies (note, start HH:MM); mismatch / bad time / unknown id / >120 chars skipped', n6 === 2 && evD.events[0].note === 'Room 204' && evD.events[0].start === '13:30' && evD.events[0].title === t0 && evD.events[0].end === '14:50', 'n=' + n6);
 }
 
+/* ===== SELF-TESTS v3.4 (Morning & Body: one routine at wake, short 20, baseline, bed-derived evening, FUEL) ===== */
+function selfTestsV34(ok) {
+  const ids = (d, sh) => morningItems(d, sh).filter(i => !i.untimed).map(i => i.id).join();
+  // 1. every day at wake; dayType never changes the routine
+  S = testState(); S.settings.wake = '06:30';
+  const days = ['2030-01-04', '2030-01-05', '2030-01-06', '2030-01-07', '2030-01-08', '2030-01-09', '2030-01-13'];
+  ok('R34-1 every day (work + off) starts at settings.wake 06:30, 45 min, ends 07:15; work day = off day ids for the same session', days.every(k => routineStart(getDay(k)) === '06:30' && routineEnd(getDay(k)) === '07:15') && ids('2030-01-05') === ids('2030-01-09') && ids('2030-01-06') === ids('2030-01-04'));
+  // 2. block order + times at wake 06:30
+  const it = morningItems('2030-01-04'), BT = blockTimes('2030-01-04').map(b => b.n + ' ' + b.s + '–' + b.e).join(' | ');
+  ok('R34-2 blocks at wake 06:30: 0 06:30–06:34 · 1 –06:39 · 2 –06:44 · 3 –06:56 · 4 –07:04 · 5 –07:09 · 6 –07:15; Dress 07:15–07:25; fixed order', BT === '0 06:30–06:34 | 1 06:34–06:39 | 2 06:39–06:44 | 3 06:44–06:56 | 4 06:56–07:04 | 5 07:04–07:09 | 6 07:09–07:15' && dressEnd(getDay('2030-01-04')) === '07:25'
+    && it.map(i => i.id).join() === 'b0_lights,b0_weigh,b0_water,b1_hops,b1_golf,b1_squat,b1_seiza,b1_breath,b2_shortfoot,b2_toeyoga,b2_floor,b3_eo,b3_ec,b3_clock,b3_slrdl,b3_toss,b4_bearcrawl,b4u_cars,b4u_books,b4u_wall,b4u_stretch,b5_sigh,b5_journal,b6_cold', BT);
+  // 3. Lower day
+  const lo = morningItems('2030-01-05'), hopL = lo.find(i => i.id === 'b1_hops'), hopU = it.find(i => i.id === 'b1_hops');
+  ok('R34-3 Lower day: hops 60 s (Upper 90 s, 1–2 min) with the Achilles/shins stop cue; Block 4 = bear crawl, then hip CARs → knee-to-wall → open-books → pec', hopL.secs === 60 && hopL.dur === '60 s' && hopU.secs === 90 && /Achilles or shins/.test(hopU.cues.join()) && /1–3 cm/.test(hopU.cues.join())
+    && lo.filter(i => i.b === 4).map(i => i.id).join() === 'b4_bearcrawl,b4l_hips,b4l_ankle,b4l_books,b4l_pec' && lo.find(i => i.id === 'b2_floor').text === 'Floor sitting: cross-legged → 90/90' && !/seiza/i.test(lo.filter(i => i.b === 2).map(i => i.text).join()));
+  // 4. short version
+  S.settings.shortRoutine = true;
+  const su = morningItems('2030-01-04'), sl = morningItems('2030-01-05'), secs = a => sum(a.map(i => i.secs || 0));
+  const shortOk = ids('2030-01-04') === 'b0_lights,b0_weigh,b0_water,b1_hops,b1_golf,b1_squat,b1_seiza,b1_breath,b3_ec,b3_clock,b3_slrdl,b4u_cars,b4u_books,b4u_wall,b5_journal,b6_cold'
+    && ids('2030-01-05') === 'b0_lights,b0_weigh,b0_water,b1_hops,b1_golf,b1_squat,b1_seiza,b1_breath,b3_ec,b3_clock,b3_slrdl,b4l_hips,b4l_ankle,b4l_books,b5_journal,b6_cold'
+    && routineEnd(getDay('2030-01-04')) === '06:50' && su.find(i => i.id === 'b3_clock').secs === 60 && /1 × 5\/leg/.test(su.find(i => i.id === 'b3_slrdl').text) && su.find(i => i.id === 'b5_journal').secs === 60 && /1-line journal/.test(su.find(i => i.id === 'b5_journal').text)
+    && su.find(i => i.id === 'b6_cold').secs === 30 && secs(su.filter(i => i.b === 4)) === 120 && secs(sl.filter(i => i.b === 4)) === 120 && blockTimes('2030-01-04').map(b => b.e).slice(-1)[0] === '06:50';
+  S.settings.balancePhase = 2; const p2s = ids('2030-01-04'); S.settings.balancePhase = 1; S.settings.shortRoutine = false;
+  ok('R34-4 short = 20 min (06:30–06:50): Prime + full flow + eyes-closed/clock 1×30/SL-RDL 1×5 + first 3 mobility moves (2 min) + journal line 1 + 30 s cold; Phase 2 short = b3p2_ec + b3p2_slrdl', shortOk && /b3p2_ec,b3p2_slrdl,b4u_cars/.test(p2s) && !/b3p2_hold|b3p2_throw|b3p2_squat/.test(p2s), p2s);
+  // 5. hold cap vs new routine end
+  S.schedule.days['2030-01-05'].gymTime = '09:00'; const c9 = liftSoon(getDay('2030-01-05')), cap9 = morningItems('2030-01-05').find(i => i.id === 'b4l_pec'), bn9 = blockName(4, '2030-01-05');
+  S.schedule.days['2030-01-05'].gymTime = '13:00'; const c13 = liftSoon(getDay('2030-01-05')), bn13 = blockName(4, '2030-01-05'), full13 = morningItems('2030-01-05').find(i => i.id === 'b4l_pec');
+  ok('R34-5 liftSoon at wake 06:30: gym 09:00 (≤2 h after 07:15) → ≤30 s holds + SHORT HOLDS header; gym 13:00 → full holds', c9 && cap9.holdCap === 30 && bn9 === 'CRAWL + MOBILITY · LOWER · SHORT HOLDS' && !c13 && bn13 === 'CRAWL + MOBILITY · LOWER' && !full13.holdCap && /45–60 s/.test(full13.dur));
+  // 6. retired ids never appear; presentation sighs only on locked presentation days
+  const RET = /^(w_|b1t_)|^(b0_up|b0_caff|b0_layers|b1_walk|b1_goata|b1_sl|b2_toes|b2_squat|b2_crawl|b5_done|b5_cold)$/;
+  const allIds = []; [false, true].forEach(sh => [1, 2].forEach(ph => { S.settings.balancePhase = ph; days.forEach(k => morningItems(k, sh).forEach(i => allIds.push(i.id))); })); S.settings.balancePhase = 1;
+  S.schedule.days['2030-01-09'].events.push(ev('PRESENTATION', '15:00', '15:20', 'class', false));
+  ok('R34-6 retired ids (w_*, b1t_*, walk/GOATA/stands/layers/coffee/b5_done/b5_cold) never produced; b5_present only with a LOCKED /PRESENT/ event', !allIds.some(x => RET.test(x)) && typeof MICRO === 'undefined' && morningItems('2030-01-07').some(i => i.id === 'b5_present') && !morningItems('2030-01-09').some(i => i.id === 'b5_present') && BLOCKS[0].note === 'Coffee whenever you like.');
+  // 7. legacy days keep their completion
+  S = testState(); S.settings.routineV34From = '2030-01-06'; S.createdDate = '2030-01-03';
+  const lgIds = legacyMorningIds('2030-01-05', false);
+  lgIds.forEach(id => { dayLog('2030-01-05').checks[id] = '2030-01-05T13:00:00Z'; });
+  ['b0_up', 'b0_weigh', 'b0_water', 'b0_caff', 'b0_layers', 'b1_walk', 'b1_goata', 'b1_sl', 'b2_shortfoot', 'b2_toes', 'b2_floor', 'b2_squat', 'b2_crawl', 'b3_eo', 'b3_ec', 'b3_clock', 'b3_slrdl', 'b3_toss', 'b4u_cars', 'b4u_books', 'b4u_wall', 'b4u_stretch', 'b5_sigh', 'b5_journal'].forEach(id => { dayLog('2030-01-04').checks[id] = 'x'; });
+  ['b1t_trip', 'b1t_sl', 'b2_toes', 'b5_done', 'b5_cold', 'b0_up'].forEach(id => { dayLog('2030-01-06').checks[id] = 'x'; });
+  ok('R34-7 days before routineV34From keep their v3.3 completion (trip-home work day + off day claimed); old ids on a v3.4 day do not claim it; legacy work-day weigh-in id = w_weigh', lgIds.includes('b1t_trip') && !lgIds.includes('b0_weigh') && morningDone('2030-01-05') && morningDone('2030-01-04') && !morningDone('2030-01-06') && !morningDone('2030-01-03') && weighItemId('2030-01-05') === 'w_weigh' && weighItemId('2030-01-04') === 'b0_weigh' && weighItemId('2030-01-06') === 'b0_weigh'
+    && streakBack(d => morningDone(d)) >= 0 && (() => { let n = 0, d = '2030-01-05'; while (morningDone(d)) { n++; d = D.add(d, -1); } return n === 2; })(), lgIds.join());
+  // 8. patches
+  S = testState();
+  const pd = ps => ({ schemaVersion: 1, updatedAt: '2030-01-01T00:00:00Z', patches: ps });
+  const n8 = applyPatches(pd([{ id: 'r34', ops: [{ op: 'setSetting', key: 'wake', value: '06:30', ifEquals: '07:15' }, { op: 'setSetting', key: 'bed', value: '22:30', ifEquals: '23:00' }, { op: 'setSetting', key: 'baselineStart', value: '2030-01-06' },
+    { op: 'setSetting', key: 'wake', value: '6:30' }, { op: 'setSetting', key: 'bed', value: '24:00' }, { op: 'setSetting', key: 'baselineStart', value: '2030-02-30' }, { op: 'setSetting', key: 'routineV34From', value: '2030-01-01' }] }]));
+  ok('R34-8 patches: wake / bed (HH:MM) / baselineStart (YYYY-MM-DD) whitelisted; bad values + routineV34From refused', n8 === 3 && S.settings.wake === '06:30' && S.settings.bed === '22:30' && S.settings.baselineStart === '2030-01-06' && S.settings.routineV34From === '2000-01-01' && routineStart(getDay('2030-01-05')) === '06:30', 'n=' + n8);
+  // 9. baseline
+  S = testState(); S.settings.baselineStart = '2030-01-06';
+  const due0 = [baselineDue('2030-01-05'), baselineDue('2030-01-06'), baselineDue('2030-01-08')].join();
+  dayLog('2030-01-08').eyesClosedHoldL = 22; dayLog('2030-01-08').deepSquatHeelsDown = false;
+  const due1 = [baselineDue('2030-01-07'), baselineDue('2030-01-08'), baselineDue('2030-01-09'), baselineDue('2030-01-21'), baselineDue('2030-01-22'), baselineDue('2030-01-25')].join();
+  dayLog('2030-01-23').eyesClosedHoldR = 30; const due2 = [baselineDue('2030-01-23'), baselineDue('2030-01-24')].join(), due22 = baselineDue('2030-01-22');
+  const rc9 = routineCard('2030-01-22', morningItems('2030-01-22'), peekLog('2030-01-22')), rn = runList('morning', '2030-01-22');
+  ok('R34-9 baseline: none before baselineStart; due on the first run on/after it until captured; capture day keeps the inputs; retest 14 days later until captured again; inputs under b1_squat + b3_ec (+ runner flags)', due0 === ',test,test' && due1 === 'test,test,,,retest,retest' && due2 === 'retest,' && due22 === 'retest' && /BASELINE RETEST/.test(rc9) && (rc9.match(/data-base="/g) || []).length === 2
+    && rn.find(i => i.id === 'b1_squat').baseSquat && rn.find(i => i.id === 'b3_ec').baseEC && baselineField('2030-01-24', rn.find(i => i.id === 'b3_ec')) === '', due0 + ' / ' + due1 + ' / ' + due2);
+  // 10. evening from bed
+  S = testState(); S.settings.bed = '22:30'; S.settings.wake = '06:30';
+  const W = windItems(), wt = id => W.find(w => w.id === id).t, tl = timelineEntries('2030-01-04');
+  ok('R34-10 bed 22:30 → read 21:45–22:30, phone 21:45, room 21:30, dim/shower 21:00, train/setup 20:30, lights out 22:30 (wake 06:30 cue), caffeine stays 14:00; Plan + reading card follow', wt('wd_read') === '21:45' && W.find(w => w.id === 'wd_read').dur === '21:45–22:30' && wt('wd_phone') === '21:45' && wt('wd_room') === '21:30' && wt('wd_dim') === '21:00' && wt('wd_shower') === '21:00' && wt('wd_train') === '20:30' && wt('wd_setup') === '20:30' && wt('wd_out') === '22:30'
+    && W.find(w => w.id === 'wd_out').text === 'Lights out 22:30' && /Wake 06:30/.test(W.find(w => w.id === 'wd_out').cues.join()) && wt('wd_caff') === '14:00' && tl.some(e => /Read in bed/.test(e.title) && e.start === '21:45' && e.end === '22:30') && tl.some(e => e.title === 'Wind-down' && e.start === '20:30') && /21:45–22:30/.test(readingCard('2030-01-04')));
+  // 11. FUEL: routine at wake on a work day
+  S = testState(); Object.assign(S.settings, { wake: '06:30', bed: '22:30', shiftStart: '08:00', shiftEnd: '12:00' });
+  S.schedule.days['2030-01-05'].gymTime = '13:00';
+  const fd = clone(nutValidate(NUTRITION_EXAMPLE).doc); fd.fasting = { enabled: false, mode: 'none' }; fd.timing = { mealsPerDay: 5, minGapH: 1.25, lastMealBeforeBedH: 3, firstMealAfterRoutine: true, preGym: { enabled: true, minBeforeMin: 30, maxBeforeMin: 60 }, postGym: { enabled: true, withinH: 2, targetAfterMin: 30 } };
+  const fc = nutCtx({ doc: fd, plans: {}, log: {}, prefs: { libraryToday: {} }, custom: [] }), fp = nutPlanDay('2030-01-05', fc), bz = nutBusy('2030-01-05', getDay('2030-01-05'));
+  const pre = fp.slots.find(x => x.kind === 'pre-gym' || x.preGymTag);
+  ok('R34-11 FUEL work day: routine + dress busy 06:30–07:25 ("Morning routine + dress"), first meal ≥ 07:25, nothing during the 08:00–12:00 shift, pre-gym for 13:00 inside 12:00–12:30 with no conflict', bz.routine.s === hm2m('06:30') && bz.routine.e === hm2m('07:25') && bz.routine.title === 'Morning routine + dress' && fp.slots.length >= 3 && fp.slots.every(x => x.t >= hm2m('07:25') && !(x.t >= hm2m('08:00') && x.t < hm2m('12:00'))) && pre && pre.t >= hm2m('12:00') && pre.t <= hm2m('12:30') && !fp.slots.some(x => x.conflict), fp.slots.map(x => x.time + ' ' + (x.kind || x.role)).join(' | '));
+  // 12. weigh-in id + TODAY on a work day
+  S = testState(); S.settings.routineV34From = '2030-01-05';
+  ok('R34-12 weigh-in id: b0_weigh on work + off days from routineV34From on; w_weigh only for work days before it; logging ticks b0_weigh', weighItemId('2030-01-05') === 'b0_weigh' && weighItemId('2030-01-06') === 'b0_weigh' && weighItemId('2030-01-04') === 'b0_weigh' && (() => { S.settings.weekdayDefault[5] = 'work'; const r = weighItemId('2029-12-28') === 'w_weigh'; S.settings.weekdayDefault[5] = 'off'; return r; })()
+    && (() => { bwLog('2030-01-06', 80); return !!peekLog('2030-01-06').checks.b0_weigh && !peekLog('2030-01-06').checks.w_weigh; })());
+}
+
 /* ===== SELF-TESTS v3.2 (body weight → routine, FUEL, TRAIN) ===== */
 function selfTestsV32(ok) {
   const EXD = nutValidate(NUTRITION_EXAMPLE).doc, real = () => Object.assign(clone(EXD), { example: false, updatedAt: '2030-01-01T10:00:00Z' });
   const series = (start, n, f, std) => { for (let i = 0; i < n; i++) S.weight.log[D.add(start, i)] = { kg: f(i), at: '', std: std !== false }; };
   // routine placement
   S = testState();
-  let it = morningItems('2030-01-04'), iw = it.findIndex(i => i.id === 'b0_weigh'), iu = it.findIndex(i => i.id === 'b0_up'), iwa = it.findIndex(i => i.id === 'b0_water');
-  ok('W1 off day: weigh-in in Block 0, after waking, before water', iw > iu && iw < iwa && it[iw].b === 0, [iu, iw, iwa].join(','));
-  const wi = morningItems('2030-01-05'), mi = microItems('2030-01-05');
-  ok('W1b work day: weigh-in is the FIRST micro item (07:15), not in the after-shift routine', !wi.some(i => i.weigh) && mi[0].id === 'w_weigh' && mi.findIndex(i => i.id === 'w_water') > 0);
-  ok('W1c routine + micro cards render the weight field', /data-in="weighIn"/.test(routineCard('2030-01-04', it, peekLog('2030-01-04'))) && /data-in="weighIn"/.test(microCard('2030-01-05', mi, peekLog('2030-01-05'))));
+  let it = morningItems('2030-01-04'), iw = it.findIndex(i => i.id === 'b0_weigh'), iu = it.findIndex(i => i.id === 'b0_lights'), iwa = it.findIndex(i => i.id === 'b0_water');
+  ok('W1 off day: weigh-in in Block 0, after lights on, before water', iu === 0 && iw === 1 && iwa === 2 && it[iw].b === 0, [iu, iw, iwa].join(','));
+  const wi = morningItems('2030-01-05');
+  ok('W1b work day: weigh-in is the same Block 0 step (b0_weigh, 2nd item at wake), no micro w_weigh', wi[1].id === 'b0_weigh' && wi[1].weigh && wi.filter(i => i.weigh).length === 1 && !wi.some(i => /^w_/.test(i.id)) && routineStart(getDay('2030-01-05')) === '07:15');
+  ok('W1c routine card renders the weight field on off AND work days', /data-in="weighIn"/.test(routineCard('2030-01-04', it, peekLog('2030-01-04'))) && /data-in="weighIn"/.test(routineCard('2030-01-05', wi, peekLog('2030-01-05'))));
   // logging + trend + rate
   S = testState(); bwLog('2030-01-04', 80); bwLog('2030-01-05', 81);
-  ok('W2 log ticks the right item (off b0_weigh, work w_weigh) + Walker trend 80 → 80.1', !!peekLog('2030-01-04').checks.b0_weigh && !!peekLog('2030-01-05').checks.w_weigh && near(bwNow(), 80.1), U.n(bwNow()));
-  bwLog('2030-01-05', null); ok('W2b clearing the field deletes the entry + unticks', !S.weight.log['2030-01-05'] && !peekLog('2030-01-05').checks.w_weigh);
+  ok('W2 log ticks the right item (off AND work day b0_weigh, never w_weigh) + Walker trend 80 → 80.1', !!peekLog('2030-01-04').checks.b0_weigh && !!peekLog('2030-01-05').checks.b0_weigh && !peekLog('2030-01-05').checks.w_weigh && near(bwNow(), 80.1), U.n(bwNow()));
+  bwLog('2030-01-05', null); ok('W2b clearing the field deletes the entry + unticks', !S.weight.log['2030-01-05'] && !peekLog('2030-01-05').checks.b0_weigh && !peekLog('2030-01-05').checks.w_weigh);
   const wkly = [0.6, 0.4, 0, -0.2, -0.4, -0.5, 0.1];   // heavy Sun/Mon, light Fri (Orsama 2014), ±0.6 kg
   S = testState(); series('2030-01-01', 14, i => 80 + 0.05 * i + wkly[i % 7]);
   let r = bwRate('2030-01-14');
