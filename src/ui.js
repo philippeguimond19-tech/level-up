@@ -154,10 +154,10 @@ function studyCard(date, day) {
 }
 function gymCard(date, day) {
   const done = S.sessions.filter(s => s.date === date);
-  const n = slotsFor(day.session).length, f = fuelRule(day);
+  const f = fuelRule(day);
   const status = A ? '<span class="badge a">IN PROGRESS</span>' : done.length ? '<span class="badge a">DONE ✓</span>' : '';
   return `<div class="card" data-a="tab" data-v="train" style="cursor:pointer"><div class="row between"><h2 style="margin:0">GYM · ${day.session.toUpperCase()}</h2>${status}</div>
-    <div class="mono small muted">${day.gymTime} · ${n} EXERCISES · ~${estMinutes(day.session)} MIN</div>
+    <div class="mono small muted">${day.gymTime} · ${countLabel(slotsFor(day.session))} · ~${estMinutes(day.session)} MIN</div>
     <div class="small" style="margin-top:8px">${f.coffee ? '☕ ' : '🍊 '}${esc(f.txt)}</div>
     <div class="row between" style="margin-top:10px"><span class="dim small">If-then: last study block ends → straight to the gym.</span><span class="amber disp" style="font-size:18px;white-space:nowrap">OPEN ›</span></div></div>`;
 }
@@ -269,18 +269,29 @@ function badgesFor(slot) {
   if (fl.some(f => f.kind === 'rotate')) b.push(['ROTATE?', 'a']);
   if (s.fatigueValveLeft > 0) b.push(['FATIGUE', '']);
   if (fl.some(f => f.kind === 'fresh')) b.push(['FRESH?', '']);
+  if (s.benchDeloadLeft > 0) b.push(['BENCH DELOAD ' + (3 - s.benchDeloadLeft) + '/2', 'a']);
   return b;
 }
+/* v3.5 list helpers: "12 SLOTS · 13 EXERCISES" when a superset pair counts once; numbers shared by a superset pair (06 = A1 + A2) */
+function countLabel(list) { const p = slotPositions(list); return p === list.length ? p + ' EXERCISES' : p + ' SLOTS · ' + list.length + ' EXERCISES'; }
+function posLabels(arr) { let n = 0; return arr.map((it, k) => { if (!(it.ss && it.pos === 2 && k > 0 && arr[k - 1].ss === it.ss)) n++; return p2(n); }); }
+const ssBadge = pos => `<span class="badge a">SS A${pos}</span>`;
+function restSecOf(e) { const ex = EX[e.exerciseId], v = ex.variants && e.variant && ex.variants[e.variant]; return v && v.restSec ? v.restSec : ex.restSec; }
+const SS_CHIP_MS = 120000;   // partner's chips stay reachable for 2 min (covers the 15 s / 90 s superset rests)
+function ssPartner(i) { const e = A && A.entries[i]; if (!e || !e.ss) return -1; return A.entries.findIndex((x, k) => k !== i && x.ss === e.ss); }
+function mirrorP2(e, kg) { e.pending[1].loadKg = e.pending[1].backoff ? benchBackoffKg(kg) : kg; }
+const SS_A1_REST = 15, SS_A2_REST = 90;
 const badgeHtml = b => b.map(([t, c]) => `<span class="badge ${c}">${t}</span>`).join('');
 function sugText(sug, exId, slot) {
   const dk = suggestDisplayKg(sug, exId, slot);
   const load = dk == null ? 'FIND LOAD' : U.n(U.toD(dk)) + ' ' + U.u();
-  return `${load} × ${sug.repTarget[0]}${sug.repTarget[1] !== sug.repTarget[0] ? '–' + sug.repTarget[1] : ''}${sug.sets > 1 ? ' · ' + sug.sets + ' sets' : ''}`;
+  const bo = sug.backoff ? ' + B/O ' + (dk == null ? '' : U.n(U.toD(benchBackoffKg(dk))) + ' ') + '× ' + EX[BENCH].variants.heavy.backoff.range[1] : '';
+  return `${load} × ${sug.repTarget[0]}${sug.repTarget[1] !== sug.repTarget[0] ? '–' + sug.repTarget[1] : ''}${bo || (sug.sets > 1 ? ' · ' + sug.sets + ' sets' : '')}`;
 }
 function deloadSuggested() {
   if (isDeload()) return false;
   if (S.flags.some(f => f.kind === 'deload' && !f.resolved && D.diff(f.date, D.today()) <= 7)) return true;
-  const since = S.settings.lastDeloadAt || (S.sessions[0] && S.sessions[0].date);
+  const c = [S.settings.lastDeloadAt, S.settings.deloadClockFrom].filter(isYmd).sort(), since = c.length ? c[c.length - 1] : (S.sessions[0] && S.sessions[0].date);   // v3.5: deloadClockFrom restarts the clock
   return !!since && D.diff(since, D.today()) >= 42;
 }
 function renderTrain() {
@@ -297,14 +308,17 @@ function renderTrain() {
   }
   const list = slotsFor(type);
   h += `<div class="card"><div class="lbl">${D.label(date)} · ${day.gymTime}</div><h2 style="font-size:40px;margin:6px 0 2px">${type.toUpperCase()}</h2>
-    <div class="mono muted">${list.length} EXERCISES · ~${estMinutes(type)} MIN</div>
+    <div class="mono muted">${countLabel(list)} · ~${estMinutes(type)} MIN</div>
     ${doneToday.length ? `<div class="claimed" style="margin-top:10px;font-size:18px">DONE TODAY ✓ ${doneToday.map(s => s.type.toUpperCase()).join(' + ')}</div>` : ''}
     <div style="margin-top:14px"><button class="btn primary big" data-a="start" data-v="${type}">START SESSION</button></div>
     <div class="row between"><button class="link" data-a="switchType">Switch to ${type === 'upper' ? 'LOWER' : 'UPPER'}</button><span class="dim small">${fuelRule(day).v}</span></div></div>`;
   h += `<div class="card exlist"><h2>TODAY'S LIST</h2>`;
+  const nos = posLabels(list.map(sl => ({ ss: slotEx(sl).superset, pos: slotEx(sl).ssPos })));
   list.forEach((sl, i) => {
-    const exId = sl.currentExerciseId, ex = EX[exId], sug = suggest(exId, sl);
-    h += `<div class="li"><span class="mono dim">${p2(i + 1)}</span><div class="nm"><b>${esc(ex.name)}</b><span>${sugText(sug, exId, sl)}</span><div class="row gap6 wrap" style="margin-top:3px">${badgeHtml(badgesFor(sl))}</div></div></div>`;
+    const exId = sl.currentExerciseId, ex = EX[exId], sug = suggest(exId, sl), se = slotEx(sl);
+    const vb = sug.variant && ex.variants ? `<span class="badge">${sug.kind === 'reentry' ? 'HEAVY · RE-ENTRY' : sug.variant.toUpperCase()}</span>` : '';
+    const alt = se.choiceGroup ? choiceMembers(se.choiceGroup).filter(x => x !== sl).map(x => EX[x.currentExerciseId].name) : [];
+    h += `<div class="li" data-slot="${sl.id}"><span class="mono dim">${nos[i]}</span><div class="nm"><b>${esc(ex.name)}</b>${alt.length ? `<span class="dim small">or ${esc(alt.join(' / '))} — pick on the card</span>` : ''}<span>${sugText(sug, exId, sl)}</span><div class="row gap6 wrap" style="margin-top:3px">${se.superset ? ssBadge(se.ssPos) : ''}${vb}${badgeHtml(badgesFor(sl))}</div></div></div>`;
   });
   if (type === 'lower') h += `<div class="dim small" id="optHint" style="margin-top:6px">Optional: Smith squat — add it after you start (tap the optional-exercise card)</div>`;
   return h + '</div>' + bwTrainCard();
@@ -312,7 +326,9 @@ function renderTrain() {
 function curOpen() {
   if (UI.exOpen != null && A.entries[UI.exOpen]) return UI.exOpen;
   const i = A.entries.findIndex(e => !e.skipped && !entryComplete(e));
-  return i < 0 ? null : i;
+  if (i < 0) return null;
+  const pi = ssPartner(i), pe = pi >= 0 ? A.entries[pi] : null;   // superset: the member that is a round behind goes next (A1 → A2 → A1 …)
+  return pe && !pe.skipped && !entryComplete(pe) && pe.sets.length < A.entries[i].sets.length ? pi : i;
 }
 function lastExp(e) { const h = exposures(e.exerciseId, e.variant); return h.length ? h[h.length - 1] : null; }
 function set2Ok(e) {
@@ -339,8 +355,8 @@ function renderSession() {
     <button class="btn primary sm" data-a="finish">FINISH</button></div>`;
   if (S.settings.themeUrl) h += `<div style="margin-top:8px"><button class="btn sm ghost" data-a="theme">▶ THEME</button></div>`;
   if (A.date !== D.today()) h += `<div class="banner"><span class="small">Session from ${D.label(A.date)} still open.</span><button class="btn sm" data-a="finish">FINISH</button></div>`;
-  const open = curOpen();
-  A.entries.forEach((e, i) => { h += exCard(e, i, i === open); });
+  const open = curOpen(), nos = posLabels(A.entries.map(e => ({ ss: e.ss, pos: e.ssPos })));
+  A.entries.forEach((e, i) => { h += exCard(e, i, i === open, nos[i]); });
   if (A.type === 'lower') {
     const have = new Set(A.entries.map(e => e.exerciseId));
     const adds = OPTIONAL_ADDS.filter(o => !have.has(o.id));
@@ -353,31 +369,43 @@ function renderSession() {
   h += `<div style="margin-top:14px"><button class="btn primary big" data-a="finish">FINISH SESSION</button></div>`;
   return h;
 }
-function exCard(e, i, open) {
+function exCard(e, i, open, noLabel) {
   const ex = EX[e.exerciseId], slot = e.slotId.indexOf('opt:') === 0 ? null : slotById(e.slotId);
-  const no = p2(i + 1);
+  const no = noLabel || p2(i + 1), ssb = e.ss ? ssBadge(e.ssPos) : '';
   if (e.skipped) return `<div class="card ex"><div class="exdone"><span class="no mono dim">${no}</span><span class="nm">${esc(ex.name)}</span><span class="v">SKIPPED</span><button class="btn sm ghost" data-a="skip" data-e="${i}">UNDO</button></div></div>`;
   const done = entryComplete(e);
   if (!open) {
     const t = e.sets[0];
     return `<div class="card ex"><button class="exdone" data-a="exOpen" data-e="${i}"><span class="mono dim" style="flex:0 0 22px">${no}</span><span class="nm">${esc(ex.name)}</span>
-      <span class="v">${t ? U.f(t.loadKg) + ' × ' + t.reps + (e.sets[1] ? ' · ' + U.f(e.sets[1].loadKg) + '×' + e.sets[1].reps : '') : sugText(e.suggestion, e.exerciseId, slot)}</span>
+      ${ssb}<span class="v">${t ? U.f(t.loadKg) + ' × ' + t.reps + (e.sets[1] ? ' · ' + (e.sets[1].backoff ? 'B/O ' : '') + U.f(e.sets[1].loadKg) + '×' + e.sets[1].reps : '') : sugText(e.suggestion, e.exerciseId, slot)}</span>
       ${done ? '<span class="amber">✓</span>' : ''}${livePR(e) ? '<span class="badge a">PR</span>' : ''}</button></div>`;
   }
   const sug = e.suggestion, last = lastExp(e), rows = rowsVisible(e);
-  const rest = ex.restSec;
-  let h = `<div class="card ex cur" id="ex${i}"><div class="ex-h"><span class="no">${no}</span><span class="nm">${esc(ex.name)}${e.variant ? ` <span class="badge">${e.variant.toUpperCase()}</span>` : ''}</span>
+  const rest = restSecOf(e), V = ex.variants && e.variant ? ex.variants[e.variant] : null, isBO = !!(e.pending[1] && e.pending[1].backoff) || e.sets.some(x => x.backoff);
+  const metaL = V && isBO ? `TOP ${variantRange(ex, e.variant).join('–')} + B/O ${ex.variants.heavy.backoff.range.join('–')}` : V ? `${sug.sets} × ${variantRange(ex, e.variant).join('–')}` : `${slot ? (ex.sets === '1-2' ? '1–2' : ex.sets) : ex.sets} × ${variantRange(ex, e.variant).join('–')}`;
+  let h = `<div class="card ex cur" id="ex${i}"><div class="ex-h"><span class="no">${no}</span><span class="nm">${esc(ex.name)}${e.variant ? ` <span class="badge">${sug.kind === 'reentry' ? 'HEAVY · RE-ENTRY' : e.variant.toUpperCase()}</span>` : ''}${ssb ? ' ' + ssb : ''}</span>
     ${slot ? `<button class="btn sm ghost" data-a="swap" data-e="${i}" aria-label="swap" style="min-width:44px;padding:0 8px">⇄</button>` : ''}</div>
-    <div class="meta row between"><span>${slot ? (ex.sets === '1-2' ? '1–2' : ex.sets) : ex.sets} × ${variantRange(ex, e.variant).join('–')} · RIR ${sug.rir} · REST ${fmtClock(rest)}</span>${ex.sets === '1-2' ? (() => { const cur = e.setsChoice || setsDefault(e); return `<span class="seg sets" aria-label="sets"><span class="lbl" style="align-self:center;padding:0 4px">SETS</span>${[1, 2].map(n => `<button class="${cur === n ? 'on' : ''}" data-a="setsCh" data-e="${i}" data-v="${n}" style="min-height:32px;min-width:40px">${n}</button>`).join('')}</span>`; })() : ''}</div>
+    <div class="meta row between"><span>${metaL} · RIR ${sug.rir} · REST ${fmtClock(rest)}</span>${ex.sets === '1-2' ? (() => { const cur = e.setsChoice || setsDefault(e); return `<span class="seg sets" aria-label="sets"><span class="lbl" style="align-self:center;padding:0 4px">SETS</span>${[1, 2].map(n => `<button class="${cur === n ? 'on' : ''}" data-a="setsCh" data-e="${i}" data-v="${n}" style="min-height:32px;min-width:40px">${n}</button>`).join('')}</span>`; })() : ''}</div>
     <div class="badges">${badgeHtml(badgesFor(slot))}${livePR(e) ? '<span class="badge a">PR</span>' : ''}</div>
     <div class="sug">TODAY ${sugText(sug, e.exerciseId, slot)}<span class="r">${esc(sug.reason)}</span></div>`;
+  // v3.5: either/or slot and bench HEAVY | LIGHT — switchable until the first set is logged
+  if (e.choice && !e.sets.length) h += `<div class="seg full" id="choice${i}" aria-label="choose exercise" style="margin:8px 0">${choiceMembers(e.choice).sort(slotSort).map(m => `<button class="${m.id === e.slotId ? 'on' : ''}" data-a="choice" data-e="${i}" data-v="${m.id}">${esc(slotEx(m).choiceLabel || EX[m.currentExerciseId].name)}</button>`).join('')}</div>`;
+  if (slot && slot.id === BENCH && V && !e.sets.length) h += `<div class="seg full" id="benchVar" aria-label="bench variant" style="margin:8px 0">${['heavy', 'light'].map(v => `<button class="${e.variant === v ? 'on' : ''}" data-a="benchVar" data-e="${i}" data-v="${v}">${v.toUpperCase()}</button>`).join('')}</div>`;
+  if (V && e.variant === 'heavy' && ex.safety) h += `<div class="banner" id="benchSafety"><span class="small"><b>SAFETY</b> ${esc(ex.safety)}</span></div>`;
   // warm-up
   if (ex.warmupSets && !done) {
     const topKg = e.pending[0].loadKg != null ? e.pending[0].loadKg : (last ? last.top.loadKg : null);
-    const w = warmups(e.exerciseId, topKg, slot), k = 'wu' + i;
+    const w = warmups(e.exerciseId, topKg, slot, e.variant), k = 'wu' + i;
     h += `<button class="link" data-a="exp" data-v="${k}" style="min-height:36px">${UI.open[k] ? '▾' : '▸'} WARM-UP · ${w.length} SETS${e.warmupsDone ? ' · ' + e.warmupsDone + ' done' : ''}</button>`;
     if (UI.open[k]) h += `<div class="wu">${w.map((x, j) => `<button class="${e.wu[j] ? 'on' : ''}" data-a="wu" data-e="${i}" data-s="${j}">${x.label}</button>`).join('')}</div><div class="dim tiny mono">Rest 60–90 s early, 2–3 min before the top set. Not logged as work.</div>`;
   }
+  // superset: the partner's last set (its card closed when this one opened) keeps its RIR / pain chips here
+  if (e.ss) { const pi = ssPartner(i), pe = pi >= 0 ? A.entries[pi] : null;
+    if (pe && pe.sets.length) { const pj = pe.sets.length - 1, pck = pi + '-' + pj, ps = pe.sets[pj], pex = EX[pe.exerciseId];
+      if (now() - (UI.chipsAt[pck] || 0) < SS_CHIP_MS || UI.painOpen === pck) {
+        h += `<div class="chips" data-ss-partner="${pi}"><span class="lbl">${esc((pex.short || pex.name).toUpperCase())} SET ${pj + 1} · RIR</span>${[0, 1, 2, 3].map(r => `<button class="${ps.rir === r ? 'on' : ''}" data-a="rir" data-e="${pi}" data-s="${pj}" data-v="${r}">${r === 3 ? '3+' : r}</button>`).join('')}<button class="pn ${ps.pain ? 'on' : ''}" data-a="painOpen" data-e="${pi}" data-s="${pj}" aria-label="joint pain">⚠</button></div>`;
+        if (UI.painOpen === pck) h += `<div class="row" style="margin:4px 0 8px"><span class="lbl">JOINT PAIN</span><input type="range" min="0" max="10" step="1" value="${ps.pain || 0}" data-in="pain" data-e="${pi}" data-s="${pj}" style="flex:1;accent-color:#B3121B"><span class="mono" style="width:40px;text-align:right">${ps.pain || 0}/10</span><button class="btn sm ghost" data-a="painOpen" data-e="${pi}" data-s="${pj}">OK</button></div>`;
+      } } }
   h += `<div class="colh"><span style="width:132px">LOAD ${U.u().toUpperCase()}</span><span>REPS</span></div>`;
   for (let j = 0; j < rows; j++) {
     const isDone = j < e.sets.length, v = isDone ? e.sets[j] : e.pending[j];
@@ -385,7 +413,7 @@ function exCard(e, i, open) {
     h += `<div class="setrow ${isDone ? 'done' : ''}">
       <div class="stepper ld"><button data-a="ld" data-e="${i}" data-s="${j}" data-v="-1">−</button><input data-in="load" data-e="${i}" data-s="${j}" inputmode="decimal" enterkeyhint="done" value="${ld}" placeholder="—" aria-label="load"><button data-a="ld" data-e="${i}" data-s="${j}" data-v="1">+</button></div>
       <div class="stepper rp"><button data-a="rp" data-e="${i}" data-s="${j}" data-v="-1">−</button><input data-in="reps" data-e="${i}" data-s="${j}" inputmode="numeric" enterkeyhint="done" value="${v.reps}" aria-label="reps"><button data-a="rp" data-e="${i}" data-s="${j}" data-v="1">+</button></div>
-      <button class="check ${isDone ? 'done' : ''}" data-a="setDone" data-e="${i}" data-s="${j}" aria-label="set ${j + 1} done"><span class="sn">${j + 1}</span>${CHECK}</button></div>`;
+      <button class="check ${isDone ? 'done' : ''}" data-a="setDone" data-e="${i}" data-s="${j}" aria-label="${v.backoff ? 'back-off set' : 'set ' + (j + 1)} done"><span class="sn">${v.backoff ? 'B/O' : j + 1}</span>${CHECK}</button></div>`;
     const ck = i + '-' + j, since = now() - (UI.chipsAt[ck] || 0);
     if (isDone && (since < 4600 || UI.painOpen === ck)) {
       const s = e.sets[j];
@@ -435,11 +463,11 @@ function renderHistory() {
   if (seg === 'exercises') {
     ['upper', 'lower'].forEach(day => {
       h += `<div class="card"><h2>${day.toUpperCase()}</h2>`;
-      S.slots.filter(s => s.day === day).sort((a, b) => a.order - b.order).forEach(sl => {
+      S.slots.filter(s => s.day === day).sort((a, b) => (!!a.retired - !!b.retired) || slotSort(a, b)).forEach(sl => {
         const ex = EX[sl.currentExerciseId], exp = slotExposures(sl);
         const best = exp.length ? Math.max(...exp.map(x => metric(EX[x.exerciseId], x.top))) : null;
         const was = sl.history.length > 1 ? sl.history.slice(0, -1).map(x => EX[x.exerciseId].name).join(', ') : '';
-        h += `<button class="srow" data-a="slotDetail" data-v="${sl.id}"><span class="grow"><b style="font-weight:600">${esc(ex.name)}</b>${was ? `<span class="dim small" style="display:block">was: ${esc(was)}</span>` : ''}</span><span class="mono small muted">${best != null ? U.f(best) + ' e1RM' : '—'}</span><span class="dim">›</span></button>`;
+        h += `<button class="srow" data-a="slotDetail" data-v="${sl.id}"><span class="grow"><b style="font-weight:600">${esc(ex.name)}</b>${sl.retired ? ' <span class="badge">RETIRED</span>' : ''}${was ? `<span class="dim small" style="display:block">was: ${esc(was)}</span>` : ''}</span><span class="mono small muted">${best != null ? U.f(best) + ' e1RM' : '—'}</span><span class="dim">›</span></button>`;
       });
       h += '</div>';
     });
@@ -448,7 +476,7 @@ function renderHistory() {
   // PRs
   const ids = [...new Set(S.sessions.flatMap(s => s.entries.map(e => e.exerciseId)))];
   h += `<div class="card"><h2>BEST e1RM</h2>${ids.length ? `<table class="t"><tr><th>EXERCISE</th><th>e1RM ${U.u().toUpperCase()}</th><th>TOP SET</th></tr>` + ids.map(id => {
-    const ex = EX[id], exp = exposures(id); if (!exp.length) return '';
+    const ex = EX[id], exp = exposures(id, ex.variants ? 'heavy' : undefined); if (!exp.length) return '';
     const b = exp.reduce((a, x) => metric(ex, x.top) > metric(ex, a.top) ? x : a, exp[0]);
     return `<tr><td>${esc(ex.name)}</td><td class="amber">${U.f(metric(ex, b.top))}</td><td>${U.f(b.top.loadKg)}×${b.top.reps}</td></tr>`;
   }).join('') + '</table>' : '<div class="muted">Log sessions to see PRs.</div>'}</div>`;
@@ -492,7 +520,7 @@ function chartSVG(data) {
 }
 function slotDetailHtml(id) {
   const sl = slotById(id), exp = slotExposures(sl), ex = EX[sl.currentExerciseId];
-  let h = `<div class="grab"></div><h2>${esc(ex.name)}</h2><div class="lbl" style="margin-bottom:6px">e1RM (${U.u()}) · TOP SET · EPLEY · DASHED = 4-WK BEST</div>${chartSVG(slotChartData(sl))}`;
+  let h = `<div class="grab"></div><h2>${esc(ex.name)}${sl.retired ? ' <span class="badge">RETIRED</span>' : ''}</h2>${sl.retired ? `<div class="small dim">Retired ${D.label(sl.retiredAt)} · history kept</div>` : ''}<div class="lbl" style="margin-bottom:6px">e1RM (${U.u()}) · TOP SET · EPLEY · DASHED = 4-WK BEST</div>${chartSVG(slotChartData(sl))}`;
   h += `<table class="t" style="margin-top:10px"><tr><th>DATE</th><th>TOP</th><th>e1RM</th><th>2ND</th></tr>${exp.slice().reverse().map(x => `<tr><td>${D.short(x.date)}${x.exerciseId !== sl.currentExerciseId ? '*' : ''}</td><td>${U.f(x.top.loadKg)}×${x.top.reps}${x.top.rir != null ? ' @' + x.top.rir : ''}</td><td>${U.f(metric(EX[x.exerciseId], x.top))}</td><td>${x.sets[1] ? U.f(x.sets[1].loadKg) + '×' + x.sets[1].reps : '—'}</td></tr>`).join('')}</table>`;
   const fl = S.flags.filter(f => f.slotId === id);
   h += `<h3 style="font:400 18px var(--f-disp);letter-spacing:.08em;color:var(--text-2);margin:14px 0 6px">FLAGS & SWAPS</h3>${fl.length ? fl.slice().reverse().map(f => `<div class="small" style="margin:4px 0"><span class="mono dim">${D.short(f.date)}</span> <span class="badge ${f.kind === 'pain' ? 'r' : f.kind === 'rotate' || f.kind === 'swap' ? 'a' : ''}">${f.kind.toUpperCase()}</span> ${esc(f.detail)}</div>`).join('') : '<div class="muted small">None.</div>'}`;
@@ -503,7 +531,7 @@ function sessDetailHtml(id) {
   const s = S.sessions.find(x => x.id === id); if (!s) return '';
   const dur = s.finishedAt ? Math.round((Date.parse(s.finishedAt) - Date.parse(s.startedAt)) / 60000) : 0;
   let h = `<div class="grab"></div><h2>${D.label(s.date)} · ${s.type.toUpperCase()}</h2><div class="mono muted small">${D.hmOfIso(s.startedAt)} · ${dur} MIN · ${sum(s.entries.map(e => e.sets.length))} SETS</div>`;
-  h += `<table class="t" style="margin-top:10px"><tr><th>EXERCISE</th><th>SETS</th></tr>${s.entries.map(e => `<tr><td>${esc(EX[e.exerciseId].name)}${(s.prs || []).some(p => p.exerciseId === e.exerciseId) ? ' <span class="amber">PR</span>' : ''}</td><td>${e.sets.map(x => U.f(x.loadKg) + '×' + x.reps + (x.rir != null ? '@' + x.rir : '') + (x.pain ? ' ⚠' + x.pain : '')).join(', ')}</td></tr>`).join('')}</table>`;
+  h += `<table class="t" style="margin-top:10px"><tr><th>EXERCISE</th><th>SETS</th></tr>${s.entries.map(e => `<tr><td>${esc(EX[e.exerciseId].name)}${e.variant ? ' · ' + e.variant.toUpperCase() : ''}${(slotById(e.slotId) || {}).retired ? ' <span class="badge">RETIRED</span>' : ''}${(s.prs || []).some(p => p.exerciseId === e.exerciseId) ? ' <span class="amber">PR</span>' : ''}</td><td>${e.sets.map(x => (x.backoff ? 'B/O ' : '') + U.f(x.loadKg) + '×' + x.reps + (x.rir != null ? '@' + x.rir : '') + (x.pain ? ' ⚠' + x.pain : '')).join(', ')}</td></tr>`).join('')}</table>`;
   return h + `<div class="row" style="margin-top:14px"><button class="btn grow" data-a="closeSheet">CLOSE</button><button class="btn danger" data-a="delSess" data-v="${id}">${UI.delConfirm === id ? 'CONFIRM DELETE' : 'DELETE'}</button></div>`;
 }
 
@@ -623,7 +651,7 @@ function renderSettings() {
     <div class="set-row"><span class="k">Exam-week tag<small>Stalls read "likely fatigue", not counted toward rotation · until ${st.examWeekUntil}</small></span>${sw(st.examWeek, 'examWeek')}</div>
     <div class="set-row"><span class="k">Deload week<small>1 set @RIR3, same loads, 7 days</small></span>${sw(isDeload(), 'deload', isDeload() ? '0' : '1')}</div>
     <div class="set-row"><span class="k">RDL heavy/moderate alternation<small>Optional · off by default (plain 1×3–8). On: alternate heavy 3–5 / moderate 6–8 @ ~85%</small></span>${sw(st.rdlUndulation, 'rdlUnd')}</div>
-    <div class="set-row"><span class="k">Move arms to Lower<small>Reverse-grip curl + pushdown A → Lower day</small></span>${sw(st.moveArmsToLower, 'armsLower')}</div>
+    <div class="set-row"><span class="k">Bench heavy/light alternation<small>On by default: heavy 3–5 + 1 back-off / light 2×5 @ 77% e1RM, alternating Upper days</small></span>${sw(st.benchUndulation, 'benchUnd')}</div>
     <div class="set-row"><span class="k">Optional 5th Lower slot</span><select class="inp" data-in="fifth"><option value="">None</option>${OPTIONAL_ADDS.filter(o => o.id !== 'smith_squat').map(o => `<option value="${o.id}" ${st.fifthLowerSlot === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>
     <div class="set-row"><span class="k">Haptic tick (experimental)<small>iOS 18+ switch trick; may do nothing</small></span>${sw(st.haptic, 'haptic')}</div></div>`;
   const lb = S.lastBackupAt ? D.label(D.ymdOfIso(S.lastBackupAt)) : 'never';
@@ -652,7 +680,7 @@ function renderDock() {
   if (Store.failed && UI.tab !== 'today') h += `<div class="banner bad">SAVE FAILED — EXPORT NOW <button class="btn sm danger" data-a="export">EXPORT</button></div>`;
   if (A && A.rest) {
     const left = (A.rest.endsAt - now()) / 1000, over = left <= 0;
-    h += `<div class="restbar" id="restbar"><span class="lb" data-tick="restlbl">${over ? 'GO.' : 'REST'}</span><span class="cd ${over ? 'over' : ''}" data-tick="rest">${over ? 'REST OVER +' + fmtClock(-left) : fmtClock(left)}</span>
+    h += `<div class="restbar" id="restbar"><span class="lb" data-tick="restlbl">${over ? 'GO.' : esc(A.rest.tag || 'REST')}</span><span class="cd ${over ? 'over' : ''}" data-tick="rest">${over ? 'REST OVER +' + fmtClock(-left) : fmtClock(left)}</span>
       <button data-a="rest" data-v="-15">−15</button><button data-a="rest" data-v="15">+15</button><button data-a="rest" data-v="skip">${over ? 'OK' : 'SKIP'}</button><i class="pg" data-tick="restpg" style="width:${over ? 0 : Math.max(0, Math.min(100, left / A.rest.total * 100))}%"></i></div>`;
   } else if (UI.tab === 'today' && !S.runtime.run) {
     const d = D.today(), day = getDay(d);
@@ -699,11 +727,18 @@ function openSheet(html) { $('#sheet').innerHTML = html; $('#sheetwrap').classLi
 function closeSheet() { $('#sheetwrap').classList.remove('on'); $('#sheet').innerHTML = ''; UI.sheetOpen = false; UI.sheet = null; UI.delConfirm = null; UI.swapConfirm = null; }
 
 /* ===== SESSION ops ===== */
-function newEntry(slot, optExId) {
-  const exId = optExId || slot.currentExerciseId, sug = suggest(exId, optExId ? null : slot), dk = suggestDisplayKg(sug, exId, slot);
-  return { slotId: optExId ? 'opt:' + optExId : slot.id, exerciseId: exId, variant: sug.variant,
+function newEntry(slot, optExId, opts) {
+  const exId = optExId || slot.currentExerciseId, sug = suggest(exId, optExId ? null : slot, opts && opts.variant ? { variant: opts.variant } : undefined), dk = suggestDisplayKg(sug, exId, slot);
+  const e = { slotId: optExId ? 'opt:' + optExId : slot.id, exerciseId: exId, variant: sug.variant,
     suggestion: { loadKg: sug.loadKg, repTarget: sug.repTarget, sets: sug.sets, rir: sug.rir, reason: sug.reason, kind: sug.kind },
     warmupsDone: 0, wu: {}, sets: [], pending: [{ loadKg: dk, reps: sug.repTarget[0] }, { loadKg: dk, reps: sug.repTarget[0] }], skipped: false, extra: false, p2touched: false };
+  if (sug.preGapKg != null) e.suggestion.preGapKg = sug.preGapKg;
+  if (sug.backoff) e.suggestion.backoff = true;
+  const se = slot && !optExId ? slotEx(slot) : {};
+  if (se.superset) { e.ss = se.superset; e.ssPos = se.ssPos; }
+  if (se.choiceGroup) e.choice = se.choiceGroup;
+  if (sug.backoff) e.pending[1] = { loadKg: benchBackoffKg(dk), reps: EX[exId].variants.heavy.backoff.range[1], backoff: true };   // ONE back-off row, 90% of the top set
+  return e;
 }
 /* optional Lower add: tracked in its own opt_<id> slot (progression + history); Smith squat goes right after the RDL, others at the end */
 function addOptEntry(id) {
@@ -725,10 +760,20 @@ function logSet(i, j) {
   if (j !== e.sets.length) return 'order';
   const p = e.pending[j];
   if (p.loadKg == null && ex.equipment !== 'bodyweight') return 'needload';
-  e.sets.push({ loadKg: p.loadKg == null ? 0 : p.loadKg, reps: p.reps, doneAt: iso() });
-  if (j === 0 && !e.p2touched) e.pending[1].loadKg = p.loadKg;
-  A.rest = { endsAt: now() + ex.restSec * 1000, total: ex.restSec, label: ex.name, alerted: false };
+  e.sets.push(Object.assign({ loadKg: p.loadKg == null ? 0 : p.loadKg, reps: p.reps, doneAt: iso() }, p.backoff ? { backoff: true } : {}));
+  if (j === 0 && !e.p2touched) mirrorP2(e, p.loadKg);
+  const rs = restSecOf(e);
+  A.rest = { endsAt: now() + rs * 1000, total: rs, label: ex.name, alerted: false };
   UI.chipsAt[i + '-' + j] = now();
+  // superset: A1 set → 15 s "→ <A2>" and open A2; A2 set → 90 s and reopen A1 while it has rows left
+  const pi = ssPartner(i), pe = pi >= 0 ? A.entries[pi] : null;
+  if (pe && !pe.skipped && !entryComplete(pe)) {
+    const r = e.ssPos === 1 ? SS_A1_REST : SS_A2_REST, pex = EX[pe.exerciseId];
+    A.rest = { endsAt: now() + r * 1000, total: r, label: ex.name, alerted: false, ss: e.ss };
+    if (e.ssPos === 1) A.rest.tag = '→ ' + (pex.short || pex.name);
+    UI.exOpen = pi; clearTimeout(UI.advT); Store.saveActive(); return 'ok';
+  }
+  if (pe && e.ssPos === 2) { A.rest = { endsAt: now() + SS_A2_REST * 1000, total: SS_A2_REST, label: ex.name, alerted: false, ss: e.ss }; }
   if (entryComplete(e)) {
     UI.exOpen = i; // keep open while RIR chips are visible, then auto-advance
     clearTimeout(UI.advT);
@@ -776,6 +821,7 @@ function saveSession() {
 
 /* ----- SWAP ----- */
 function swapCandidates(slot) {
+  if (slot.retired) return [];   // retired slots are never swap targets
   const prim = EX[slot.id.replace(/^opt_/, '')];
   const list = (prim.alternatives || []).map((a, i) => ({ id: a.id, rank: i + 1, why: a.why })).filter(a => EX[a.id]);
   if (slot.currentExerciseId !== prim.id) list.push({ id: prim.id, rank: 0, why: 'Original exercise — swap back' });
@@ -916,12 +962,18 @@ const ACT = {
     const step = S.settings.incrementOverrideKg[e.exerciseId] ? U.jumpD(S.settings.incrementOverrideKg[e.exerciseId]) : U.jumpD(jumpKg(e.exerciseId, sl));
     const base = tgt.loadKg == null ? (lastExp(e) ? U.toD(lastExp(e).top.loadKg) : 0) : U.toD(tgt.loadKg);
     tgt.loadKg = U.fromD(Math.max(0, Math.round((base + d * step) * 100) / 100));
-    if (j === 0 && e.sets.length === 0 && !e.p2touched) e.pending[1].loadKg = tgt.loadKg;
+    if (j === 0 && e.sets.length === 0 && !e.p2touched) mirrorP2(e, tgt.loadKg);
     if (j === 1) e.p2touched = true;
     Store.saveActive(); render();
   },
   rp(t) { const i = +t.dataset.e, j = +t.dataset.s, e = A.entries[i], tgt = j < e.sets.length ? e.sets[j] : e.pending[j]; tgt.reps = Math.max(0, tgt.reps + (+t.dataset.v)); Store.saveActive(); render(); },
-  rir(t) { const s = A.entries[+t.dataset.e].sets[+t.dataset.s]; const v = +t.dataset.v; s.rir = s.rir === v ? undefined : v; UI.chipsAt[t.dataset.e + '-' + t.dataset.s] = now() - 2500; Store.saveActive(); render(); },
+  rir(t) { const e = A.entries[+t.dataset.e], s = e.sets[+t.dataset.s]; const v = +t.dataset.v; s.rir = s.rir === v ? undefined : v; UI.chipsAt[t.dataset.e + '-' + t.dataset.s] = now() - 2500; Store.saveActive(); render();
+    if (s.rir === 0 && benchOn(e.exerciseId) && (e.variant || 'heavy') === 'heavy') toast('Cap at 1 in reserve'); },
+  /* v3.5: either/or slot + bench HEAVY | LIGHT override — rebuild the entry before any set is logged */
+  choice(t) { const i = +t.dataset.e, e = A.entries[i], sl = slotById(t.dataset.v); if (!e || e.sets.length || !e.choice || !sl || sl.retired || slotEx(sl).choiceGroup !== e.choice || sl.id === e.slotId) return;
+    A.entries[i] = newEntry(sl); S.settings.choiceLast = Object.assign({}, S.settings.choiceLast, { [e.choice]: sl.id }); UI.exOpen = i; Store.save(); Store.saveActive(); render(); },
+  benchVar(t) { const i = +t.dataset.e, e = A.entries[i], v = t.dataset.v; if (!e || e.sets.length || !['heavy', 'light'].includes(v) || e.variant === v || !benchOn(e.exerciseId)) return;
+    A.entries[i] = newEntry(slotById(e.slotId), null, { variant: v }); UI.exOpen = i; Store.saveActive(); render(); },
   painOpen(t) { const k = t.dataset.e + '-' + t.dataset.s; UI.painOpen = UI.painOpen === k ? null : k; if (!UI.painOpen) UI.chipsAt[k] = 0; render(); },
   wu(t) { const e = A.entries[+t.dataset.e], j = t.dataset.s; e.wu[j] = !e.wu[j]; e.warmupsDone = Object.values(e.wu).filter(Boolean).length; Store.saveActive(); render(); },
   extra(t) { const e = A.entries[+t.dataset.e]; e.extra = true; if (EX[e.exerciseId].sets === '1-2') e.setsChoice = 2; UI.exOpen = +t.dataset.e; Store.saveActive(); render(); },
@@ -932,7 +984,11 @@ const ACT = {
   skip(t) { const e = A.entries[+t.dataset.e];
     if (!e.skipped && e.sets.length) { e.setsChoice = e.sets.length; e.extra = e.sets.length >= 2; UI.exOpen = null; Store.saveActive(); toast('KEPT ' + e.sets.length + (e.sets.length === 1 ? ' SET' : ' SETS') + ' — DONE.'); render(); return; }
     e.skipped = !e.skipped; UI.exOpen = null; Store.saveActive(); render(); },
-  move(t) { const i = +t.dataset.e, j = i + (+t.dataset.v); if (j < 0 || j >= A.entries.length) return; const a = A.entries; [a[i], a[j]] = [a[j], a[i]]; UI.exOpen = j; Store.saveActive(); render(); },
+  // ↑/↓ moves a superset pair as one block (and jumps a single exercise over a whole pair)
+  move(t) { const i = +t.dataset.e, d = +t.dataset.v, me = A.entries[i], G = [];
+    A.entries.forEach(e => { const g = G[G.length - 1]; if (e.ss && g && g[0].ss === e.ss) g.push(e); else G.push([e]); });
+    const gi = G.findIndex(g => g.includes(me)), gj = gi + d; if (gj < 0 || gj >= G.length) return;
+    [G[gi], G[gj]] = [G[gj], G[gi]]; A.entries = [].concat(...G); UI.exOpen = A.entries.indexOf(me); Store.saveActive(); render(); },
   addOpt(t) { UI.exOpen = addOptEntry(t.dataset.v); UI.open.optadds = false; Store.saveActive(); render(); },
   rest(t) { const v = t.dataset.v; if (!A || !A.rest) return; if (v === 'skip') A.rest = null; else { A.rest.endsAt += (+v) * 1000; if (A.rest.endsAt > now()) A.rest.alerted = false; } Store.saveActive(); renderDock(); },
   finish() { UI.discardConfirm = false; UI.sheet = 'finish'; openSheet(finishSheet()); },
@@ -964,7 +1020,8 @@ const ACT = {
   /* settings */
   examWeek() { S.settings.examWeek = !S.settings.examWeek; Store.save(); render(); },
   rdlUnd() { S.settings.rdlUndulation = !S.settings.rdlUndulation; Store.save(); render(); },
-  armsLower() { S.settings.moveArmsToLower = !S.settings.moveArmsToLower; Store.save(); render(); },
+  armsLower() { S.settings.moveArmsToLower = !S.settings.moveArmsToLower; Store.save(); render(); },   // v3.5: toggle hidden, setting inert
+  benchUnd() { S.settings.benchUndulation = !S.settings.benchUndulation; Store.save(); render(); },
   haptic() { S.settings.haptic = !S.settings.haptic; Store.save(); render(); },
   applyGymDow() { const n = applyGymDow(); Store.save(); render(); toast('UPDATED ' + n + ' DAY' + (n === 1 ? '' : 'S')); },
   baseSquat(t) { const lg = dayLog(t.dataset.d), v = t.dataset.v === '1'; if (lg.deepSquatHeelsDown === v) delete lg.deepSquatHeelsDown; else lg.deepSquatHeelsDown = v; Store.save(); render(); },
@@ -1004,7 +1061,7 @@ const ACT = {
 Object.assign(ACT, MIND_ACT, FUEL_ACT, BODY_ACT);
 const INPUTS = {
   load(t) { const e = A.entries[+t.dataset.e], j = +t.dataset.s, v = parseFloat(String(t.value).replace(',', '.')); const tgt = j < e.sets.length ? e.sets[j] : e.pending[j];
-    tgt.loadKg = isNaN(v) ? null : U.fromD(v); if (j === 0 && !e.p2touched && e.sets.length === 0) e.pending[1].loadKg = tgt.loadKg; if (j === 1) e.p2touched = true; Store.saveActive(); },
+    tgt.loadKg = isNaN(v) ? null : U.fromD(v); if (j === 0 && !e.p2touched && e.sets.length === 0) mirrorP2(e, tgt.loadKg); if (j === 1) e.p2touched = true; Store.saveActive(); },
   reps(t) { const e = A.entries[+t.dataset.e], j = +t.dataset.s, v = parseInt(t.value, 10); const tgt = j < e.sets.length ? e.sets[j] : e.pending[j]; if (!isNaN(v)) tgt.reps = Math.max(0, v); Store.saveActive(); },
   pain(t) { const s = A.entries[+t.dataset.e].sets[+t.dataset.s]; s.pain = +t.value || 0; Store.saveActive(); },
   note(t) { const v = t.value.trim(); if (v) S.notes[t.dataset.v] = v; else delete S.notes[t.dataset.v]; Store.save(); },
@@ -1085,7 +1142,7 @@ function tick() {
     const left = (A.rest.endsAt - t) / 1000, over = left <= 0;
     const cd = document.querySelector('[data-tick="rest"]'), lb = document.querySelector('[data-tick="restlbl"]'), pg = document.querySelector('[data-tick="restpg"]');
     if (cd) { cd.textContent = over ? 'REST OVER +' + fmtClock(-left) : fmtClock(left); cd.classList.toggle('over', over); }
-    if (lb) lb.textContent = over ? 'GO.' : 'REST';
+    if (lb) lb.textContent = over ? 'GO.' : (A.rest.tag || 'REST');
     if (pg) pg.style.width = (over ? 0 : Math.max(0, Math.min(100, left / A.rest.total * 100))) + '%';
     if (over && !A.rest.alerted) { A.rest.alerted = true; Store.saveActive(); renderDock(); alertGo(left < -5 ? 1 : 3); }
   }
@@ -1175,11 +1232,15 @@ function runSelfTests(show) {
     // T4
     S.settings.examWeek = false;
     const sb = slotById('bb_bench');
+    // v3.5: bench heavy rule — 5 reps needs RIR ≥2 to jump (5 @RIR0 now holds the load; see V35-B4); variant pinned to heavy (alternation would make the next day light)
     commit(mk('2030-01-04', [ent('bb_bench', 'bb_bench', [[80, 5, 0]])]));
-    let sg = suggest('bb_bench', sb);
-    ok('T4 bench 80×5 @RIR0 → 82.5 × 3–5', near(sg.loadKg, 82.5) && sg.repTarget[0] === 3 && sg.repTarget[1] === 5, U.n(sg.loadKg) + ' × ' + sg.repTarget.join('–'));
+    let sg = suggest('bb_bench', sb, { variant: 'heavy' });
+    ok('T4 bench 80×5 @RIR0 → same 80 × 3–5 (v3.5 heavy rule)', near(sg.loadKg, 80) && sg.repTarget[0] === 3 && sg.repTarget[1] === 5 && sg.kind === 'reps', U.n(sg.loadKg) + ' × ' + sg.repTarget.join('–'));
+    commit(mk('2030-01-05', [ent('bb_bench', 'bb_bench', [[80, 5, 2]])]));
+    sg = suggest('bb_bench', sb, { variant: 'heavy' });
+    ok('T4 bench 80×5 @RIR2 → 82.5 × 3–5', near(sg.loadKg, 82.5) && sg.repTarget[0] === 3 && sg.repTarget[1] === 5, U.n(sg.loadKg) + ' × ' + sg.repTarget.join('–'));
     commit(mk('2030-01-06', [ent('bb_bench', 'bb_bench', [[82.5, 2, 0]])]));
-    sg = suggest('bb_bench', sb);
+    sg = suggest('bb_bench', sb, { variant: 'heavy' });
     ok('T4 then 82.5×2 → revert to 80', near(sg.loadKg, 80), U.n(sg.loadKg) + ' · ' + sg.reason);
     // T5
     const t5 = exam => { S = testState(); S.settings.examWeek = exam; for (let k = 0; k < 6; k++) commit(mk(D.add('2030-01-05', k * 2), [ent('leg_extension', 'leg_extension', [[50, 6, 0], [50, 6, 0]])])); return S.flags.filter(f => f.kind === 'stall'); };
@@ -1203,11 +1264,11 @@ function runSelfTests(show) {
     ok('T7 export → import round-trip deep-equal', JSON.stringify(S) === before);
     // T8
     S = testState(); S.settings.unit = 'lb';
-    commit(mk('2030-01-04', [ent('bb_bench', 'bb_bench', [[80, 5, 0]])]));
-    sg = suggest('bb_bench', slotById('bb_bench'));
+    commit(mk('2030-01-04', [ent('bb_bench', 'bb_bench', [[80, 5, 2]])]));
+    sg = suggest('bb_bench', slotById('bb_bench'), { variant: 'heavy' });
     const dk = suggestDisplayKg(sg, 'bb_bench', slotById('bb_bench'));
     ok('T8 82.5 kg displays as 181.9 lb', U.f(82.5) === '181.9');
-    ok('T8 suggestion rounds to 180 lb', U.n(U.toD(dk)) === '180', U.n(U.toD(dk)));
+    ok('T8 suggestion 176.4 + 5 lb floors to 180 lb', U.n(U.toD(dk)) === '180', U.n(U.toD(dk)));
     ok('T8 lb plates 180 → 45·10·10·2.5/side', plates('bb_bench', dk) === '45 · 10 · 10 · 2.5 /side', plates('bb_bench', dk));
     // T9 (pure part) rest timer is timestamp-based
     S = testState(); startSession('upper'); A.entries[0].pending[0].loadKg = 80; logSet(0, 0);
@@ -1239,6 +1300,7 @@ function runSelfTests(show) {
     selfTestsV32(ok);
     selfTestsV33(ok);
     selfTestsV34(ok);
+    selfTestsV35(ok);
   } catch (err) { ok('runner exception', false, String(err && err.stack || err)); }
   S = saveS; A = saveA; UI.open = JSON.parse(saveUI); Store.disabled = false; if (!A) Wake.rel();
   window.__LVLUP_TEST__ = R;
@@ -1627,6 +1689,132 @@ function selfTestsV34(ok) {
 }
 
 /* ===== SELF-TESTS v3.2 (body weight → routine, FUEL, TRAIN) ===== */
+/* v3.5 Upper day + bench heavy/light — SYNTHETIC dates (2030) and loads only */
+function selfTestsV35(ok) {
+  const at = (ymd, fn) => { const o = NOW_OFFSET; NOW_OFFSET = Date.parse(ymd + 'T12:00:00') - Date.now(); try { return fn(); } finally { NOW_OFFSET = o; } };
+  const lb = x => x * LBK, dLb = kg => U.n(U.toD(kg));
+  const mk = (date, entries, extra) => Object.assign({ id: uid(), date, type: 'upper', startedAt: date + 'T17:00:00', finishedAt: date + 'T18:00:00', deload: false, entries, prs: [] }, extra || {});
+  const bench = (sets, variant, extra) => Object.assign({ slotId: 'bb_bench', exerciseId: 'bb_bench', sets: sets.map(x => ({ loadKg: x[0], reps: x[1], rir: x[2], doneAt: '', backoff: x[3] || undefined })) }, variant ? { variant } : {}, extra || {});
+  const commit = s => { runEngines(S, s); S.sessions.push(s); };
+  const fresh = () => { S = testState(); A = null; S.settings.examWeek = false; S.settings.unit = 'lb'; return S; };
+  const sb = () => slotById('bb_bench'), H = { variant: 'heavy' }, L = { variant: 'light' };
+  // §1 Upper list
+  fresh(); let up = slotsFor('upper');
+  const want = 'bb_bench,db_preacher_curl,wide_lat_pulldown,sa_cuffed_pushdown,sa_supported_cable_curl,lateral_raise,db_front_raise,seated_cable_row_close,incline_smith_press,pushdown_b,cable_hammer_curl,rear_delt_fly_cable,reverse_grip_curl';
+  ok('V35-L1 Upper = 12 slots (13 exercises: superset A1/A2), client order; Lower unchanged', up.map(x => x.id).join() === want && slotPositions(up) === 12 && countLabel(up) === '12 SLOTS · 13 EXERCISES' && slotsFor('lower').map(x => x.id).join() === 'rdl,leg_extension,leg_curl,calf_raise', up.map(x => x.id).join());
+  const spec = { db_preacher_curl: ['DB Preacher Curl', '1', 6, 8, 120, 1, '0'], sa_cuffed_pushdown: ['Single-Arm Cuffed Supported Triceps Extension', '2', 4, 8, 90, 1, '0'], sa_supported_cable_curl: ['Single-Arm Supported Cable Curl', '2', 4, 8, 90, 1, '0'], lateral_raise: ['DB Lateral Raise', '2', 6, 10], db_front_raise: ['DB Front Raise', '2', 6, 10, null, 0, '0'], seated_cable_row_close: ['Seated Cable Row (close/neutral, elbows in)', '2', 4, 8, 150, 1, '0-1'], pec_deck: ['Pec Deck', '2', 4, 8, 120, 1, '0'], pushdown_b: ['V-Bar Pushdown', '2', 4, 8], cable_hammer_curl: ['Cable Hammer Curl', '1', 4, 8, 90, 0, '0'], rear_delt_fly_cable: [null, '1', 6, 10], reverse_grip_curl: ['Forearm Curl (palms down)', '1-2', 6, 10, 60], incline_smith_press: [null, '2', 4, 8], wide_lat_pulldown: [null, '1-2', 4, 8] };
+  const off = Object.keys(spec).filter(id => { const e = EX[id], v = spec[id]; return (v[0] && e.name !== v[0]) || e.sets !== v[1] || e.repMin !== v[2] || e.repMax !== v[3] || (v[4] != null && e.restSec !== v[4]) || (v[5] != null && e.warmupSets !== v[5]) || (v[6] != null && e.targetRIR !== v[6]); });
+  ok('V35-L2 sets/reps/rest/warm-ups/RIR/names exactly as the client listed; jumps 1.25/1.25/2/2.5/2.5/1.25; DB lateral', !off.length && EX.sa_cuffed_pushdown.loadJumpKg === 1.25 && EX.sa_supported_cable_curl.loadJumpKg === 1.25 && EX.db_front_raise.loadJumpKg === 2 && EX.seated_cable_row_close.loadJumpKg === 2.5 && EX.pec_deck.loadJumpKg === 2.5 && EX.cable_hammer_curl.loadJumpKg === 1.25 && EX.lateral_raise.equipment === 'dumbbell', off.join());
+  ok('V35-L3 retired slots (incline DB curl, upper-back row, cable preacher, pushdown A) not in a fresh state, Upper list or estMinutes', !S.slots.some(x => UPPER_V35_RETIRE.includes(x.id)) && !up.some(x => UPPER_V35_RETIRE.includes(x.id)));
+  // §2 moveArmsToLower (re-run of the old T8/T9/V33 arms checks): toggle hidden, setting inert
+  S.settings.moveArmsToLower = true;
+  ok('V35-L4 moveArmsToLower ON is inert: Upper still 12 slots, Lower 4, toggle hidden in Settings', slotsFor('upper').map(x => x.id).join() === want && slotsFor('lower').length === 4 && !/Move arms to Lower/.test(renderSettings()) && /Bench heavy\/light alternation/.test(renderSettings()));
+  S.settings.moveArmsToLower = false;
+  // §5 bench: variant-less = heavy
+  fresh(); commit(mk('2030-01-04', [bench([[lb(200), 4, 2]])]));
+  ok('V35-B1 old variant-less entry counts as HEAVY (exposures, range 3–5, engines)', exposures('bb_bench', 'heavy').length === 1 && exposures('bb_bench', 'light').length === 0 && variantRange(EX.bb_bench, undefined).join() === '3,5' && sb().state.calibrationLeft === 1);
+  // re-entry ×0.95 roundTo 5 lb
+  fresh(); commit(mk('2030-01-04', [bench([[lb(245), 5, 1]], 'heavy')]));
+  let g = at('2030-01-20', () => suggest('bb_bench', sb(), H)), dk = suggestDisplayKg(g, 'bb_bench', sb());
+  ok('V35-B2 re-entry (≥14 days): 245 lb × 0.95 = 232.75 → 235 lb, 3–5 @RIR2, B/O 210', g.kind === 'reentry' && dLb(dk) === '235' && g.rir === '2' && g.repTarget.join() === '3,5' && dLb(benchBackoffKg(dk)) === '210', g.kind + ' ' + dLb(dk));
+  g = at('2030-01-17', () => suggest('bb_bench', sb(), H));
+  ok('V35-B2b 13 days → not a re-entry', g.kind !== 'reentry', g.kind);
+  // exit rule
+  const exit = (reps, rir) => { fresh(); commit(mk('2030-01-04', [bench([[lb(245), 5, 1]], 'heavy')])); commit(mk('2030-01-20', [bench([[lb(235), reps, rir], [lb(210), 5, 2, true]], 'heavy', { suggestion: { kind: 'reentry' } })])); return at('2030-01-22', () => dLb(suggestDisplayKg(suggest('bb_bench', sb(), H), 'bb_bench', sb()))); };
+  ok('V35-B3 exit: re-entry 4 @RIR2 → back to the pre-gap 245; 3 @RIR2 → +5 (240); RIR missing → +5 (240)', exit(4, 2) === '245' && exit(3, 2) === '240' && exit(5, undefined) === '240', [exit(4, 2), exit(3, 2), exit(5, undefined)].join(' / '));
+  // back-off floor + the heavy progression branch
+  fresh(); S.sessions = []; const step = (prevSets, sets) => { fresh(); (prevSets || []).forEach((x, k) => commit(mk(D.add('2030-01-02', k), [bench([x], 'heavy')]))); commit(mk('2030-01-06', [bench([sets], 'heavy')])); const s2 = at('2030-01-08', () => suggest('bb_bench', sb(), H)); return dLb(suggestDisplayKg(s2, 'bb_bench', sb())); };
+  ok('V35-B4 heavy: 5 @RIR2 → +5 lb; 5 @RIR1 → same; 5 no RIR → same; 4 → same; 2 reps → previous load', step(null, [lb(200), 5, 2]) === '205' && step(null, [lb(200), 5, 1]) === '200' && step(null, [lb(200), 5, undefined]) === '200' && step(null, [lb(200), 4, 2]) === '200' && step([[lb(195), 5, 2]], [lb(200), 2, 1]) === '195' && step(null, [lb(200), 2, 1]) === '190',
+    [step(null, [lb(200), 5, 2]), step(null, [lb(200), 5, 1]), step(null, [lb(200), 5, undefined]), step(null, [lb(200), 4, 2]), step([[lb(195), 5, 2]], [lb(200), 2, 1]), step(null, [lb(200), 2, 1])].join(' / '));
+  ok('V35-B5 back-off = floor5lb(top × 0.9): 235 → 210 (211.5), 200 → 180, 205 → 180 (184.5); kg mode floors to 2.5', dLb(benchBackoffKg(lb(235))) === '210' && dLb(benchBackoffKg(lb(200))) === '180' && dLb(benchBackoffKg(lb(205))) === '180' && (() => { S.settings.unit = 'kg'; const r = U.n(benchBackoffKg(83)); S.settings.unit = 'lb'; return r === '72.5'; })());
+  // light 0.77 floor
+  fresh(); commit(mk('2030-01-04', [bench([[lb(200), 5, 2], [lb(180), 5, 2, true]], 'heavy')]));
+  g = at('2030-01-06', () => suggest('bb_bench', sb(), L)); dk = suggestDisplayKg(g, 'bb_bench', sb());
+  ok('V35-B6 light: 2×5 @RIR 3–4 at floor5lb(0.77 × Epley e1RM of the latest heavy top) → 200×5 e1RM 233.3 → 179.7 → 175', g.kind === 'light' && dLb(dk) === '175' && g.sets === 2 && g.repTarget.join() === '5,5' && g.rir === '3–4' && !g.backoff, dLb(dk) + ' ' + g.sets);
+  fresh(); g = suggest('bb_bench', sb(), L);
+  ok('V35-B6b light with no heavy history → FIND LOAD', g.loadKg == null && /FIND LOAD/.test(g.reason));
+  // alternation only on saved bench sessions
+  fresh(); const v0 = sb().state.benchVariantNext;
+  commit(mk('2030-01-04', [{ slotId: 'pushdown_b', exerciseId: 'pushdown_b', sets: [{ loadKg: 30, reps: 6, doneAt: '' }] }]));
+  const v1 = sb().state.benchVariantNext; startSession('upper'); A.entries[0].pending[0].loadKg = lb(200); logSet(0, 0); finishSheet(); const v2 = sb().state.benchVariantNext; A = null;
+  commit(mk('2030-01-06', [bench([[lb(200), 4, 2]], 'heavy')])); const v3 = sb().state.benchVariantNext;
+  commit(mk('2030-01-08', [bench([[lb(150), 5, 3], [lb(150), 5, 3]], 'light')])); const v4 = sb().state.benchVariantNext;
+  ok('V35-B7 alternation: heavy → (no-bench session, finish preview, discarded session: no change) → saved heavy → light → saved light → heavy', v0 === 'heavy' && v1 === 'heavy' && v2 === 'heavy' && v3 === 'light' && v4 === 'heavy', [v0, v1, v2, v3, v4].join());
+  // override sticks
+  fresh(); commit(mk('2030-01-04', [bench([[lb(200), 5, 2]], 'heavy')]));
+  startSession('upper'); const b0 = A.entries[0].variant;
+  ACT.benchVar({ dataset: { e: '0', v: 'heavy' } }); const e0 = A.entries[0], card = exCard(e0, 0, true);
+  ok('V35-B8 HEAVY | LIGHT override before a set rebuilds the entry; heavy card = safety banner + B/O row at 90% floored', b0 === 'light' && e0.variant === 'heavy' && e0.pending[1].backoff && dLb(e0.pending[1].loadKg) === '180' && dLb(e0.pending[0].loadKg) === '205' && /id="benchSafety"/.test(card) && /safety arms just below your chest/.test(card) && />B\/O</.test(card) && /data-a="benchVar"/.test(card), b0 + '→' + e0.variant + ' ' + dLb(e0.pending[1].loadKg));
+  e0.pending[0].reps = 4; logSet(0, 0); logSet(0, 1);
+  ok('V35-B8b B/O row logged with backoff:true at the prefilled load; HEAVY | LIGHT hidden once a set is logged', e0.sets[1].backoff === true && dLb(e0.sets[1].loadKg) === '180' && !/data-a="benchVar"/.test(exCard(e0, 0, true)));
+  const fsv = finalizeSession(); runEngines(S, fsv); S.sessions.push(fsv); A = null;
+  ok('V35-B8c next session gets the opposite of what was done (heavy → light)', sb().state.benchVariantNext === 'light' && fsv.entries[0].variant === 'heavy');
+  // light never touches stall / PR / calibration / regression
+  fresh(); commit(mk('2030-01-04', [bench([[lb(200), 3, 1]], 'heavy')])); const cal = sb().state.calibrationLeft, npc = sb().state.noProgressCount;
+  const ls = mk('2030-01-06', [bench([[lb(220), 5, 3], [lb(220), 5, 3]], 'light')]); ls.prs = computePRs(ls, S.sessions); commit(ls);
+  for (let k = 0; k < 4; k++) commit(mk(D.add('2030-01-08', k * 2), [bench([[lb(100), 5, 3], [lb(100), 5, 3]], 'light')]));
+  ok('V35-B9 light sets: no PR (even a higher e1RM), no calibration / stall / regression change', !ls.prs.length && !livePR(ls.entries[0]) && sb().state.calibrationLeft === cal && sb().state.noProgressCount === npc && !sb().state.regressionStreak && !S.flags.some(f => f.slotId === 'bb_bench'), JSON.stringify(ls.prs));
+  const hs = mk('2030-01-20', [bench([[lb(195), 5, 2], [lb(230), 5, 2, true]], 'heavy')]); const hp = computePRs(hs, S.sessions);
+  ok('V35-B9b PRs only from the heavy TOP set (a heavier back-off row never counts)', !hp.some(p => p.kind === 'load'), JSON.stringify(hp));
+  // 3 flat heavy → deload-bench → then −10% reset
+  fresh(); sb().state.calibrationLeft = 0; for (let k = 0; k < 3; k++) commit(mk(D.add('2030-01-04', k * 2), [bench([[lb(200), 4, 1], [lb(180), 5, 2, true]], 'heavy')]));
+  const fl = S.flags.filter(f => f.kind === 'deload-bench');
+  const gh = at('2030-01-11', () => suggest('bb_bench', sb(), H)), gl = at('2030-01-11', () => suggest('bb_bench', sb(), L));
+  ok('V35-B10 3 flat heavy days → deload-bench: next 2 Upper days heavy top set only (no B/O), light 1×5', fl.length === 1 && sb().state.benchDeloadLeft === 2 && gh.sets === 1 && !gh.backoff && gh.kind === 'deload-bench' && gl.sets === 1 && gl.repTarget.join() === '5,5' && !sb().state.loadOverride, fl.length + ' ' + gh.sets + ' ' + gl.sets);
+  commit(mk('2030-01-12', [bench([[lb(200), 4, 1]], 'heavy', { suggestion: { kind: 'deload-bench' } })])); commit(mk('2030-01-14', [bench([[lb(150), 5, 3]], 'light')]));
+  const left0 = sb().state.benchDeloadLeft, npc0 = sb().state.noProgressCount;
+  for (let k = 0; k < 3; k++) commit(mk(D.add('2030-01-16', k * 2), [bench([[lb(200), 4, 1], [lb(180), 5, 2, true]], 'heavy')]));
+  ok('V35-B10b the 2 deload days count down and don\'t count; a further 3 flat heavy → existing −10% reset', left0 === 0 && npc0 === 0 && !!sb().state.loadOverride && dLb(sb().state.loadOverride.loadKg) === '180' && S.flags.filter(f => f.kind === 'deload-bench').length === 1 && S.flags.some(f => f.kind === 'stall' && /RESET/.test(f.detail)), left0 + ' ' + npc0 + ' ' + JSON.stringify(sb().state.loadOverride) + ' ' + S.flags.map(f => f.kind + ':' + f.detail).join(' | '));
+  // global deload
+  fresh(); commit(mk('2030-01-04', [bench([[lb(200), 5, 2]], 'heavy')])); S.settings.deloadUntil = '2099-01-01';
+  const dh = suggest('bb_bench', sb(), H), dl = suggest('bb_bench', sb(), L); S.settings.deloadUntil = null;
+  ok('V35-B11 global deload: heavy 1×3 same load, no B/O; light 1×5', dh.sets === 1 && dh.repTarget.join() === '3,3' && !dh.backoff && dLb(dh.loadKg) === '200' && dl.sets === 1 && dl.repTarget.join() === '5,5');
+  // warm-ups
+  fresh();
+  ok('V35-B12 light warm-ups 190 lb → 45, 95, 130 (bar×10, 50%×5, 70%×3); heavy keeps the 5-step ramp', warmups('bb_bench', lb(190), sb(), 'light').map(x => dLb(x.kg)).join() === '45,95,130' && warmups('bb_bench', lb(190), sb(), 'heavy').length === 5, warmups('bb_bench', lb(190), sb(), 'light').map(x => x.label).join(' '));
+  ok('V35-B13 settings.benchUndulation default ON + patchable; bench targetRIR 1, 4 cues, safety text', S.settings.benchUndulation === true && PATCH_KEYS.benchUndulation(false) && !PATCH_KEYS.benchUndulation('x') && EX.bb_bench.targetRIR === '1' && EX.bb_bench.cues.join('|') === 'Pause 1 s on the chest|Thumbs around the bar|Safeties set just below the chest|Blades pinned, feet driving');
+  // §3 either/or
+  fresh(); startSession('upper'); let ci = A.entries.findIndex(e => e.choice === 'press8');
+  const c0 = A.entries[ci].slotId, cc = exCard(A.entries[ci], ci, true);
+  ACT.choice({ dataset: { e: String(ci), v: 'pec_deck' } }); const ce = A.entries[ci];
+  ce.pending[0].loadKg = 40; logSet(ci, 0); logSet(ci, 1); const cs = finalizeSession(); runEngines(S, cs); S.sessions.push(cs); A = null;
+  ok('V35-C1 either/or: incline by default, [INCLINE SMITH | PEC DECK] on the card; tap → pec deck entry, choiceLast remembered', c0 === 'incline_smith_press' && /INCLINE SMITH/.test(cc) && /PEC DECK/.test(cc) && ce.slotId === 'pec_deck' && ce.exerciseId === 'pec_deck' && S.settings.choiceLast.press8 === 'pec_deck' && slotsFor('upper').some(x => x.id === 'pec_deck') && !slotsFor('upper').some(x => x.id === 'incline_smith_press'));
+  ok('V35-C2 separate slot histories/flags: pec deck slot calibrates, incline untouched; next session opens on pec deck', slotById('pec_deck').state.calibrationLeft === 1 && slotById('incline_smith_press').state.calibrationLeft === 2 && cs.entries.some(e => e.slotId === 'pec_deck') && (() => { startSession('upper'); const r = A.entries.some(e => e.slotId === 'pec_deck') && !A.entries.some(e => e.slotId === 'incline_smith_press'); A = null; return r; })());
+  // §4 superset
+  fresh(); startSession('upper'); const a1 = A.entries.findIndex(e => e.ss === 'ss6' && e.ssPos === 1), a2 = A.entries.findIndex(e => e.ss === 'ss6' && e.ssPos === 2);
+  A.entries[a1].pending[0].loadKg = 8; A.entries[a2].pending[0].loadKg = 6; UI.exOpen = null;
+  logSet(a1, 0); const r1 = A.rest.total, t1 = A.rest.tag, o1 = curOpen();
+  const pc1 = exCard(A.entries[a2], a2, true);
+  ok('V35-S1b superset: after an A1 set the A2 card carries A1\'s RIR + pain chips; tapping RIR there saves on A1\'s set', new RegExp('data-a="rir" data-e="' + a1 + '" data-s="0"').test(pc1) && new RegExp('data-a="painOpen" data-e="' + a1 + '"').test(pc1) && (ACT.rir({ dataset: { e: String(a1), s: '0', v: '2' } }), A.entries[a1].sets[0].rir === 2));
+  logSet(a2, 0); const r2 = A.rest.total, o2 = curOpen();
+  logSet(a1, 1); const o3 = curOpen(), r3 = A.rest.total; logSet(a2, 1); const r4 = A.rest.total;
+  ok('V35-S1 superset: A2 right after A1; A1 set → 15 s "→ Front raise" + A2 opens; A2 set → 90 s + A1 reopens; 2 rounds', a2 === a1 + 1 && r1 === 15 && t1 === '→ Front raise' && o1 === a2 && r2 === 90 && o2 === a1 && o3 === a2 && r3 === 15 && r4 === 90 && entryComplete(A.entries[a1]) && entryComplete(A.entries[a2]), [a1, a2, r1, t1, o1, r2, o2, o3, r3, r4].join());
+  UI.exOpen = null; const nos = posLabels(A.entries.map(e => ({ ss: e.ss, pos: e.ssPos })));
+  ok('V35-S2 SS A1/A2 badges, shared number 06', /SS A1/.test(exCard(A.entries[a1], a1, true, nos[a1])) && /SS A2/.test(exCard(A.entries[a2], a2, false, nos[a2])) && nos[a1] === '06' && nos[a2] === '06' && nos[A.entries.length - 1] === '12');
+  ACT.move({ dataset: { e: String(a2), v: '-1' } }); const m1 = A.entries.findIndex(e => e.ssPos === 1 && e.ss), m2 = A.entries.findIndex(e => e.ssPos === 2 && e.ss);
+  ACT.move({ dataset: { e: String(a1 - 2), v: '1' } }); const m3 = A.entries.findIndex(e => e.ssPos === 1 && e.ss);
+  ok('V35-S3 ↑ on A2 moves the pair together; ↓ on the exercise above jumps the whole pair', m1 === a1 - 1 && m2 === a1 && m3 === a1 - 2, [m1, m2, m3].join());
+  A = null; UI.exOpen = null;
+  fresh(); startSession('upper'); const b1 = A.entries.findIndex(e => e.ssPos === 1 && e.ss), b2 = b1 + 1; for (let k = 0; k < b1; k++) A.entries[k].skipped = true;
+  A.entries[b1].pending[0].loadKg = 8; logSet(b1, 0); UI.exOpen = null;
+  ok('V35-S4 curOpen respects the pair: A1 a round ahead → A2 is the open card', curOpen() === b2); A = null; UI.exOpen = null;
+  // §6 migration (synthetic old-style state)
+  const old = testState(); old.settings.unit = 'lb'; delete old.appliedPatches['upper-v35'];
+  old.slots = old.slots.filter(x => !['db_preacher_curl', 'sa_cuffed_pushdown', 'sa_supported_cable_curl', 'db_front_raise', 'seated_cable_row_close', 'pec_deck', 'cable_hammer_curl'].includes(x.id));
+  UPPER_V35_RETIRE.forEach((id, k) => old.slots.push(newSlot(id, 'upper', 20 + k, '2030-01-01')));
+  old.slots.find(x => x.id === 'lateral_raise').state.regressionStreak = 1; old.slots.find(x => x.id === 'bb_bench').state.noProgressCount = 2; old.slots.find(x => x.id === 'rear_delt_fly_cable').state.fatigueValveLeft = 2;
+  old.sessions = ['2030-01-02', '2030-01-03', '2030-01-04'].map(d => mk(d, [bench([[lb(200), 4, 1]]), { slotId: 'pushdown_a', exerciseId: 'pushdown_a', sets: [{ loadKg: 30, reps: 6, doneAt: '' }] }, { slotId: 'upper_back_row', exerciseId: 'upper_back_row', sets: [{ loadKg: 60, reps: 6, doneAt: '' }] }]));
+  const nSl = old.slots.length, mm = migrate(clone(old)), ids = mm.slots.map(x => x.id);
+  S = mm; A = null; const shown = slotsFor('upper');
+  ok('V35-M1 migration: all sessions kept, no slot deleted, 4 retired (history closed, kept), new slots added, 12 shown in order', mm.sessions.length === 3 && UPPER_V35_RETIRE.every(id => ids.includes(id) && mm.slots.find(x => x.id === id).retired && mm.slots.find(x => x.id === id).retiredAt === D.today()) && mm.slots.length === nSl + 7 && shown.map(x => x.id).join() === want && slotPositions(shown) === 12 && !!mm.appliedPatches['upper-v35'], shown.map(x => x.id).join());
+  const st35 = id => mm.slots.find(x => x.id === id).state;
+  ok('V35-M2 migration resets: lateral calibration 1 + regression 0; bench no-progress 0 + heavy next; rear-delt valve 0; deloadClockFrom = today (lastDeloadAt untouched)', st35('lateral_raise').calibrationLeft === 1 && st35('lateral_raise').regressionStreak === 0 && st35('bb_bench').noProgressCount === 0 && st35('bb_bench').benchVariantNext === 'heavy' && st35('rear_delt_fly_cable').fatigueValveLeft === 0 && mm.settings.deloadClockFrom === D.today() && mm.settings.lastDeloadAt === null);
+  st35('lateral_raise').calibrationLeft = 0; const again = migrate(mm);
+  ok('V35-M3 migration runs once (guarded by appliedPatches[upper-v35]); a fresh state is left alone', again.slots.length === nSl + 7 && st35('lateral_raise').calibrationLeft === 0 && (() => { const f = testState(), b = JSON.stringify(f); migrate(f); return !f.appliedPatches['upper-v35'] && JSON.stringify(f) === b; })());
+  UI.histSeg = 'exercises'; const hx = renderHistory(); UI.histSeg = 'sessions';
+  ok('V35-M4 History keeps the retired exercises with a RETIRED badge; retired slots offer no swap targets; old sessions still render', /Single-Arm Cable Kickback|V-Bar Pushdown A/.test(hx) && (hx.match(/RETIRED/g) || []).length === 4 && swapCandidates(slotById('pushdown_a')).length === 0 && /RETIRED/.test(sessDetailHtml(mm.sessions[0].id)));
+  A = null;
+}
 function selfTestsV32(ok) {
   const EXD = nutValidate(NUTRITION_EXAMPLE).doc, real = () => Object.assign(clone(EXD), { example: false, updatedAt: '2030-01-01T10:00:00Z' });
   const series = (start, n, f, std) => { for (let i = 0; i < n; i++) S.weight.log[D.add(start, i)] = { kg: f(i), at: '', std: std !== false }; };
@@ -1680,7 +1868,8 @@ function selfTestsV32(ok) {
   const mk = (date) => ({ id: uid(), date, type: 'upper', startedAt: date + 'T17:00:00', finishedAt: date + 'T18:00:00', deload: false, prs: [], entries: [{ slotId: 'bb_bench', exerciseId: 'bb_bench', sets: [{ loadKg: 100, reps: 4, rir: 1, doneAt: '' }] }] });
   for (let i = 0; i < 8; i++) { const ss = mk(D.add('2030-01-03', i * 2)); runEngines(S, ss); S.sessions.push(ss); }
   const fl = S.flags.filter(f => f.slotId === 'bb_bench' && f.kind === 'stall');
-  ok('W9b stall while bodyweight falls → "likely fuel", not counted toward swaps', fl.length === 1 && fl[0].fatigue === true && /fuel/.test(fl[0].detail) && !(slotById('bb_bench').state.stallFlags || []).length, fl.map(f => f.detail).join(' | '));
+  // v3.5: bench stalls after 3 flat heavy days (stallAfter 3) → 8 sessions = 2 calibration + 2 stalls, both read as fuel
+  ok('W9b stall while bodyweight falls → "likely fuel", not counted toward swaps (no bench deload / reset either)', fl.length === 2 && fl.every(f => f.fatigue === true) && !slotById('bb_bench').state.benchDeloadLeft && !slotById('bb_bench').state.loadOverride && !S.flags.some(f => f.kind === 'deload-bench') && /fuel/.test(fl[0].detail) && !(slotById('bb_bench').state.stallFlags || []).length, fl.map(f => f.detail).join(' | '));
   const off0 = NOW_OFFSET; NOW_OFFSET = Date.parse('2030-01-18T12:00:00') - Date.now();
   const q = bwStrength('2030-01-18'), tc = bwTrainCard();
   NOW_OFFSET = off0;

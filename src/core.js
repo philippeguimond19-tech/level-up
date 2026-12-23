@@ -1,5 +1,5 @@
 /* ===== CORE: utils, dates, units, store, schedule, morning, engine ===== */
-const VERSION = '3.4.0';
+const VERSION = '3.5.0';
 const KEY = 'lvlup.v1', KEY_PREV = 'lvlup.v1.prev', KEY_ACTIVE = 'lvlup.v1.activeSession';
 const LBK = 0.45359237;
 const $ = (s, r = document) => r.querySelector(s);
@@ -64,6 +64,7 @@ function defaultSettings() {
     incrementOverrideKg: {}, balancePhase: 1, shortRoutine: false, examWeek: false, examWeekUntil: null, deloadUntil: null, lastDeloadAt: null,
     weekdayDefault: { 0: 'off', 1: 'off', 2: 'off', 3: 'off', 4: 'off', 5: 'off', 6: 'off' },
     themeUrl: '', moveArmsToLower: false, fifthLowerSlot: null, haptic: false, rdlUndulation: false, // master: OFF by default (opt-in in Settings)
+    benchUndulation: true, choiceLast: {}, deloadClockFrom: null,   // v3.5: bench heavy/light ON; either/or picks; deload clock restart (moveArmsToLower kept readable, inert)
     wake: '07:00', bed: '23:00', windDown: '21:00', defaultGymTime: '16:00', workRoutineTime: '13:00', shiftStart: '09:00', shiftEnd: '17:00', installDismissed: false, planHorizon: 14, persist: null,
     gymByDow: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, baselineDates: [], bwUnit: 'lb',
     baselineStart: null, routineV34From: null };   // workRoutineTime / baselineDates / windDown: v3.3 settings, kept readable (inert in v3.4)
@@ -75,7 +76,7 @@ function newSlot(id, day, order, from) {
   return { id, day, order, currentExerciseId: id.replace(/^opt_/, ''),
     history: [{ exerciseId: id.replace(/^opt_/, ''), from, to: null, reason: 'start' }],
     state: { calibrationLeft: 2, noProgressCount: 0, stallFlags: [], resetActive: null, fatigueValveLeft: 0, regressionStreak: 0, painStreak: 0, lastPain: 0,
-      rdlVariantNext: 'heavy', loadOverride: null, extraSet: false, rdlStalled: false } };
+      rdlVariantNext: 'heavy', loadOverride: null, extraSet: false, rdlStalled: false, benchVariantNext: 'heavy', benchDeloadLeft: 0, benchDeloaded: false } };
 }
 function buildSlots(from) {
   return PRIMARY.map(e => newSlot(e.id, e.day, e.day === 'lower' ? (LOWER_ORDER[e.id] || e.order) : e.order, from));
@@ -105,6 +106,8 @@ function migrate(st) {
   if (!st.runtime) st.runtime = { run: null };
   if (!st.createdDate) st.createdDate = D.today();
   if (!st.schedule.anchor) st.schedule.anchor = { date: st.createdDate || D.today(), session: 'upper' };
+  if (!st.settings.choiceLast || typeof st.settings.choiceLast !== 'object') st.settings.choiceLast = {};
+  migrateUpperV35(st);
   PRIMARY.forEach(e => { if (!st.slots.find(s => s.id === e.id)) st.slots.push(newSlot(e.id, e.day, e.order, st.createdDate)); });
   // round-2 keys (lossless: only fill what's missing)
   const fill = (k, f) => { if (!st[k] || typeof st[k] !== 'object') st[k] = f(); else { const d = f(); Object.keys(d).forEach(x => { if (st[k][x] === undefined) st[k][x] = d[x]; }); } };
@@ -123,6 +126,31 @@ function migrate(st) {
     st.settings.routineV34From = first && first < D.today() ? first : D.today(); }
   if (!(st.seedRev >= SEED_REV)) st.seedRev = SEED_REV;
   return st;
+}
+
+/* v3.5 Upper day (guarded once by appliedPatches['upper-v35']; generic: any state that still has an old Upper slot).
+   Retires 4 slots (history kept), adds the new slots, re-orders, resets the states the change invalidates. Never deletes sessions or slots. */
+const UPPER_V35_RETIRE = ['incline_db_curl', 'upper_back_row', 'cable_preacher_curl', 'pushdown_a'];
+function migrateUpperV35(st) {
+  if (st.appliedPatches['upper-v35'] || !st.slots.some(s => UPPER_V35_RETIRE.includes(s.id) && !s.retired)) return false;
+  const t = D.today();
+  st.slots.forEach(s => {
+    if (!UPPER_V35_RETIRE.includes(s.id) || s.retired) return;
+    s.retired = true; s.retiredAt = t;
+    const cur = s.history && s.history[s.history.length - 1]; if (cur && !cur.to) cur.to = t;
+  });
+  PRIMARY.filter(e => e.day === 'upper').forEach(e => {
+    let s = st.slots.find(x => x.id === e.id);
+    if (!s) { s = newSlot(e.id, 'upper', e.order, t); st.slots.push(s); }
+    if (!s.retired) { s.day = 'upper'; s.order = e.order; }
+  });
+  const sl = id => st.slots.find(x => x.id === id);
+  if (sl('lateral_raise')) Object.assign(sl('lateral_raise').state, { calibrationLeft: 1, regressionStreak: 0 });   // now DB (old loads may be cable)
+  if (sl('bb_bench')) Object.assign(sl('bb_bench').state, { noProgressCount: 0, benchVariantNext: 'heavy', benchDeloadLeft: 0, benchDeloaded: false });
+  if (sl('rear_delt_fly_cable')) sl('rear_delt_fly_cable').state.fatigueValveLeft = 0;   // the valve can't act on a 1-set exercise
+  st.settings.deloadClockFrom = t;
+  st.appliedPatches['upper-v35'] = iso();
+  return true;
 }
 
 /* --- Store: single root key, rolling prev copy, try/catch everywhere --- */
@@ -212,7 +240,8 @@ const PATCH_KEYS = {
   workRoutineTime: v => HHMM_RE.test(v), shiftStart: v => HHMM_RE.test(v), shiftEnd: v => HHMM_RE.test(v), defaultGymTime: v => HHMM_RE.test(v),
   gymByDow: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every(k => /^[0-6]$/.test(k) && (v[k] === '' || HHMM_RE.test(v[k]))),
   baselineDates: v => Array.isArray(v) && v.length <= 60 && v.every(isYmd),
-  wake: v => HHMM_RE.test(v), bed: v => HHMM_RE.test(v), baselineStart: v => isYmd(v)
+  wake: v => HHMM_RE.test(v), bed: v => HHMM_RE.test(v), baselineStart: v => isYmd(v),
+  benchUndulation: v => typeof v === 'boolean'
 };
 function patchDocOk(doc) { return !!doc && typeof doc === 'object' && doc.schemaVersion === 1 && typeof doc.updatedAt === 'string' && /^\d{4}-\d\d-\d\dT/.test(doc.updatedAt) && !isNaN(Date.parse(doc.updatedAt)) && Array.isArray(doc.patches); }
 function applyPatchOp(op) {
@@ -380,7 +409,7 @@ function isDeload(date) { const u = S.settings.deloadUntil; return !!u && (date 
 /* ===== ENGINE (pure-ish; operate on a state object) ===== */
 function e1rm(load, reps) { return load * (1 + Math.min(reps, 12) / 30); }
 function metric(ex, set) { if (!set) return 0; if (ex.equipment === 'bodyweight' && !(set.loadKg > 0)) return set.reps; return e1rm(set.loadKg, set.reps); }
-function variantRange(ex, variant) { if (variant === 'heavy') return [3, 5]; if (variant === 'moderate') return [6, 8]; return [ex.repMin, ex.repMax]; }
+function variantRange(ex, variant) { if (ex.variants && ex.variants[variant]) return ex.variants[variant].range.slice(); if (variant === 'heavy') return [3, 5]; if (variant === 'moderate') return [6, 8]; return [ex.repMin, ex.repMax]; }
 function exposuresIn(sessions, exId, variant) {
   const out = [];
   sessions.forEach(s => s.entries.forEach(e => {
@@ -398,6 +427,54 @@ function jumpKg(exId, slot) {
   return EX[exId].loadJumpKg;
 }
 function rdlVariant(slot, exId) { return (exId === 'rdl' && S.settings.rdlUndulation) ? ((slot && slot.state.rdlVariantNext) || 'heavy') : undefined; }
+/* --- Bench heavy/light (v3.5; RDL variant pattern). Variant-less (old) entries = heavy. Light never feeds stall / regression / PR / calibration. --- */
+const BENCH = 'bb_bench';
+function benchOn(exId) { return exId === BENCH && !!(EX[exId] && EX[exId].variants); }
+function benchStep() { return U.lb() ? 5 : 2.5; }
+/* derived bench loads are FLOORED to the plate step in display units (lb 5) before display, so suggestDisplayKg's nearest-step rounding can't move them */
+function benchFloor(kg) { return U.fromD(U.floorTo(Math.round(U.toD(kg) * 100) / 100, benchStep())); }
+function benchRound(kg) { return U.fromD(U.roundTo(U.toD(kg), benchStep())); }
+function benchUp(kg) { return U.fromD(U.toD(kg) + benchStep()); }
+function benchBackoffKg(topKg) { return topKg == null ? null : benchFloor(topKg * EX[BENCH].variants.heavy.backoff.pct); }
+function slotVariant(slot, exId) {
+  if (benchOn(exId)) return S.settings.benchUndulation ? ((slot && slot.state.benchVariantNext) || 'heavy') : 'heavy';
+  return rdlVariant(slot, exId);
+}
+function suggestBench(slot, variant, res) {
+  const V = EX[BENCH].variants, st = slot ? slot.state : null, t = D.today(), u = U.u();
+  const heavy = exposures(BENCH, 'heavy'), last = heavy.length ? heavy[heavy.length - 1] : null;
+  const dl = isDeload(), bdl = !!(st && st.benchDeloadLeft > 0);
+  res.computed = true;
+  if (variant === 'light') {
+    const L = V.light; res.repTarget = L.range.slice(); res.sets = L.sets; res.rir = '3–4'; res.kind = 'light';
+    if (!last) { res.computed = false; res.kind = 'find'; res.reason = 'LIGHT · FIND LOAD · no heavy history yet'; }
+    else { res.loadKg = benchFloor(L.pctE1rm * e1rm(last.top.loadKg, last.top.reps)); res.reason = 'LIGHT · ' + Math.round(L.pctE1rm * 100) + '% of heavy e1RM · paused reps'; }
+    if (dl || bdl) { res.sets = 1; res.kind = dl ? 'deload' : 'deload-bench'; res.reason = (dl ? 'DELOAD' : 'BENCH DELOAD') + ' · light 1×5 @RIR 3–4'; }
+    return res;
+  }
+  const H = V.heavy; res.repTarget = H.range.slice(); res.rir = H.rir; res.sets = 2; res.backoff = true;
+  if (st && st.loadOverride && st.loadOverride.exId === BENCH) {
+    res.loadKg = st.loadOverride.loadKg; res.kind = 'reset'; res.reason = 'STALL RESET −10% · rebuild';
+  } else if (!last) {
+    res.computed = false; res.kind = 'find'; res.reason = 'HEAVY · FIND LOAD · no history';
+  } else if (D.diff(last.date, t) >= 14) {
+    res.loadKg = benchRound(last.top.loadKg * 0.95); res.kind = 'reentry'; res.rir = '2'; res.preGapKg = last.top.loadKg;
+    res.reason = 'RE-ENTRY · ' + D.diff(last.date, t) + ' days since the last heavy day · 95% · 3–5 @RIR2';
+  } else {
+    const top = last.top, prev = heavy.length > 1 ? heavy[heavy.length - 2] : null, rirS = top.rir != null ? ' @RIR' + top.rir : '';
+    if (prev && D.diff(prev.date, last.date) >= 14) {   // the last heavy day was a re-entry → exit rule
+      if (top.reps >= 4 && top.rir != null && top.rir >= 2) { res.loadKg = Math.max(prev.top.loadKg, top.loadKg); res.kind = 'exit'; res.reason = 'Re-entry ' + top.reps + rirS + ' · back to ' + U.f(benchFloor(prev.top.loadKg)) + ' ' + u; }
+      else { res.loadKg = benchUp(top.loadKg); res.kind = 'exit'; res.reason = 'Re-entry ' + top.reps + (top.rir != null ? rirS : ' (no RIR)') + ' · +' + benchStep() + ' ' + u; }
+    } else if (top.reps >= 5 && top.rir != null && top.rir >= 2) { res.loadKg = benchUp(top.loadKg); res.kind = 'jump'; res.reason = '+' + benchStep() + ' ' + u + ' · hit ' + top.reps + rirS + ' last time'; }
+    else if (top.reps >= 3) { res.loadKg = top.loadKg; res.kind = 'reps'; res.reason = 'Same load · ' + top.reps + (top.rir != null ? rirS : ' (no RIR)') + ' last time'; }
+    else { const back = prev && prev.top.loadKg < top.loadKg - 0.01; res.loadKg = back ? prev.top.loadKg : top.loadKg * 0.95; res.kind = 'revert'; res.reason = 'Under 3 · back to ' + (back ? U.f(benchFloor(prev.top.loadKg)) + ' ' + u : '−5%'); }
+  }
+  if (res.loadKg != null) res.loadKg = benchFloor(res.loadKg);
+  // a deload inside a long gap keeps the re-entry load
+  if (dl) { res.sets = 1; res.backoff = false; res.repTarget = [3, 3]; res.rir = '3'; if (last && res.kind !== 'reentry') res.loadKg = benchFloor(last.top.loadKg); res.kind = 'deload'; res.reason = 'DELOAD · heavy 1×3 · same load · no back-off'; }
+  else if (bdl) { res.sets = 1; res.backoff = false; res.kind = 'deload-bench'; res.reason = 'BENCH DELOAD ' + (3 - st.benchDeloadLeft) + '/2 · top set only, no back-off · ' + res.reason; }
+  return res;
+}
 function progressEvent(ex, top, prev3, rMin) {
   if (!prev3.length) return false;
   const m = metric(ex, top), best = Math.max(...prev3.map(x => metric(ex, x.top)));
@@ -411,12 +488,13 @@ function progressEvent(ex, top, prev3, rMin) {
 /* Progression (03 §D) → suggestion for next exposure */
 function suggest(exId, slot, opts) {
   opts = opts || {};
-  const ex = EX[exId], variant = opts.variant !== undefined ? opts.variant : rdlVariant(slot, exId);
+  const ex = EX[exId], variant = opts.variant !== undefined ? opts.variant : slotVariant(slot, exId);
   const [rMin, rMax] = variantRange(ex, variant);
   const hist = exposures(exId, variant);
   const res = { loadKg: null, repTarget: [rMin, rMax], sets: setsPlanned(ex.sets), rir: ex.targetRIR, reason: '', kind: 'find', variant, computed: false };
   const st = slot ? slot.state : null;
   const last = hist.length ? hist[hist.length - 1].top : null;
+  if (benchOn(exId) && (variant === 'heavy' || variant === 'light')) return suggestBench(slot, variant, res);
   if (st && st.loadOverride && st.loadOverride.exId === exId) {
     res.loadKg = st.loadOverride.loadKg; res.kind = 'reset'; res.computed = true; res.reason = 'STALL RESET −10% · rebuild with double progression';
   } else if (!hist.length) {
@@ -477,20 +555,33 @@ function runEngines(st, sess) {
     if (!e.sets.length || !e.slotId || e.slotId.indexOf('opt:') === 0) return;
     const slot = st.slots.find(s => s.id === e.slotId); if (!slot) return;
     const ex = EX[e.exerciseId], s = slot.state;
-    const prev = exposuresIn(st.sessions, e.exerciseId, e.variant).filter(x => x.sessionId !== sess.id);
+    const isBench = benchOn(ex.id) && slot.id === BENCH, bv = isBench ? (e.variant || 'heavy') : e.variant;
+    const prev = exposuresIn(st.sessions, e.exerciseId, bv).filter(x => x.sessionId !== sess.id);
     const top = e.sets[0], m = metric(ex, top);
-    const [rMin] = variantRange(ex, e.variant);
-    const isComp = ex.kind === 'compound', thr = isComp ? 6 : 4;
+    const [rMin] = variantRange(ex, bv);
+    const isComp = ex.kind === 'compound', thr = ex.stallAfter || (isComp ? 6 : 4);
     const flag = (kind, detail) => { const f = { date: today, slotId: slot.id, exerciseId: ex.id, kind, detail, resolved: false }; st.flags.push(f); raised.push(f); return f; };
     const resolve = kinds => st.flags.forEach(f => { if (f.slotId === slot.id && !f.resolved && kinds.includes(f.kind)) f.resolved = true; });
+    const pain = () => {
+      const maxPain = Math.max(0, ...e.sets.map(x => x.pain || 0));
+      s.painStreak = maxPain > 0 ? (s.painStreak || 0) + 1 : 0;
+      if (maxPain >= 3 || (maxPain > 0 && (s.lastPain || 0) > 0)) flag('pain', 'Pain ' + maxPain + '/10 — SWAP NOW to a joint-friendly alternative');
+      else if (maxPain === 0) resolve(['pain']);
+      s.lastPain = maxPain;
+    };
+    // BENCH: alternation advances only on saved sessions with a bench set; a bench-deload day counts down either variant
+    const wasBdl = isBench && s.benchDeloadLeft > 0;
+    if (wasBdl) s.benchDeloadLeft--;
+    if (isBench && st.settings.benchUndulation) s.benchVariantNext = bv === 'light' ? 'heavy' : 'light';
+    if (isBench && bv === 'light') { pain(); return; }   // light: pain only — no progression, stall, regression, PR or calibration effects
+    // heavy re-entry / deload / bench-deload days don't count toward stall or regression
+    const sk = (e.suggestion || {}).kind;
+    const noCount = isBench && (!!sess.deload || wasBdl || ['reentry', 'deload', 'deload-bench'].includes(sk) || (prev.length > 0 && D.diff(prev[prev.length - 1].date, today) >= 14));
     if (s.loadOverride && s.loadOverride.exId === ex.id) s.loadOverride = null;
     if (s.fatigueValveLeft > 0) s.fatigueValveLeft--;
     // PAIN
-    const maxPain = Math.max(0, ...e.sets.map(x => x.pain || 0));
-    s.painStreak = maxPain > 0 ? (s.painStreak || 0) + 1 : 0;
-    if (maxPain >= 3 || (maxPain > 0 && (s.lastPain || 0) > 0)) flag('pain', 'Pain ' + maxPain + '/10 — SWAP NOW to a joint-friendly alternative');
-    else if (maxPain === 0) resolve(['pain']);
-    s.lastPain = maxPain;
+    pain();
+    if (noCount) return;
     // REGRESSION (B5)
     const win = prev.filter(x => D.diff(x.date, today) <= 28);
     const best4 = win.length ? Math.max(...win.map(x => metric(ex, x.top))) : null;
@@ -500,7 +591,7 @@ function runEngines(st, sess) {
     const prog = progressEvent(ex, top, prev.slice(-3), rMin);
     let stalled = false;
     if (s.calibrationLeft > 0) { s.calibrationLeft--; s.noProgressCount = 0; }
-    else if (prog) { s.noProgressCount = 0; s.resetActive = null; s.extraSet = false; resolve(['stall', 'fatigue']); }
+    else if (prog) { s.noProgressCount = 0; s.resetActive = null; s.extraSet = false; if (isBench) s.benchDeloaded = false; resolve(['stall', 'fatigue', 'deload-bench']); }
     else {
       s.noProgressCount = (s.noProgressCount || 0) + 1;
       if (s.resetActive) s.resetActive.exposuresSince++;
@@ -511,6 +602,10 @@ function runEngines(st, sess) {
         stalled = true; s.noProgressCount = 0;
         if (fatigueCtx) {
           flag('stall', 'STALL — likely ' + (fuel && !exam && !(sa != null && sa < 7) ? 'fuel' : 'fatigue') + ', not exercise (' + ctxWhy + '). Not counted toward rotation.').fatigue = true;
+        } else if (isBench && !s.benchDeloaded) {
+          // bench: first stall (3 flat heavy days) → 2 lighter Upper days; a further 3 flat → the −10% reset below
+          s.benchDeloaded = true; s.benchDeloadLeft = 2;
+          flag('deload-bench', 'BENCH STALL · ' + thr + ' heavy days flat → next 2 Upper days: heavy top set only (no back-off), light 1×5');
         } else {
           s.stallFlags = (s.stallFlags || []).concat([today]);
           if (ex.id === 'rdl') s.rdlStalled = true;
@@ -518,7 +613,7 @@ function runEngines(st, sess) {
           if (recent.length >= 2) {
             const alt = rotateTarget(slot); flag('rotate', 'Second stall in 6 weeks — swap to ' + (alt ? EX[alt].name : 'an alternative'));
           } else if (isComp) {
-            const j = jumpKg(ex.id, slot), nl = Math.max(0, U.floorTo(top.loadKg * 0.9, j));
+            const j = jumpKg(ex.id, slot), nl = isBench ? benchFloor(top.loadKg * 0.9) : Math.max(0, U.floorTo(top.loadKg * 0.9, j));
             s.loadOverride = { exId: ex.id, loadKg: nl }; s.resetActive = { since: today, exposuresSince: 0 };
             flag('stall', 'STALL. RESET LOAD −10% → ' + U.f(nl) + ' ' + U.u() + ', rebuild.');
           } else {
@@ -548,12 +643,15 @@ function computePRs(sess, sessions) {
   const prs = [];
   sess.entries.forEach(e => {
     if (!e.sets.length) return;
-    const ex = EX[e.exerciseId], prev = exposuresIn(sessions, e.exerciseId).filter(x => x.sessionId !== sess.id);
+    const ex = EX[e.exerciseId], vb = !!ex.variants;   // bench: PRs only from HEAVY TOP sets (no back-off, no light)
+    if (vb && (e.variant || 'heavy') !== 'heavy') return;
+    const prev = exposuresIn(sessions, e.exerciseId, vb ? 'heavy' : undefined).filter(x => x.sessionId !== sess.id);
     if (!prev.length) return;
     const top = e.sets[0], m = metric(ex, top);
     if (m > Math.max(...prev.map(x => metric(ex, x.top))) + 1e-9) prs.push({ exerciseId: ex.id, kind: 'e1rm', value: m });
-    const allSets = []; prev.forEach(x => x.sets.forEach(y => allSets.push(y)));
-    const bestSet = e.sets.reduce((a, b) => (b.loadKg > a.loadKg ? b : a), e.sets[0]);
+    const allSets = []; prev.forEach(x => (vb ? [x.top] : x.sets).forEach(y => { if (!y.backoff) allSets.push(y); }));
+    const work = vb ? [top] : e.sets.filter(y => !y.backoff);
+    const bestSet = work.reduce((a, b) => (b.loadKg > a.loadKg ? b : a), work[0]);
     if (bestSet.loadKg > Math.max(...allSets.map(y => y.loadKg)) + 0.01) prs.push({ exerciseId: ex.id, kind: 'load', value: bestSet.loadKg });
     else {
       const same = allSets.filter(y => near(y.loadKg, top.loadKg));
@@ -564,7 +662,8 @@ function computePRs(sess, sessions) {
 }
 function livePR(entry) {
   if (!entry.sets.length) return false;
-  const ex = EX[entry.exerciseId], prev = exposures(entry.exerciseId);
+  const ex = EX[entry.exerciseId]; if (ex.variants && (entry.variant || 'heavy') !== 'heavy') return false;
+  const prev = exposures(entry.exerciseId, ex.variants ? 'heavy' : undefined);
   if (!prev.length) return false;
   return metric(ex, entry.sets[0]) > Math.max(...prev.map(x => metric(ex, x.top))) + 1e-9;
 }
@@ -575,29 +674,43 @@ function ensureOptSlot(exId) {
   if (!s) { s = newSlot('opt_' + exId, 'lower', EX[exId].order, D.today()); S.slots.push(s); }
   return s;
 }
+/* v3.5: slot meta lives on the slot's PRIMARY exercise (survives swaps): superset 'ss6' + ssPos 1/2, either/or choiceGroup 'press8' */
+const slotEx = sl => EX[sl.id.replace(/^opt_/, '')] || {};
+const slotSort = (a, b) => a.order - b.order || (slotEx(a).ssPos || 0) - (slotEx(b).ssPos || 0);
+function choiceMembers(g) { return S.slots.filter(s => !s.retired && s.id.indexOf('opt_') !== 0 && slotEx(s).choiceGroup === g); }
+function choicePick(g) {
+  const m = choiceMembers(g), last = (S.settings.choiceLast || {})[g];
+  return m.find(s => s.id === last) || m.find(s => slotEx(s).choiceDefault) || m[0] || null;
+}
 function slotsFor(type) {
-  const st = S.settings, moved = st.moveArmsToLower ? ['reverse_grip_curl', 'pushdown_a'] : [];
-  const base = S.slots.filter(s => s.id.indexOf('opt_') !== 0);
-  if (type === 'upper') return base.filter(s => s.day === 'upper' && !moved.includes(s.id)).sort((a, b) => a.order - b.order);
+  // v3.5: moveArmsToLower is inert (its ids are gone / repurposed); retired slots never appear; one member per either/or group
+  const st = S.settings;
+  const base = S.slots.filter(s => s.id.indexOf('opt_') !== 0 && !s.retired);
+  if (type === 'upper') return base.filter(s => s.day === 'upper' && (!slotEx(s).choiceGroup || choicePick(slotEx(s).choiceGroup) === s)).sort(slotSort);
   let res = base.filter(s => s.day === 'lower').sort((a, b) => a.order - b.order);
   if (st.fifthLowerSlot && EX[st.fifthLowerSlot]) {
     const sl = ensureOptSlot(st.fifthLowerSlot);
     const pos = (st.fifthLowerSlot === 'hack_squat' || st.fifthLowerSlot === 'bulgarian_split_squat') ? 1 : res.length;
     res.splice(pos, 0, sl);
   }
-  return res.concat(moved.map(id => slotById(id)).filter(Boolean));
+  return res;
 }
+/* positions shown to him: a superset pair counts once (12 Upper slots = 13 exercises) */
+function slotPositions(list) { return list.filter(sl => (slotEx(sl).ssPos || 1) === 1 || !list.some(x => x !== sl && slotEx(x).superset === slotEx(sl).superset)).length; }
 function estMinutes(type) {
-  return Math.round(sum(slotsFor(type).map(sl => { const ex = EX[sl.currentExerciseId]; return setsPlanned(ex.sets) * (45 + ex.restSec) + ex.warmupSets * 75; })) / 60);
+  return Math.round(sum(slotsFor(type).map(sl => { const ex = EX[sl.currentExerciseId], se = slotEx(sl);
+    const rest = se.ssPos === 1 ? 15 : (ex.variants && ex.variants.heavy ? ex.variants.heavy.restSec : ex.restSec);
+    return setsPlanned(ex.sets) * (45 + rest) + ex.warmupSets * 75; })) / 60);
 }
 
 /* --- Warm-up ramp (03 §A) --- */
-function warmups(exId, topKg, slot) {
+function warmups(exId, topKg, slot, variant) {
   const ex = EX[exId]; if (!ex.warmupSets) return [];
   const isBar = BARBELLISH.includes(ex.equipment);
   const bar = isBar ? U.fromD(barD(ex)) : 0;
   let plan;
-  if (ex.warmupSets >= 4) plan = [[0, exId === 'rdl' || ex.id.indexOf('rdl') >= 0 ? 8 : 10], [.4, 6], [.6, 4], [.75, 2], [.875, 1]];
+  if (variant === 'light' && ex.variants) plan = [[0, 10], [.5, 5], [.7, 3]];   // v3.5 light bench: short ramp
+  else if (ex.warmupSets >= 4) plan = [[0, exId === 'rdl' || ex.id.indexOf('rdl') >= 0 ? 8 : 10], [.4, 6], [.6, 4], [.75, 2], [.875, 1]];
   else if (exId === 'leg_extension' || exId === 'single_leg_extension') plan = [[.5, 10], [.7, 5]];
   else if (ex.warmupSets === 2) plan = [[.5, 8], [.75, 4]];
   else if (ex.kind === 'compound') plan = /row/.test(exId) ? [[.6, 5]] : [[.7, 4]];

@@ -125,7 +125,7 @@ function bwGoals(goals) {
 function bwFuelCtx(date, W) { const r = bwRate(date, W || S.weight); return r && r.pct <= bwRules().fuelDropPct ? r : null; }
 function bestE1rm(exId, from, to) {
   const ex = EX[exId]; if (!ex) return null;
-  const v = exposures(exId).filter(x => x.date >= from && x.date <= to).map(x => metric(ex, x.top)).filter(m => m > 0);
+  const v = exposures(exId, ex.variants ? 'heavy' : undefined).filter(x => x.date >= from && x.date <= to).map(x => metric(ex, x.top)).filter(m => m > 0);
   return v.length ? Math.max(...v) : null;
 }
 /* strength per kg of bodyweight + "is the gain turning into strength?" (Garthe 2013: a bigger surplus added fat, not more lean mass) */

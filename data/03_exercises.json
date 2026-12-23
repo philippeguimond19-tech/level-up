@@ -11,15 +11,15 @@
     "warmupSets": 4,
     "loadJumpKg": 2.5,
     "cues": [
-      "Shoulder blades pinned back and down, slight arch",
-      "Feet driving into floor",
-      "Touch lower chest, forearms vertical",
-      "Use safeties/spotter - stop at technical failure (0-1 RIR)"
+      "Pause 1 s on the chest",
+      "Thumbs around the bar",
+      "Safeties set just below the chest",
+      "Blades pinned, feet driving"
     ],
     "muscle": "Chest (pectoralis major)",
     "region": "Sternal pec, anterior delt, triceps; strength top set",
     "equipment": "barbell",
-    "targetRIR": "0-1",
+    "targetRIR": "1",
     "kind": "compound",
     "isPrimary": true,
     "alternatives": [
@@ -38,13 +38,43 @@
         "name": "Machine Chest Press",
         "why": "Same muscles, very stable; easiest to train to true failure; least technique-limited"
       }
-    ]
+    ],
+    "stallAfter": 3,
+    "variants": {
+      "heavy": {
+        "range": [
+          3,
+          5
+        ],
+        "rir": "1",
+        "restSec": 240,
+        "backoff": {
+          "pct": 0.9,
+          "range": [
+            4,
+            5
+          ],
+          "rir": "2"
+        }
+      },
+      "light": {
+        "range": [
+          5,
+          5
+        ],
+        "sets": 2,
+        "rir": "3",
+        "restSec": 150,
+        "pctE1rm": 0.77
+      }
+    },
+    "safety": "Bench in the rack, safety arms just below your chest at the bottom · thumbs around the bar · stop at 1 rep in reserve"
   },
   {
     "id": "wide_lat_pulldown",
     "name": "Wide-Grip Lat Pulldown",
     "day": "upper",
-    "order": 2,
+    "order": 3,
     "sets": "1-2",
     "repMin": 4,
     "repMax": 8,
@@ -85,7 +115,7 @@
     "id": "incline_smith_press",
     "name": "Incline Smith Press",
     "day": "upper",
-    "order": 3,
+    "order": 8,
     "sets": "2",
     "repMin": 4,
     "repMax": 8,
@@ -120,7 +150,10 @@
         "name": "Low-to-High Cable Fly",
         "why": "Clavicular pec isolation with tension in the stretched position; spares triceps"
       }
-    ]
+    ],
+    "choiceGroup": "press8",
+    "choiceLabel": "INCLINE SMITH",
+    "choiceDefault": true
   },
   {
     "id": "upper_back_row",
@@ -144,7 +177,7 @@
     "equipment": "machine",
     "targetRIR": "0-1",
     "kind": "compound",
-    "isPrimary": true,
+    "isPrimary": false,
     "alternatives": [
       {
         "id": "chest_supported_tbar_row",
@@ -165,9 +198,9 @@
   },
   {
     "id": "lateral_raise",
-    "name": "Lateral Raise (cable or DB)",
+    "name": "DB Lateral Raise",
     "day": "upper",
-    "order": 5,
+    "order": 6,
     "sets": "2",
     "repMin": 6,
     "repMax": 10,
@@ -182,7 +215,7 @@
     ],
     "muscle": "Shoulders (lateral delt)",
     "region": "Lateral (middle) deltoid",
-    "equipment": "cable_or_dumbbell",
+    "equipment": "dumbbell",
     "targetRIR": "0",
     "kind": "isolation",
     "isPrimary": true,
@@ -202,13 +235,15 @@
         "name": "Machine Lateral Raise",
         "why": "Same target, stable, small stack jumps, easy to take to true failure"
       }
-    ]
+    ],
+    "superset": "ss6",
+    "ssPos": 1
   },
   {
     "id": "rear_delt_fly_cable",
     "name": "Single-Arm Cable Rear Delt Fly",
     "day": "upper",
-    "order": 6,
+    "order": 11,
     "sets": "1",
     "repMin": 6,
     "repMax": 10,
@@ -267,7 +302,7 @@
     "equipment": "dumbbell",
     "targetRIR": "0",
     "kind": "isolation",
-    "isPrimary": true,
+    "isPrimary": false,
     "alternatives": [
       {
         "id": "bayesian_cable_curl",
@@ -288,10 +323,10 @@
   },
   {
     "id": "pushdown_b",
-    "name": "V-Bar Pushdown B (heavy, straight push)",
+    "name": "V-Bar Pushdown",
     "day": "upper",
-    "order": 8,
-    "sets": "1-2",
+    "order": 9,
+    "sets": "2",
     "repMin": 4,
     "repMax": 8,
     "restSec": 120,
@@ -349,7 +384,7 @@
     "equipment": "cable",
     "targetRIR": "0",
     "kind": "isolation",
-    "isPrimary": true,
+    "isPrimary": false,
     "alternatives": [
       {
         "id": "machine_preacher_curl",
@@ -390,7 +425,7 @@
     "equipment": "cable",
     "targetRIR": "0",
     "kind": "isolation",
-    "isPrimary": true,
+    "isPrimary": false,
     "alternatives": [
       {
         "id": "cable_kickback",
@@ -411,23 +446,23 @@
   },
   {
     "id": "reverse_grip_curl",
-    "name": "Reverse-Grip Curl",
+    "name": "Forearm Curl (palms down)",
     "day": "upper",
-    "order": 11,
-    "sets": "2",
-    "repMin": 4,
-    "repMax": 8,
-    "restSec": 90,
+    "order": 12,
+    "sets": "1-2",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 60,
     "warmupSets": 0,
     "loadJumpKg": 2.5,
     "cues": [
-      "Overhand grip, thumbs over or under",
-      "Wrists neutral - don't let them flex",
-      "Elbows at sides",
-      "Last on purpose - grip fatigue won't limit other curls"
+      "Forearms on the bench or thighs, wrists just past the edge",
+      "Palms down, lower the bar/DBs slowly to a full wrist stretch",
+      "Curl up with the wrists only, forearms stay still",
+      "Short pause at the top"
     ],
-    "muscle": "Forearm/Arm (brachioradialis + brachialis)",
-    "region": "Brachioradialis, brachialis, wrist extensors",
+    "muscle": "Forearms (wrist extensors)",
+    "region": "Wrist extensors + brachioradialis; palms-down grip",
     "equipment": "ez_or_cable",
     "targetRIR": "0-1",
     "kind": "isolation",
@@ -447,6 +482,223 @@
         "id": "cable_reverse_curl",
         "name": "Straight-Bar Cable Reverse Curl",
         "why": "Same pattern with constant tension at the bottom"
+      }
+    ]
+  },
+  {
+    "id": "sa_cuffed_pushdown",
+    "name": "Single-Arm Cuffed Supported Triceps Extension",
+    "day": "upper",
+    "order": 4,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 1,
+    "loadJumpKg": 1.25,
+    "cues": [
+      "Cuff on the wrist, cable from high",
+      "Elbow pinned at your side, free hand braces the upper arm",
+      "Press straight down to full lockout",
+      "Slow return to a full bend"
+    ],
+    "muscle": "Triceps",
+    "region": "All three triceps heads; pushdown-style, elbow fixed at the side",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "single_arm_cross_pushdown",
+        "name": "Single-Arm Cross-Body Cable Extension",
+        "why": "Same single-arm cable extension, cross-body line"
+      },
+      {
+        "id": "cable_kickback",
+        "name": "Single-Arm Cable Kickback",
+        "why": "Single-arm triceps with the arm behind the body"
+      },
+      {
+        "id": "reverse_grip_pushdown",
+        "name": "Single-Arm Reverse-Grip Pushdown",
+        "why": "Same pushdown line, underhand grip"
+      }
+    ]
+  },
+  {
+    "id": "sa_supported_cable_curl",
+    "name": "Single-Arm Supported Cable Curl",
+    "day": "upper",
+    "order": 5,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 1,
+    "loadJumpKg": 1.25,
+    "cues": [
+      "Upper arm braced on the pulley bar",
+      "Full stretch at the bottom every rep",
+      "Curl without moving the upper arm",
+      "Slow 2–3 s lowering"
+    ],
+    "muscle": "Biceps",
+    "region": "Biceps with the upper arm braced (preacher-like stability on a cable)",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "bayesian_cable_curl",
+        "name": "Bayesian Cable Curl (face-away)",
+        "why": "Single-arm cable curl with a lengthened bias"
+      },
+      {
+        "id": "machine_preacher_curl",
+        "name": "Machine Preacher Curl",
+        "why": "Same supported-arm curl on a machine"
+      },
+      {
+        "id": "cable_preacher_curl",
+        "name": "Cable Curl (preacher-style, elbows in front)",
+        "why": "Cable curl with the elbows in front"
+      }
+    ]
+  },
+  {
+    "id": "db_front_raise",
+    "name": "DB Front Raise",
+    "short": "Front raise",
+    "day": "upper",
+    "order": 6,
+    "sets": "2",
+    "repMin": 6,
+    "repMax": 10,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 2.0,
+    "cues": [
+      "Straight to the front, thumbs slightly up",
+      "Raise to shoulder height, no swing",
+      "Slow lowering"
+    ],
+    "muscle": "Shoulders (front delt)",
+    "region": "Anterior deltoid; superset partner of the lateral raise",
+    "equipment": "dumbbell",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "superset": "ss6",
+    "ssPos": 2,
+    "alternatives": []
+  },
+  {
+    "id": "seated_cable_row_close",
+    "name": "Seated Cable Row (close/neutral, elbows in)",
+    "day": "upper",
+    "order": 7,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 150,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Close neutral handle",
+      "Chest tall, slight lean forward at the stretch",
+      "Drive the elbows back close to the body",
+      "Squeeze, then a full stretch forward"
+    ],
+    "muscle": "Back (lats, mid-back)",
+    "region": "Lats + mid-back with a neutral grip, elbows in",
+    "equipment": "cable",
+    "targetRIR": "0-1",
+    "kind": "compound",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "chest_supported_tbar_row",
+        "name": "Chest-Supported T-Bar Row (wide handle)",
+        "why": "Chest supported row, no lower-back fatigue"
+      },
+      {
+        "id": "chest_supported_db_row",
+        "name": "Chest-Supported Dumbbell Row (incline bench)",
+        "why": "Chest supported, free path"
+      },
+      {
+        "id": "seated_cable_row_wide",
+        "name": "Seated Cable Row (wide bar, elbows out)",
+        "why": "Same cable row, wide grip for the upper back"
+      }
+    ]
+  },
+  {
+    "id": "pec_deck",
+    "name": "Pec Deck",
+    "day": "upper",
+    "order": 8,
+    "sets": "2",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 120,
+    "warmupSets": 1,
+    "loadJumpKg": 2.5,
+    "cues": [
+      "Seat so the handles are at mid-chest",
+      "Big stretch at the back, shoulders down",
+      "Squeeze the arms together, slow return"
+    ],
+    "muscle": "Chest",
+    "region": "Pecs, isolation alternative to the incline press",
+    "equipment": "machine",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "choiceGroup": "press8",
+    "choiceLabel": "PEC DECK",
+    "alternatives": [
+      {
+        "id": "low_to_high_cable_fly",
+        "name": "Low-to-High Cable Fly",
+        "why": "Cable fly, upper-chest line"
+      }
+    ]
+  },
+  {
+    "id": "cable_hammer_curl",
+    "name": "Cable Hammer Curl",
+    "day": "upper",
+    "order": 10,
+    "sets": "1",
+    "repMin": 4,
+    "repMax": 8,
+    "restSec": 90,
+    "warmupSets": 0,
+    "loadJumpKg": 1.25,
+    "cues": [
+      "Rope on a low pulley, neutral grip",
+      "Elbows at your sides",
+      "Curl up, slow lowering"
+    ],
+    "muscle": "Brachialis, brachioradialis",
+    "region": "Neutral-grip elbow flexors",
+    "equipment": "cable",
+    "targetRIR": "0",
+    "kind": "isolation",
+    "isPrimary": true,
+    "alternatives": [
+      {
+        "id": "hammer_curl",
+        "name": "Hammer Curl (DB or rope)",
+        "why": "Same neutral-grip curl with dumbbells"
+      },
+      {
+        "id": "cable_reverse_curl",
+        "name": "Straight-Bar Cable Reverse Curl",
+        "why": "Cable curl, palms down"
       }
     ]
   },
@@ -1396,14 +1648,14 @@
   },
   {
     "id": "db_preacher_curl",
-    "name": "Single-Arm DB Preacher Curl",
+    "name": "DB Preacher Curl",
     "day": "upper",
-    "order": 9,
-    "sets": "1-2",
-    "repMin": 4,
+    "order": 2,
+    "sets": "1",
+    "repMin": 6,
     "repMax": 8,
     "restSec": 120,
-    "warmupSets": 0,
+    "warmupSets": 1,
     "loadJumpKg": 2.0,
     "cues": [
       "Vertical side of pad for more stretch tension"
@@ -1413,13 +1665,22 @@
     "equipment": "dumbbell",
     "targetRIR": "0",
     "kind": "isolation",
-    "isPrimary": false,
-    "replaces": "cable_preacher_curl",
+    "isPrimary": true,
     "alternatives": [
+      {
+        "id": "machine_preacher_curl",
+        "name": "Machine Preacher Curl",
+        "why": "Same preacher stretch, both arms, easy small jumps"
+      },
+      {
+        "id": "ez_preacher_curl",
+        "name": "EZ-Bar Preacher Curl",
+        "why": "Same preacher pattern with a bar"
+      },
       {
         "id": "cable_preacher_curl",
         "name": "Cable Curl (preacher-style, elbows in front)",
-        "why": "Original exercise - swap back"
+        "why": "Constant cable tension in the same elbows-forward position"
       }
     ]
   },
